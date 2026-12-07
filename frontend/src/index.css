@@ -1,0 +1,391 @@
+@import "tailwindcss";
+
+@theme {
+  --font-sans: "Space Grotesk", "Inter", sans-serif;
+  --font-space: "Space Grotesk", sans-serif;
+  --font-heading: "Plus Jakarta Sans", "Manrope", sans-serif;
+  --font-mono: "JetBrains Mono", monospace;
+  --color-logo-black: #0F172A;
+  --color-logo-green: #8DB600;
+  --color-logo-blue: #143B7D;
+  --color-logo-navy: #143B7D;
+  --color-logo-lime: #8DB600;
+  --color-logo-charcoal: #1E293B;
+}
+
+:root {
+  --font-heading: "Plus Jakarta Sans", "Manrope", sans-serif;
+  --font-body: "Space Grotesk", "Inter", "Manrope", sans-serif;
+  --font-fallback: "Space Grotesk", "Manrope", sans-serif;
+  --font-mono: "JetBrains Mono", monospace;
+  --font-space-grotesk: "Space Grotesk", sans-serif;
+
+  /* Official InGage EduTech Logo Colors */
+  --logo-black: #0F172A;       /* 'in' Deep Solid Black / Slate */
+  --logo-green: #8DB600;       /* 'gage' & 'e' dot Signature Vibrant Lime Green */
+  --logo-blue: #143B7D;        /* 'EduTech' Royal Tech Blue */
+  --logo-navy: #143B7D;
+  --logo-navy-dark: #0D2854;
+  --logo-navy-light: #1D52AD;
+  --logo-lime: #8DB600;
+  --logo-lime-hover: #7CA800;
+  --logo-lime-dark: #5B7A00;
+  --logo-lime-bg: #F4FBE8;
+  --logo-charcoal: #1E293B;
+
+  /* INGAGE EDUTECH Brand Color Palette (Soft Grey & Navy) */
+  --color-brand-primary: #172B4D;
+  --color-brand-secondary: #8DB600;
+  --color-brand-accent: #8DB600;
+  --color-brand-bg: #F5F7FA;
+  --color-brand-card: #FFFFFF;
+  --color-brand-text: #172B4D;
+  --color-brand-success: #8DB600;
+  --color-brand-warning: #F59E0B;
+}
+
+@layer base {
+  html {
+    font-family: var(--font-body);
+    font-optical-sizing: auto;
+    font-weight: 400;
+    font-style: normal;
+    font-size: 16px;
+    line-height: 1.6;
+    color: var(--color-brand-text);
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    overflow-x: clip;
+    max-width: 100%;
+    -webkit-text-size-adjust: 100%;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  body {
+    font-family: var(--font-body);
+    font-optical-sizing: auto;
+    font-weight: 400;
+    font-style: normal;
+    font-size: 1rem;
+    line-height: 1.6;
+    color: var(--color-brand-text);
+    background-color: var(--color-brand-bg);
+    overflow-x: clip;
+    max-width: 100%;
+    min-height: 100dvh;
+  }
+
+  /* Default heading typography: Corporate Navy */
+  h1, h2, h3, h4, h5, h6 {
+    font-family: var(--font-heading);
+    font-weight: 700;
+    letter-spacing: -0.02em;
+    color: #172B4D;
+  }
+
+  /* Logo Tri-Color Text Helper Classes */
+  .text-logo-black {
+    color: #0F172A !important;
+  }
+  .text-logo-green {
+    color: #8DB600 !important;
+  }
+  .text-logo-blue {
+    color: #143B7D !important;
+  }
+
+  /* Apply Space Grotesk to all normal weight text content across the website */
+  p,
+  li,
+  .font-normal,
+  p:not(.font-bold):not(.font-semibold):not(.font-extrabold):not(.font-black),
+  span.font-normal,
+  div.font-normal,
+  label.font-normal {
+    font-family: "Space Grotesk", sans-serif;
+    font-optical-sizing: auto;
+    font-style: normal;
+  }
+
+  button, input, textarea, select {
+    font-family: var(--font-body);
+  }
+
+  code, pre, .technical-content {
+    font-family: var(--font-mono);
+  }
+
+  h1 {
+    line-height: 1.18;
+  }
+
+  h2 {
+    line-height: 1.25;
+  }
+
+  h3, h4 {
+    line-height: 1.35;
+  }
+
+  p {
+    line-height: 1.6;
+  }
+
+  /* Prevent images, video, and embeds from overflowing their parent containers */
+  img, video, canvas, svg, iframe {
+    max-width: 100%;
+  }
+
+  img, video, canvas, svg {
+    height: auto;
+  }
+
+  /* Smooth touch-friendly tables & horizontal scroll containers */
+  .overflow-x-auto {
+    -webkit-overflow-scrolling: touch;
+  }
+
+  button, a, [role="button"], select {
+    touch-action: manipulation;
+  }
+}
+
+/* Custom sleek scrollbar for admin tables and containers */
+.custom-scrollbar::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+.custom-scrollbar::-webkit-scrollbar-track {
+  background: #f1f5f9;
+  border-radius: 9999px;
+}
+.custom-scrollbar::-webkit-scrollbar-thumb {
+  background: #cbd5e1;
+  border-radius: 9999px;
+}
+.custom-scrollbar::-webkit-scrollbar-thumb:hover {
+  background: #94a3b8;
+}
+
+/* Infinite Marquee Animation for Hiring Partners & Logos */
+@keyframes marquee-scroll {
+  0% {
+    transform: translateX(0%);
+  }
+  100% {
+    transform: translateX(-50%);
+  }
+}
+
+.animate-marquee {
+  display: flex;
+  width: max-content;
+  will-change: transform;
+  animation: marquee-scroll 26s linear infinite;
+}
+
+.animate-marquee:hover {
+  animation-play-state: paused;
+}
+
+.marquee-mask {
+  -webkit-mask-image: linear-gradient(to right, transparent 0%, black 5%, black 95%, transparent 100%);
+  mask-image: linear-gradient(to right, transparent 0%, black 5%, black 95%, transparent 100%);
+}
+
+/* Space Grotesk Font Helper Classes */
+.space-grotesk,
+.font-space,
+.font-space-grotesk {
+  font-family: "Space Grotesk", sans-serif;
+  font-optical-sizing: auto;
+  font-style: normal;
+}
+
+/* ==========================================================================
+   Navigation: Sticky Header, Mobile Navigation & Smooth Transitions
+   ========================================================================== */
+.main-header {
+  transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+/* Sticky Header Active State (>100px from top) */
+.main-header.sticky {
+  position: sticky;
+  top: 0;
+  z-index: 50;
+  padding-top: 0.5rem;
+  padding-bottom: 0.25rem;
+}
+
+.main-header.sticky .nav-pill-container {
+  box-shadow: 0 12px 32px -4px rgba(23, 43, 77, 0.10), 0 4px 12px -2px rgba(23, 43, 77, 0.05);
+  background-color: rgba(255, 255, 255, 0.97);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  border-color: rgba(23, 43, 77, 0.14);
+}
+
+/* Ice Blue Theme Keyframe Animations */
+@keyframes float-slow {
+  0%, 100% {
+    transform: translateY(0px) rotate(0deg);
+  }
+  50% {
+    transform: translateY(-8px) rotate(2deg);
+  }
+}
+
+@keyframes hero-fade-in {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.animate-float-slow {
+  animation: float-slow 7s ease-in-out infinite;
+}
+
+.animate-hero-fade {
+  animation: hero-fade-in 0.8s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+/* Mobile Nav Open State (header and container) */
+.main-header.open-nav {
+  pointer-events: auto !important;
+}
+
+.nav-container.open-nav {
+  display: flex !important;
+  opacity: 1;
+}
+
+/* Global Smooth Scrolling Offset Rule */
+html {
+  scroll-behavior: smooth;
+  scroll-padding-top: 70px;
+}
+
+/* ==========================================================================
+   Premium Scroll-Triggered Reveal Animations (GPU Accelerated)
+   ========================================================================== */
+.sr-item {
+  opacity: 0;
+  transition-property: opacity, transform, filter;
+  transition-duration: var(--sr-duration, 700ms);
+  transition-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
+  transition-delay: var(--sr-delay, 0ms);
+}
+
+.sr-item:not(.sr-visible) {
+  will-change: transform, opacity;
+}
+
+.sr-fade-up {
+  transform: translate3d(0, 32px, 0);
+}
+
+.sr-fade-left {
+  transform: translate3d(-36px, 0, 0);
+}
+
+.sr-fade-right {
+  transform: translate3d(36px, 0, 0);
+}
+
+.sr-scale-up {
+  transform: scale(0.92) translate3d(0, 18px, 0);
+}
+
+.sr-blur-clear {
+  filter: blur(6px);
+  transform: translate3d(0, 24px, 0);
+}
+
+.sr-item.sr-visible {
+  opacity: 1;
+  transform: translate3d(0, 0, 0) scale(1);
+  filter: blur(0px);
+}
+
+/* Tablet Adjustments */
+@media (max-width: 1024px) {
+  .sr-fade-up {
+    transform: translate3d(0, 26px, 0);
+  }
+  .sr-fade-left {
+    transform: translate3d(-24px, 0, 0);
+  }
+  .sr-fade-right {
+    transform: translate3d(24px, 0, 0);
+  }
+}
+
+/* Mobile Adjustments: Lightweight fade-up & stagger without horizontal overflow */
+@media (max-width: 640px) {
+  .sr-item {
+    transition-duration: var(--sr-duration, 600ms);
+  }
+  .sr-fade-up,
+  .sr-fade-left,
+  .sr-fade-right {
+    transform: translate3d(0, 20px, 0);
+  }
+  .sr-scale-up {
+    transform: scale(0.95) translate3d(0, 14px, 0);
+  }
+  .sr-blur-clear {
+    filter: none;
+    transform: translate3d(0, 20px, 0);
+  }
+}
+
+/* Accessibility: Respect prefers-reduced-motion */
+@media (prefers-reduced-motion: reduce) {
+  .sr-item {
+    opacity: 1 !important;
+    transform: none !important;
+    filter: none !important;
+    transition: none !important;
+    will-change: auto !important;
+  }
+}
+
+/* ==========================================================================
+   Global Responsive Safety: 320px Small Phones, Foldables, Tablets & Nest Hub
+   ========================================================================== */
+@media (max-width: 639px) {
+  .main-header {
+    padding-left: 0.75rem;
+    padding-right: 0.75rem;
+  }
+
+  /* Fluid mobile heading guard so 320px–374px phones never clip oversized text */
+  h1 {
+    font-size: clamp(1.5rem, 6vw, 2.25rem);
+  }
+}
+
+@media (max-height: 640px) {
+  /* Ensure fixed dialogs & popups stay scrollable on landscape phones & Nest Hub displays */
+  [role="dialog"] > div {
+    max-height: calc(100dvh - 1.5rem);
+    overflow-y: auto;
+  }
+}
+
+/* 4K & Ultrawide (>= 1920px): keep balanced readable whitespace */
+@media (min-width: 1920px) {
+  .main-header .nav-pill-container {
+    max-width: min(1440px, 90vw);
+  }
+}
+
+
+
+

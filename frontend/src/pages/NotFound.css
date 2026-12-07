@@ -1,0 +1,124 @@
+/* InGage EduTech LMS - Unique Education-Themed 404 Error Page Styles */
+
+:root {
+  --lms-navy: #151b45;
+  --lms-royal-blue: #315fea;
+  --lms-purple: #6941e8;
+  --lms-lavender: #f1f0ff;
+  --lms-white: #ffffff;
+}
+
+/* Container & Ambient Background */
+.lms-not-found-container {
+  min-height: calc(100vh - 80px);
+  background: radial-gradient(circle at 50% 30%, #f6f5ff 0%, #ffffff 70%);
+  position: relative;
+  overflow: hidden;
+}
+
+/* Subtle background glowing ambient orbs */
+.lms-ambient-glow-1 {
+  position: absolute;
+  top: 20%;
+  left: 25%;
+  width: 420px;
+  height: 420px;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(105, 65, 232, 0.1) 0%, rgba(49, 95, 234, 0.04) 50%, transparent 70%);
+  filter: blur(60px);
+  pointer-events: none;
+  animation: glowPulse 8s ease-in-out infinite alternate;
+}
+
+.lms-ambient-glow-2 {
+  position: absolute;
+  bottom: 15%;
+  right: 20%;
+  width: 450px;
+  height: 450px;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(49, 95, 234, 0.08) 0%, rgba(105, 65, 232, 0.03) 60%, transparent 75%);
+  filter: blur(70px);
+  pointer-events: none;
+  animation: glowPulse 10s ease-in-out infinite alternate-reverse;
+}
+
+/* Buttons */
+.lms-btn-primary {
+  background: linear-gradient(135deg, #315fea 0%, #6941e8 100%);
+  color: #ffffff;
+  box-shadow: 0 10px 20px -5px rgba(49, 95, 234, 0.35);
+  transition: all 0.25s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.lms-btn-primary:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 14px 28px -5px rgba(105, 65, 232, 0.45);
+  filter: brightness(1.05);
+}
+
+.lms-btn-primary:active {
+  transform: translateY(0);
+}
+
+.lms-btn-secondary {
+  background: #ffffff;
+  color: #151b45;
+  border: 1.5px solid rgba(49, 95, 234, 0.25);
+  box-shadow: 0 4px 12px rgba(21, 27, 69, 0.05);
+  transition: all 0.25s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.lms-btn-secondary:hover {
+  background: #f1f0ff;
+  border-color: #315fea;
+  color: #315fea;
+  transform: translateY(-2px);
+  box-shadow: 0 8px 20px rgba(49, 95, 234, 0.15);
+}
+
+.lms-btn-secondary:active {
+  transform: translateY(0);
+}
+
+/* Quick Nav Destination Badges */
+.lms-quick-link-pill {
+  background: rgba(241, 240, 255, 0.85);
+  color: #151b45;
+  border: 1px solid rgba(105, 65, 232, 0.15);
+  transition: all 0.2s ease;
+}
+
+.lms-quick-link-pill:hover {
+  background: #6941e8;
+  color: #ffffff;
+  border-color: #6941e8;
+  transform: translateY(-1px);
+}
+
+/* Keyframe Animations */
+@keyframes glowPulse {
+  0% {
+    transform: scale(0.95);
+    opacity: 0.6;
+  }
+  100% {
+    transform: scale(1.1);
+    opacity: 0.9;
+  }
+}
+
+/* Accessibility: Respect Reduced Motion Preferences */
+@media (prefers-reduced-motion: reduce) {
+  .lms-ambient-glow-1,
+  .lms-ambient-glow-2 {
+    animation: none !important;
+    transform: none !important;
+  }
+
+  .lms-btn-primary,
+  .lms-btn-secondary,
+  .lms-quick-link-pill {
+    transition: none !important;
+  }
+}

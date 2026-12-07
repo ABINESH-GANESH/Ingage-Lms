@@ -1,0 +1,286 @@
+{
+  "badgeText": "GUIDED CAREER & COURSE FINDER",
+  "browseAllLabel": "Browse All Courses",
+  "steps": {
+    "domain": {
+      "label": "Choose Domain",
+      "heading": "Step 1: Choose Your Learning Domain",
+      "subtitle": "Select your technology domain to begin a personalized Domain → Stage → Department learning path."
+    },
+    "stage": {
+      "label": "Choose Stage",
+      "heading": "Step 2: Choose Your Skill Stage",
+      "subtitle": "Pick Stage 1 (Beginner), Stage 2 (Intermediate), or Stage 3 (Advanced) to match your experience."
+    },
+    "department": {
+      "label": "Choose Department",
+      "heading": "Step 3: Choose Your Department",
+      "subtitle": "Select your engineering or academic department to filter the most relevant courses for you."
+    },
+    "courses": {
+      "label": "Course Listing",
+      "heading": "Step 4: Explore Matching Courses",
+      "subtitle": "Select any course below to view full Course Details, syllabus, and enroll."
+    },
+    "detailsPayment": {
+      "label": "Details & Payment",
+      "heading": "Step 5 & 6: Course Details & Payment Checkout",
+      "subtitle": "Students review full course details, enroll or pay via Razorpay, and proceed based on Payment Successful? (Yes → Start Learning / No → Retry).",
+      "paymentSuccessTitle": "Payment Successful!",
+      "paymentSuccessMessage": "You are now actively enrolled in your course.",
+      "paymentSuccessCta": "Start Learning",
+      "paymentFailedTitle": "Payment Failed",
+      "paymentFailedMessage": "Your payment could not be completed.",
+      "paymentRetryCta": "Try Again"
+    }
+  },
+  "customDomains": [
+    {
+      "active": true,
+      "name": "AR/VR",
+      "description": "",
+      "thumbnailFit": "cover",
+      "thumbnail": "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcTWO_U6No2_aafj55SOod2C-ZxpZPAzfLL8__aWNuyFfdN-oLaZHQMF_RYu&s=10"
+    },
+    {
+      "active": true,
+      "thumbnail": "https://bs-uploads.toptal.io/blackfish-uploads/components/blog_post_page/4087150/cover_image/retina_1708x683/cover-0828_AfterAllTheseYearstheWorldisStillPoweredbyCProgramming_Razvan_Newsletter-cf788d4abd7bb87f05ef434309ed8503.png",
+      "description": "",
+      "name": "C Programing",
+      "thumbnailFit": "cover"
+    },
+    {
+      "thumbnailFit": "cover",
+      "name": "Software Engineering",
+      "description": "",
+      "active": true,
+      "thumbnail": "https://www.opit.com/wp-content/uploads/2023/07/63.-Software-Engineering-Basics-Concepts-Introductory-Guide.jpg"
+    },
+    {
+      "active": true,
+      "name": "JAVA",
+      "thumbnail": "https://4kwallpapers.com/images/wallpapers/java-black-3840x2160-16069.png",
+      "thumbnailFit": "cover",
+      "description": ""
+    },
+    {
+      "name": "Networking",
+      "description": "",
+      "thumbnail": "https://elements-resized.envatousercontent.com/elements-video-cover-images/fe0fac2a-5448-41c5-88a6-b65125aeaf0d/video_preview/video_preview_0000.jpg?w=400&h=225&cf_fit=cover&q=85&format=auto&s=0d76e730e68e6545925f10a42dacb245a4115954bd5683a0d45a5d18cef16397",
+      "thumbnailFit": "cover",
+      "active": true
+    },
+    {
+      "active": true,
+      "description": "",
+      "thumbnailFit": "cover",
+      "thumbnail": "https://img.magnific.com/free-photo/representations-user-experience-interface-design_23-2150104516.jpg?semt=ais_hybrid&w=740&q=80",
+      "name": "Design & Creative"
+    },
+    {
+      "thumbnail": "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcRFc_oAa4yJvJcXAHvuL8V4oyQ6RzAZYLK5X3cJ0k7Ydk111zP56wNtZYw&s=10",
+      "name": "Cloud Computing",
+      "description": "",
+      "thumbnailFit": "cover",
+      "active": true
+    },
+    {
+      "thumbnail": "https://analyticsstepsfiles.s3.ap-south-1.amazonaws.com/backend/media/thumbnail/8938911/8288873_1623680461_what%20%20is%20AIArtboard%201.jpg",
+      "thumbnailFit": "cover",
+      "description": "",
+      "name": "Artificial Intelligence",
+      "active": true
+    },
+    {
+      "thumbnail": "https://4kwallpapers.com/images/wallpapers/python-dark-3840x2160-16018.png",
+      "name": "Python",
+      "thumbnailFit": "cover",
+      "active": true,
+      "description": ""
+    }
+  ],
+  "hiddenDomains": [
+    "Cybersecurity"
+  ],
+  "stages": [
+    {
+      "id": "Beginner",
+      "stageNumber": "Stage 1",
+      "title": "Stage 1 - Beginner",
+      "shortLabel": "Beginner",
+      "description": "Start from core fundamentals, guided labs, and foundational concepts with zero prerequisites.",
+      "highlights": [
+        "Core Foundations",
+        "Step-by-step Labs",
+        "Starter Projects"
+      ],
+      "accentBg": "bg-emerald-50",
+      "accentText": "text-emerald-700",
+      "borderClass": "border-emerald-200 hover:border-emerald-400",
+      "active": true
+    },
+    {
+      "id": "Intermediate",
+      "stageNumber": "Stage 2",
+      "title": "Stage 2 - Intermediate",
+      "shortLabel": "Intermediate",
+      "description": "Build production workflows, real-world engineering projects, and role-ready technical depth.",
+      "highlights": [
+        "Real-World Workflows",
+        "Industry Toolchains",
+        "Portfolio Builds"
+      ],
+      "accentBg": "bg-blue-50",
+      "accentText": "text-blue-700",
+      "borderClass": "border-blue-200 hover:border-blue-400",
+      "active": true
+    },
+    {
+      "id": "Advanced",
+      "stageNumber": "Stage 3",
+      "title": "Stage 3 - Advanced",
+      "shortLabel": "Advanced",
+      "description": "Master scalable system architecture, enterprise cloud deployments, and specialist roles.",
+      "highlights": [
+        "System Architecture",
+        "Enterprise Scale",
+        "Specialist Tracks"
+      ],
+      "accentBg": "bg-purple-50",
+      "accentText": "text-purple-700",
+      "borderClass": "border-purple-200 hover:border-purple-400",
+      "active": true
+    }
+  ],
+  "departments": [
+    {
+      "description": "Software development, algorithms, AI, cloud architecture, and cybersecurity tracks.",
+      "keywords": [
+        "software",
+        "full stack",
+        "java",
+        "c++",
+        "c program",
+        "cloud",
+        "ai",
+        "cybersecurity",
+        "data",
+        "ar/vr",
+        "ar",
+        "vr",
+        "system"
+      ],
+      "id": "CSE",
+      "code": "CSE",
+      "active": true,
+      "name": "Computer Science & Engineering"
+    },
+    {
+      "code": "IT",
+      "description": "Enterprise networking, cloud infrastructure, full-stack web apps, and IT security.",
+      "name": "Information Technology",
+      "active": true,
+      "keywords": [
+        "network",
+        "it ",
+        "cloud",
+        "web",
+        "full stack",
+        "java",
+        "cybersecurity",
+        "data",
+        "software",
+        "support"
+      ],
+      "id": "IT"
+    },
+    {
+      "name": "AI & Data Science",
+      "active": true,
+      "code": "AI & DS",
+      "keywords": [
+        "ai",
+        "artificial intelligence",
+        "data",
+        "machine learning",
+        "analytics",
+        "llm",
+        "bi",
+        "ar/vr",
+        "3d"
+      ],
+      "description": "Generative AI, LLMs, data analytics, business intelligence, and machine learning.",
+      "id": "AI & DS"
+    },
+    {
+      "code": "ECE",
+      "id": "ECE",
+      "active": true,
+      "name": "Electronics & Communication",
+      "keywords": [
+        "network",
+        "c++",
+        "c program",
+        "hardware",
+        "cybersecurity",
+        "cloud",
+        "iot",
+        "ar/vr",
+        "system"
+      ],
+      "description": "Networking engineering, embedded C++, hardware infrastructure, and security systems."
+    },
+    {
+      "id": "EEE",
+      "keywords": [
+        "c++",
+        "c program",
+        "network",
+        "cloud",
+        "data",
+        "automation",
+        "system"
+      ],
+      "description": "System automation, embedded programming, industrial data analytics, and cloud telemetry.",
+      "active": true,
+      "code": "EEE",
+      "name": "Electrical & Electronics"
+    },
+    {
+      "keywords": [
+        "3d",
+        "modelling",
+        "ar/vr",
+        "xr",
+        "design",
+        "c++",
+        "c program",
+        "simulation",
+        "data"
+      ],
+      "id": "Mechanical",
+      "name": "Mechanical Engineering",
+      "active": true,
+      "description": "3D CAD modelling, spatial AR/VR simulation, XR graphics, and computational programming.",
+      "code": "MECH"
+    },
+    {
+      "name": "MBA & General Management",
+      "keywords": [
+        "business",
+        "management",
+        "design",
+        "ui/ux",
+        "product",
+        "data",
+        "analytics",
+        "bi",
+        "ai"
+      ],
+      "id": "MBA / General",
+      "description": "Data analytics & BI, UI/UX product design, AI productivity, and leadership tracks.",
+      "code": "MBA",
+      "active": true
+    }
+  ]
+}

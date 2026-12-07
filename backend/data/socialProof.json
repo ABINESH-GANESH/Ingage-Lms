@@ -1,0 +1,62 @@
+{
+  "rating": "4.7",
+  "ratingMax": "/5",
+  "starCount": 4,
+  "reviewCountText": "From 10,000+ reviews",
+  "alumniText": "Alumni hired at Google, Amazon, Microsoft & infosiys",
+  "avatarBadgeText": "+10k",
+  "avatars": [
+    "https://res.cloudinary.com/a3mwhtqs/image/upload/v1795177501/ingage_lms/avatars/u8pbpwkyhrz0v8cnmvyt.jpg",
+    "https://res.cloudinary.com/a3mwhtqs/image/upload/v1795177617/ingage_lms/avatars/pkdk3ndkseqwg87cqfz2.jpg",
+    "https://res.cloudinary.com/a3mwhtqs/image/upload/v1795513688/ingage_lms/avatars/flrapyjm3xfrdtdlzz6h.jpg",
+    "https://res.cloudinary.com/a3mwhtqs/image/upload/v1795513723/ingage_lms/avatars/r7zmchbxyctzmwaahc7t.jpg"
+  ],
+  "partnerLabel": "Hiring Partners:",
+  "partners": [
+    {
+      "id": "p-intel",
+      "name": "Intel",
+      "presetKey": "intel"
+    },
+    {
+      "id": "p-adobe",
+      "name": "Adobe",
+      "presetKey": "adobe"
+    },
+    {
+      "id": "p-salesforce",
+      "name": "Salesforce",
+      "presetKey": "salesforce"
+    },
+    {
+      "id": "p-google",
+      "name": "Google",
+      "presetKey": "google"
+    },
+    {
+      "id": "p-amazon",
+      "name": "Amazon",
+      "presetKey": "amazon"
+    },
+    {
+      "id": "p-microsoft",
+      "name": "Microsoft",
+      "presetKey": "microsoft"
+    },
+    {
+      "id": "p-meta",
+      "name": "Meta",
+      "presetKey": "meta"
+    },
+    {
+      "id": "p-nvidia",
+      "name": "NVIDIA",
+      "presetKey": "nvidia"
+    },
+    {
+      "id": "p-apple",
+      "name": "Apple",
+      "presetKey": "apple"
+    }
+  ]
+}

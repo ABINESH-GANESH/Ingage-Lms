@@ -1,0 +1,107 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Helper functions
+    function isAuthenticated() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isAuthenticated() && request.auth.uid == userId;
+    }
+
+    function getUserRole() {
+      return request.auth.token.role != null
+        ? request.auth.token.role
+        : get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role;
+    }
+
+    function isAdmin() {
+      return isAuthenticated() && (
+        request.auth.token.admin == true ||
+        getUserRole() == 'admin' ||
+        getUserRole() == 'ADMIN'
+      );
+    }
+
+    function isInspector() {
+      return isAuthenticated() && (
+        getUserRole() == 'inspector' ||
+        getUserRole() == 'INSPECTOR' ||
+        isAdmin()
+      );
+    }
+
+    function isInstructor() {
+      return isAuthenticated() && (
+        getUserRole() == 'instructor' ||
+        getUserRole() == 'INSTRUCTOR' ||
+        isAdmin()
+      );
+    }
+
+    // 1. Users Collection
+    match /users/{userId} {
+      allow read: if isOwner(userId) || isInspector() || isAdmin();
+      allow create: if isAuthenticated() && (!request.resource.data.keys().hasAny(['role']) || request.resource.data.role == 'student' || request.resource.data.role == 'instructor');
+      allow update: if (isOwner(userId) && !request.resource.data.diff(resource.data).affectedKeys().hasAny(['role', 'isSuspended', 'isActive'])) || isAdmin();
+      allow delete: if isAdmin();
+    }
+
+    // 2. Sensitive Username Mappings (Protected Server-Side Only)
+    match /usernameMappings/{username} {
+      allow read, write: if false; // Shielded from direct client access; resolved exclusively via trusted server backend
+    }
+
+    // 3. Courses Collection
+    match /courses/{courseId} {
+      allow read: if true; // Public catalog access
+      allow create: if isInstructor() || isAdmin();
+      allow update, delete: if (isInstructor() && resource.data.instructor == request.auth.uid) || isAdmin();
+      // Inspectors have read-only access for curriculum audit
+    }
+
+    // 4. Inspection Tasks
+    match /inspectionTasks/{taskId} {
+      allow read: if isAdmin() || (isInspector() && resource.data.assignedInspectorId == request.auth.uid);
+      allow create, delete: if isAdmin();
+      allow update: if isAdmin() || (isInspector() && resource.data.assignedInspectorId == request.auth.uid && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'updatedAt']));
+    }
+
+    // 5. Inspection Reports (Preserves audit findings)
+    match /inspectionReports/{reportId} {
+      allow read: if isAdmin() || (isInspector() && resource.data.inspectorId == request.auth.uid);
+      allow create: if isInspector();
+      allow update: if isAdmin() || (isInspector() && resource.data.inspectorId == request.auth.uid && !request.resource.data.diff(resource.data).affectedKeys().hasAny(['checklistResults', 'inspectorId', 'createdAt']));
+      allow delete: if false; // Preserves complete compliance audit trail
+    }
+
+    // 6. Inspection Comments & Collaboration
+    match /inspectionComments/{commentId} {
+      allow read: if isInspector() || isAdmin();
+      allow create: if isInspector() || isAdmin();
+      allow update, delete: if isAdmin();
+    }
+
+    // 7. Activity Logs
+    match /activityLogs/{logId} {
+      allow read: if isAdmin();
+      allow write: if false; // Written strictly via trusted backend server
+    }
+
+    // 8. Payments & Financial Transactions
+    match /payments/{paymentId} {
+      allow read: if (isAuthenticated() && resource.data.user == request.auth.uid) || isAdmin();
+      allow write: if isAdmin(); // Processed securely via Razorpay webhook / backend verification
+    }
+
+    // 9. Enrollments & Learning Progress
+    match /enrollments/{enrollmentId} {
+      allow read: if (isAuthenticated() && resource.data.student == request.auth.uid) || isInspector() || isAdmin();
+      allow create, update: if (isAuthenticated() && request.resource.data.student == request.auth.uid) || isAdmin();
+      allow delete: if isAdmin();
+    }
+  }
+}
+

@@ -1,0 +1,190 @@
+.ingage-toast-viewport {
+  position: fixed;
+  top: 20px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 9999;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  width: max-content;
+  max-width: calc(100vw - 32px);
+  pointer-events: none;
+}
+
+.ingage-toast {
+  pointer-events: auto;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  min-width: 240px;
+  max-width: min(680px, calc(100vw - 32px));
+  padding: 12px 18px;
+  background: #1e1e24;
+  color: #ffffff;
+  border-radius: 20px;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.3), 0 2px 8px rgba(0, 0, 0, 0.2);
+  font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  animation: ingageToastSlideIn 0.22s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+.ingage-toast.ingage-toast-exiting {
+  animation: ingageToastSlideOut 0.18s ease-in forwards;
+}
+
+.ingage-toast-content {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+  flex: 1 1 auto;
+}
+
+.ingage-toast-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 9999px;
+  flex-shrink: 0;
+}
+
+.ingage-toast-dot--success {
+  background: #22c55e;
+}
+
+.ingage-toast-dot--error {
+  background: #ef4444;
+}
+
+.ingage-toast-dot--info {
+  background: #3b8eea;
+}
+
+.ingage-toast-message {
+  color: #ffffff;
+  font-size: 16px;
+  font-weight: 600;
+  line-height: 1.4;
+  word-break: break-word;
+  margin: 0;
+}
+
+.ingage-toast-actions {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  flex-shrink: 0;
+}
+
+.ingage-toast-action-btn {
+  background: transparent;
+  border: none;
+  padding: 2px 4px;
+  margin: 0;
+  color: #3b8eea;
+  font-family: inherit;
+  font-size: 15px;
+  font-weight: 700;
+  line-height: 1.3;
+  cursor: pointer;
+  white-space: nowrap;
+  border-radius: 6px;
+  transition: filter 0.15s ease, text-decoration-color 0.15s ease;
+}
+
+.ingage-toast-action-btn:hover {
+  filter: brightness(1.18);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.ingage-toast-action-btn:focus-visible {
+  outline: 2px solid #3b8eea;
+  outline-offset: 2px;
+}
+
+.ingage-toast-close-btn {
+  background: transparent;
+  border: none;
+  padding: 4px;
+  margin: 0 0 0 2px;
+  color: #b0b3b8;
+  font-size: 20px;
+  line-height: 1;
+  width: 28px;
+  height: 28px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 9999px;
+  cursor: pointer;
+  flex-shrink: 0;
+  transition: color 0.15s ease, background-color 0.15s ease;
+}
+
+.ingage-toast-close-btn:hover {
+  color: #ffffff;
+  background: rgba(255, 255, 255, 0.1);
+}
+
+.ingage-toast-close-btn:focus-visible {
+  outline: 2px solid #3b8eea;
+  outline-offset: 2px;
+}
+
+@keyframes ingageToastSlideIn {
+  from {
+    opacity: 0;
+    transform: translateY(-14px) scale(0.97);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes ingageToastSlideOut {
+  from {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+  to {
+    opacity: 0;
+    transform: translateY(-10px) scale(0.97);
+  }
+}
+
+@media (max-width: 640px) {
+  .ingage-toast-viewport {
+    left: 16px;
+    right: 16px;
+    transform: none;
+    width: auto;
+    max-width: none;
+  }
+
+  .ingage-toast {
+    width: 100%;
+    max-width: 100%;
+    min-width: 0;
+    padding: 12px 14px;
+    gap: 10px;
+    flex-wrap: wrap;
+  }
+
+  .ingage-toast-message {
+    font-size: 15px;
+  }
+
+  .ingage-toast-actions {
+    gap: 10px;
+    flex-wrap: wrap;
+    margin-left: auto;
+  }
+
+  .ingage-toast-action-btn {
+    font-size: 14px;
+  }
+}
