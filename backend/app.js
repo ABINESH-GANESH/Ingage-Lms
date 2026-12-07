@@ -75,6 +75,15 @@ app.use((req, res, next) => {
 app.use('/uploads', express.static(path.join(__dirname, 'uploads')));
 app.use('/api/uploads', express.static(path.join(__dirname, 'uploads')));
 
+// Root health endpoint (prevents 404 when opening the backend base URL directly)
+app.get('/', (req, res) => {
+  res.status(200).json({
+    status: 'healthy',
+    service: 'INGAGE EDUTECH Full-Stack LMS API',
+    health: '/api/health',
+  });
+});
+
 // Health check endpoint
 app.get('/api/health', (req, res) => {
   res.status(200).json({

@@ -220,7 +220,7 @@ export function getAccessibleImageUrl(path?: string | null): string {
     return `${backendOrigin}${clean}`;
   }
   if (clean.startsWith('/')) {
-    return `${backendOrigin}/api${clean}`;
+    return clean;
   }
 
   // Pure filename: e.g. user-07fc075e-8d46b1fe7eef443f8ea6a1ab1fc7ceaf.jpg

@@ -1,15 +1,30 @@
 const multer = require('multer');
 const path = require('path');
 const fs = require('fs');
+const os = require('os');
 
-// Ensure upload directories exist
-const uploadDir = path.join(__dirname, '../uploads');
+// Ensure upload directories exist (use writable /tmp on serverless runtimes like Vercel)
+const localUploadDir = path.join(__dirname, '../uploads');
+const tempUploadDir = path.join(os.tmpdir(), 'ingage-uploads');
+let uploadDir = process.env.VERCEL ? tempUploadDir : localUploadDir;
+
+try {
+  if (!fs.existsSync(uploadDir)) {
+    fs.mkdirSync(uploadDir, { recursive: true });
+  }
+} catch {
+  uploadDir = tempUploadDir;
+  if (!fs.existsSync(uploadDir)) {
+    fs.mkdirSync(uploadDir, { recursive: true });
+  }
+}
+
 const avatarDir = path.join(uploadDir, 'avatars');
 const thumbnailDir = path.join(uploadDir, 'thumbnails');
 const submissionDir = path.join(uploadDir, 'submissions');
 const resourceDir = path.join(uploadDir, 'resources');
 
-[uploadDir, avatarDir, thumbnailDir, submissionDir, resourceDir].forEach((dir) => {
+[avatarDir, thumbnailDir, submissionDir, resourceDir].forEach((dir) => {
   if (!fs.existsSync(dir)) {
     fs.mkdirSync(dir, { recursive: true });
   }
