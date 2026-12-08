@@ -31,11 +31,51 @@ export interface UploadOptions {
  * Server-side signed uploads avoid browser CORS blocks, support 6MB chunking for large videos,
  * and seamlessly fallback to local disk storage (/uploads/resources) if Cloudinary is unavailable.
  */
+const SERVERLESS_SAFE_UPLOAD_BYTES = 4 * 1024 * 1024; // Avoid Vercel's 4.5MB serverless request cap
+
+async function uploadDirectToCloudinary(
+  file: File,
+  folder: string,
+  resourceType: 'auto' | 'image' | 'video' | 'raw',
+  onProgress?: (percent: number) => void
+): Promise<CloudinaryUploadResult> {
+  const formData = new FormData();
+  formData.append('file', file);
+  formData.append('upload_preset', CLOUDINARY_CONFIG.uploadPreset);
+  if (folder) {
+    formData.append('folder', folder);
+  }
+
+  const endpoint = `https://api.cloudinary.com/v1_1/${CLOUDINARY_CONFIG.cloudName}/${resourceType}/upload`;
+  const response = await axios.post<CloudinaryUploadResult>(endpoint, formData, {
+    headers: {
+      'Content-Type': 'multipart/form-data',
+    },
+    onUploadProgress: (progressEvent) => {
+      if (progressEvent.total && onProgress) {
+        const percent = Math.round((progressEvent.loaded * 100) / progressEvent.total);
+        onProgress(percent);
+      }
+    },
+  });
+
+  return response.data;
+}
+
 export async function uploadToCloudinary(
   file: File,
   options: UploadOptions = {}
 ): Promise<CloudinaryUploadResult> {
   const { folder = 'ingage_lms', resourceType = 'auto', onProgress } = options;
+
+  // Large files exceed Vercel's 4.5MB body limit, so upload directly to Cloudinary
+  if (file.size > SERVERLESS_SAFE_UPLOAD_BYTES) {
+    try {
+      return await uploadDirectToCloudinary(file, folder, resourceType, onProgress);
+    } catch {
+      // Fall through to backend attempt if direct preset fails locally
+    }
+  }
 
   // 1. Primary: Upload through authenticated backend API (/api/upload)
   try {
@@ -84,35 +124,14 @@ export async function uploadToCloudinary(
 
     // 2. Fallback: Direct Cloudinary client-side upload with preset
     try {
-      const formData = new FormData();
-      formData.append('file', file);
-      formData.append('upload_preset', CLOUDINARY_CONFIG.uploadPreset);
-      if (folder) {
-        formData.append('folder', folder);
-      }
-
-      const endpoint = `https://api.cloudinary.com/v1_1/${CLOUDINARY_CONFIG.cloudName}/${resourceType}/upload`;
-
-      const response = await axios.post<CloudinaryUploadResult>(endpoint, formData, {
-        headers: {
-          'Content-Type': 'multipart/form-data',
-        },
-        onUploadProgress: (progressEvent) => {
-          if (progressEvent.total && onProgress) {
-            const percent = Math.round((progressEvent.loaded * 100) / progressEvent.total);
-            onProgress(percent);
-          }
-        },
-      });
-
-      return response.data;
+      return await uploadDirectToCloudinary(file, folder, resourceType, onProgress);
     } catch (directError: any) {
       // If both failed, provide a clear, helpful message
       const errorMsg =
         backendError?.response?.data?.message ||
         backendError?.message ||
         directError?.response?.data?.error?.message ||
-        'Upload failed. Please ensure your LMS backend server is running on http://localhost:5000.';
+        'Upload failed. Please try a smaller file or verify your connection.';
       throw new Error(errorMsg);
     }
   }

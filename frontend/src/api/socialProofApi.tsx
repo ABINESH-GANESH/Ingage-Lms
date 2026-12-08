@@ -2,6 +2,7 @@ import React from 'react';
 import axios from 'axios';
 import { dedupedFetch, invalidateRequestCache } from '../utils/requestCache';
 import { API_BASE_URL } from '../utils/apiBase';
+import { uploadToCloudinary } from '../services/cloudinaryService';
 
 const API_BASE = API_BASE_URL;
 
@@ -241,49 +242,25 @@ export function onSocialProofUpdated(callback: (data: SocialProofData) => void):
  * so that the user is NEVER blocked from updating avatars or logos.
  */
 export async function uploadSocialProofImage(file: File): Promise<string> {
-  const dataUrlPromise = new Promise<string>((resolve) => {
-    const reader = new FileReader();
-    reader.onload = () => resolve(reader.result as string);
-    reader.onerror = () => resolve('');
-    reader.readAsDataURL(file);
-  });
-
   try {
-    const formData = new FormData();
-    formData.append('image', file);
-    formData.append('folder', 'ingage_lms/avatars');
-
-    const token = localStorage.getItem('ingage_token');
-    const headers: Record<string, string> = {
-      'Content-Type': 'multipart/form-data',
-    };
-    if (token) headers['Authorization'] = `Bearer ${token}`;
-
-    const res = await axios.post(`${API_BASE}/upload/image`, formData, { headers });
-    if (res.data?.success && (res.data?.url || res.data?.secure_url)) {
-      return res.data.secure_url || res.data.url;
+    const result = await uploadToCloudinary(file, {
+      folder: 'ingage_lms/avatars',
+      resourceType: 'image',
+    });
+    if (result?.secure_url || result?.url) {
+      return result.secure_url || result.url;
     }
-  } catch (err1) {
-    try {
-      const fallbackData = new FormData();
-      fallbackData.append('file', file);
-      fallbackData.append('folder', 'ingage_lms/avatars');
-      const token = localStorage.getItem('ingage_token');
-      const headers: Record<string, string> = {
-        'Content-Type': 'multipart/form-data',
-      };
-      if (token) headers['Authorization'] = `Bearer ${token}`;
-
-      const res = await axios.post(`${API_BASE}/upload`, fallbackData, { headers });
-      if (res.data?.success && (res.data?.url || res.data?.secure_url)) {
-        return res.data.secure_url || res.data.url;
-      }
-    } catch (err2) {
-      console.warn('Server upload failed, falling back to local base64 preview:', err2);
-    }
+  } catch (err) {
+    console.warn('Social proof image upload failed, falling back to local preview:', err);
   }
 
-  const localDataUrl = await dataUrlPromise;
-  if (localDataUrl) return localDataUrl;
-  throw new Error('Unable to read selected image file.');
+  return await new Promise<string>((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => {
+      if (reader.result) resolve(reader.result as string);
+      else reject(new Error('Unable to read selected image file.'));
+    };
+    reader.onerror = () => reject(new Error('Unable to read selected image file.'));
+    reader.readAsDataURL(file);
+  });
 }

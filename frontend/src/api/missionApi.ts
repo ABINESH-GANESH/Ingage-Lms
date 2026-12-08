@@ -1,6 +1,7 @@
 import axios from 'axios';
 import { dedupedFetch, invalidateRequestCache } from '../utils/requestCache';
 import { API_BASE_URL } from '../utils/apiBase';
+import { uploadToCloudinary } from '../services/cloudinaryService';
 
 const API_BASE = API_BASE_URL;
 
@@ -27,6 +28,14 @@ export const DEFAULT_MISSION_DATA: MissionSectionData = {
 const STORAGE_KEY = 'ingage_mission_section_data_v1';
 const UPDATE_EVENT_NAME = 'ingage_mission_section_updated';
 
+function normalizeMissionImageUrl(url?: string): string {
+  if (!url) return DEFAULT_MISSION_DATA.imageUrl;
+  if (url.includes('image-1795674761187-556822363.png')) {
+    return '/mission-featured.png';
+  }
+  return url;
+}
+
 /**
  * Read cached or local mission section data
  */
@@ -39,6 +48,7 @@ export function getLocalMissionData(): MissionSectionData {
         return {
           ...DEFAULT_MISSION_DATA,
           ...parsed,
+          imageUrl: normalizeMissionImageUrl(parsed.imageUrl),
         };
       }
     }
@@ -58,7 +68,11 @@ export async function getMissionData(): Promise<MissionSectionData> {
       const res = await axios.get(`${API_BASE}/mission`);
       if (res.data?.success && res.data?.data) {
         const serverData = res.data.data;
-        const merged = { ...DEFAULT_MISSION_DATA, ...serverData };
+        const merged = {
+          ...DEFAULT_MISSION_DATA,
+          ...serverData,
+          imageUrl: normalizeMissionImageUrl(serverData.imageUrl),
+        };
         localStorage.setItem(STORAGE_KEY, JSON.stringify(merged));
         return merged;
       }
@@ -114,49 +128,25 @@ export function onMissionUpdated(callback: (data: MissionSectionData) => void): 
  * to a base64 Data URL so upload never fails.
  */
 export async function uploadMissionImage(file: File): Promise<string> {
-  const dataUrlPromise = new Promise<string>((resolve) => {
-    const reader = new FileReader();
-    reader.onload = () => resolve(reader.result as string);
-    reader.onerror = () => resolve('');
-    reader.readAsDataURL(file);
-  });
-
   try {
-    const formData = new FormData();
-    formData.append('image', file);
-    formData.append('folder', 'ingage_lms/mission');
-
-    const token = localStorage.getItem('ingage_token');
-    const headers: Record<string, string> = {
-      'Content-Type': 'multipart/form-data',
-    };
-    if (token) headers['Authorization'] = `Bearer ${token}`;
-
-    const res = await axios.post(`${API_BASE}/upload/image`, formData, { headers });
-    if (res.data?.success && (res.data?.url || res.data?.secure_url)) {
-      return res.data.secure_url || res.data.url;
+    const result = await uploadToCloudinary(file, {
+      folder: 'ingage_lms/mission',
+      resourceType: 'image',
+    });
+    if (result?.secure_url || result?.url) {
+      return result.secure_url || result.url;
     }
-  } catch {
-    try {
-      const fallbackData = new FormData();
-      fallbackData.append('file', file);
-      fallbackData.append('folder', 'ingage_lms/mission');
-      const token = localStorage.getItem('ingage_token');
-      const headers: Record<string, string> = {
-        'Content-Type': 'multipart/form-data',
-      };
-      if (token) headers['Authorization'] = `Bearer ${token}`;
-
-      const res = await axios.post(`${API_BASE}/upload`, fallbackData, { headers });
-      if (res.data?.success && (res.data?.url || res.data?.secure_url)) {
-        return res.data.secure_url || res.data.url;
-      }
-    } catch {
-      // Server upload fallback
-    }
+  } catch (err) {
+    console.warn('Mission image upload failed, falling back to local preview:', err);
   }
 
-  const localDataUrl = await dataUrlPromise;
-  if (localDataUrl) return localDataUrl;
-  throw new Error('Unable to read selected image file.');
+  return await new Promise<string>((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => {
+      if (reader.result) resolve(reader.result as string);
+      else reject(new Error('Unable to read selected image file.'));
+    };
+    reader.onerror = () => reject(new Error('Unable to read selected image file.'));
+    reader.readAsDataURL(file);
+  });
 }
