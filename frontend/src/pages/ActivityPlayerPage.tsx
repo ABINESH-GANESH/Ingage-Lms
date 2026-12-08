@@ -111,12 +111,9 @@ export const ActivityPlayerPage: React.FC<ActivityPlayerPageProps> = ({
   const videoRef = useRef<HTMLVideoElement | null>(null);
   const lastSavedSecRef = useRef<number>(0);
   const maxWatchedRef = useRef<number>(0);
-  const lastPlaybackPosRef = useRef<number>(0);
-  const effectiveDurationRef = useRef<number>(0);
-  const readingPctRef = useRef<number>(0);
-  const lastReadingSentPctRef = useRef<number>(0);
-  const [lessonProgressPct, setLessonProgressPct] = useState<number>(0);
-  const [currentSec, setCurrentSec] = useState(19);
+  const [currentSec, setCurrentSec] = useState(0);
+  const [maxWatchedSec, setMaxWatchedSec] = useState(0);
+  const [videoDurationSec, setVideoDurationSec] = useState(0);
   const [savingProgress, setSavingProgress] = useState(false);
   const [aiSummary, setAiSummary] = useState<string>('');
   const [loadingSummary, setLoadingSummary] = useState(false);
@@ -328,34 +325,19 @@ export const ActivityPlayerPage: React.FC<ActivityPlayerPageProps> = ({
       setActivity(res.activity);
       setCourseActivities(res.courseActivities);
 
-      const isVid = Boolean(
-        res.activity?.videoUrl ||
-          (res.activity?.lessonFormat === 'video' && !res.activity?.documentUrl && !res.activity?.documentContent)
-      );
-      const effDur = Number(res.activity?.reportedDurationSeconds || res.activity?.durationSeconds || 0);
-      effectiveDurationRef.current = effDur;
-
-      const savedWatched = Number(res.activity?.watchedSeconds || 0);
-      maxWatchedRef.current = savedWatched;
+      const initialWatched = Number(res.activity?.watchedSeconds || 0);
+      const initialDuration = Number(res.activity?.durationSeconds || 0);
+      maxWatchedRef.current = initialWatched;
       lastSavedSecRef.current = Number(res.activity?.lastPositionSeconds || 0);
-      lastPlaybackPosRef.current = Number(res.activity?.lastPositionSeconds || 0);
-
-      const savedReadPct = Math.min(100, Math.floor(Number(res.activity?.readingProgress || 0)));
-      readingPctRef.current = savedReadPct;
-      lastReadingSentPctRef.current = savedReadPct;
-
-      if (res.activity?.completed) {
-        setLessonProgressPct(100);
-      } else if (isVid && effDur > 0) {
-        setLessonProgressPct(Math.min(100, Math.floor((savedWatched / effDur) * 100)));
-      } else if (!isVid) {
-        setLessonProgressPct(savedReadPct);
-      } else {
-        setLessonProgressPct(0);
-      }
-
       if (!silent) {
-        setCurrentSec(Number(res.activity?.lastPositionSeconds || 19));
+        setMaxWatchedSec(initialWatched);
+        setVideoDurationSec(initialDuration);
+        setCurrentSec(Number(res.activity?.lastPositionSeconds || 0));
+      } else {
+        setMaxWatchedSec((prev) => Math.max(prev, initialWatched));
+        if (initialDuration > 0) {
+          setVideoDurationSec(initialDuration);
+        }
       }
 
       if (res.activity?.type === 'SURVEY' && res.activity.existingResponse) {
@@ -393,74 +375,36 @@ export const ActivityPlayerPage: React.FC<ActivityPlayerPageProps> = ({
     return () => window.removeEventListener(LEARNING_UPDATED_EVENT, handler);
   }, [fetchActivity]);
 
-  useEffect(() => {
-    if (!activity || activity.type !== 'LESSON' || activity.completed || !isAuthenticated) return;
-    const hasVideo = Boolean(
-      activity.videoUrl || (activity.lessonFormat === 'video' && !activity.documentUrl && !activity.documentContent)
-    );
-    if (hasVideo) return;
+  const handleVideoProgressUpdate = useCallback(
+    async (rawPos: number, rawDur: number) => {
+      const pos = Math.floor(rawPos || 0);
+      setCurrentSec(pos);
+      if (!activity) return;
+      const dur = Math.floor(rawDur || activity.durationSeconds || 0);
+      if (dur > 0) {
+        setVideoDurationSec(dur);
+      }
+      if (pos > maxWatchedRef.current) {
+        maxWatchedRef.current = pos;
+        setMaxWatchedSec(pos);
+      }
 
-    const timer = window.setInterval(async () => {
-      if (document.hidden) return;
-      const next = Math.min(100, readingPctRef.current + 8);
-      readingPctRef.current = next;
-      const floored = Math.floor(next);
-      setLessonProgressPct(floored);
-
-      const crossedUnlock = floored >= 85 && lastReadingSentPctRef.current < 85;
-      if (next - lastReadingSentPctRef.current >= 24 || crossedUnlock) {
-        lastReadingSentPctRef.current = next;
+      if (!isAuthenticated) return;
+      if (Math.abs(pos - lastSavedSecRef.current) >= 8) {
+        lastSavedSecRef.current = pos;
         try {
           await saveLessonActivityProgress(activity.id, {
-            readingProgress: next,
+            watchedSeconds: maxWatchedRef.current,
+            lastPositionSeconds: pos,
+            durationSeconds: dur,
           });
         } catch {
           // non-blocking
         }
       }
-    }, 1000);
-
-    return () => window.clearInterval(timer);
-  }, [activity?.id, activity?.type, activity?.completed, activity?.videoUrl, activity?.lessonFormat, isAuthenticated]);
-
-  const handleVideoProgressUpdate = async (rawPos: number, rawDur: number) => {
-    const pos = Math.max(0, Math.floor(rawPos || 0));
-    setCurrentSec(pos);
-    if (!activity || !isAuthenticated) return;
-    if (rawDur > 5) {
-      effectiveDurationRef.current = Math.floor(rawDur);
-    }
-    const dur = Math.floor(rawDur || effectiveDurationRef.current || activity.durationSeconds || 0);
-
-    // Accumulate only continuous playback ticks (prevent forward-scrubbing from skipping watch progress)
-    const delta = pos - lastPlaybackPosRef.current;
-    lastPlaybackPosRef.current = pos;
-    if (delta > 0 && delta <= 3) {
-      maxWatchedRef.current = dur > 0
-        ? Math.min(dur, maxWatchedRef.current + delta)
-        : maxWatchedRef.current + delta;
-    }
-
-    const prevPct = lessonProgressPct;
-    const nextPct = dur > 0 ? Math.min(100, Math.floor((maxWatchedRef.current / dur) * 100)) : 0;
-    if (nextPct !== prevPct) {
-      setLessonProgressPct(nextPct);
-    }
-
-    const crossedUnlock = nextPct >= 85 && prevPct < 85;
-    if (Math.abs(maxWatchedRef.current - lastSavedSecRef.current) >= 5 || crossedUnlock) {
-      lastSavedSecRef.current = maxWatchedRef.current;
-      try {
-        await saveLessonActivityProgress(activity.id, {
-          watchedSeconds: maxWatchedRef.current,
-          lastPositionSeconds: pos,
-          durationSeconds: dur,
-        });
-      } catch {
-        // non-blocking
-      }
-    }
-  };
+    },
+    [activity, isAuthenticated]
+  );
 
   const handleMarkLessonComplete = async (autoFromEnd = false) => {
     if (!activity) return;
@@ -473,58 +417,42 @@ export const ActivityPlayerPage: React.FC<ActivityPlayerPageProps> = ({
       return;
     }
 
-    const dur = Math.floor(videoRef.current?.duration || effectiveDurationRef.current || activity.durationSeconds || 0);
-    const hasVideo = Boolean(
-      activity.videoUrl || (activity.lessonFormat === 'video' && !activity.documentUrl && !activity.documentContent)
-    );
-    const livePct = hasVideo
-      ? dur > 0
-        ? Math.min(100, Math.floor((maxWatchedRef.current / dur) * 100))
-        : 0
-      : Math.floor(readingPctRef.current);
-
-    if (livePct < 85) {
-      setLessonProgressPct(livePct);
-      setLessonNotice('Complete at least 85% of the course to unlock this option.');
-      return;
-    }
+    const isDocsLesson =
+      activity.lessonFormat === 'pdf' ||
+      activity.lessonFormat === 'notes' ||
+      (Boolean(activity.documentUrl) && !activity.videoUrl) ||
+      (!activity.videoUrl && activity.lessonFormat !== 'video');
+    const isVideoLesson = activity.type === 'LESSON' && !isDocsLesson && Boolean(activity.videoUrl);
 
     try {
       setSavingProgress(true);
       setLessonNotice(null);
+      const dur = Math.floor(videoRef.current?.duration || videoDurationSec || activity.durationSeconds || 0);
+      const trackedWatched = Math.max(maxWatchedRef.current, maxWatchedSec, currentSec);
+      const watchedToSave = isVideoLesson
+        ? autoFromEnd
+          ? Math.max(trackedWatched, dur)
+          : trackedWatched
+        : dur || 60;
+
+      if (isVideoLesson && autoFromEnd && dur > 0) {
+        maxWatchedRef.current = Math.max(maxWatchedRef.current, dur);
+        setMaxWatchedSec((prev) => Math.max(prev, dur));
+      }
+
       const res = await saveLessonActivityProgress(activity.id, {
-        watchedSeconds: maxWatchedRef.current,
-        lastPositionSeconds: Math.floor(videoRef.current?.currentTime || currentSec || 0),
+        watchedSeconds: watchedToSave,
+        lastPositionSeconds: Math.floor(videoRef.current?.currentTime || currentSec || dur),
         durationSeconds: dur,
-        readingProgress: readingPctRef.current,
         completed: true,
       });
-      setLessonProgressPct(100);
-      setActivity((prev) =>
-        prev
-          ? {
-              ...prev,
-              completed: true,
-              status: 'COMPLETED',
-              course: prev.course
-                ? {
-                    ...prev.course,
-                    progressPercentage:
-                      typeof res?.progressPercentage === 'number'
-                        ? res.progressPercentage
-                        : prev.course.progressPercentage,
-                  }
-                : prev.course,
-            }
-          : prev
-      );
+      setActivity((prev) => (prev ? { ...prev, completed: true, status: 'COMPLETED' } : prev));
       setCourseActivities((prev) =>
         prev.map((a) => (a.id === activity.id ? { ...a, completed: true, status: 'COMPLETED' } : a))
       );
       notifyLearningUpdated();
-      void fetchActivity(true);
 
-      setLessonNotice(autoFromEnd ? 'Lesson completed automatically!' : 'Marked as completed.');
+      setLessonNotice('Marked as completed.');
 
       // Show Slim Floating Lesson Completion Toast for newly completed lessons (non-blocking)
       if (res?.isFirstCompletion) {
@@ -874,7 +802,20 @@ export const ActivityPlayerPage: React.FC<ActivityPlayerPageProps> = ({
   }
 
   const ytId = extractYouTubeId(activity.videoUrl);
-  const isDocumentPdf = activity.lessonFormat === 'pdf' || (activity.documentUrl && !activity.videoUrl);
+  const isDocumentPdf =
+    activity.lessonFormat === 'pdf' ||
+    activity.lessonFormat === 'notes' ||
+    (Boolean(activity.documentUrl) && !activity.videoUrl) ||
+    (!activity.videoUrl && activity.lessonFormat !== 'video');
+  const isVideoLesson = activity.type === 'LESSON' && !isDocumentPdf && Boolean(activity.videoUrl);
+  const effectiveDurationSec =
+    videoDurationSec > 0 ? videoDurationSec : Number(activity.durationSeconds || 0);
+  const effectiveWatchedSec = Math.max(maxWatchedSec, currentSec);
+  const watchPercentage =
+    effectiveDurationSec > 0
+      ? Math.min(100, Math.floor((effectiveWatchedSec / effectiveDurationSec) * 100))
+      : 0;
+  const canShowMarkComplete = !isVideoLesson || watchPercentage >= 80;
   const rawDoc = String(activity.documentUrl || '').trim();
   const proxyPdfUrl =
     rawDoc && rawDoc !== 'undefined' && rawDoc !== 'null' && rawDoc.length > 3
@@ -1132,16 +1073,7 @@ export const ActivityPlayerPage: React.FC<ActivityPlayerPageProps> = ({
             onTimeUpdate={handleVideoProgressUpdate}
             onVideoEnded={() => {
               if (!activity.completed) {
-                const dur = Math.floor(
-                  videoRef.current?.duration || effectiveDurationRef.current || activity.durationSeconds || 0
-                );
-                const livePct = dur > 0 ? Math.min(100, Math.floor((maxWatchedRef.current / dur) * 100)) : 0;
-                if (livePct >= 85) {
-                  handleMarkLessonComplete(true);
-                } else {
-                  setLessonProgressPct(livePct);
-                  setLessonNotice('Complete at least 85% of the course to unlock this option.');
-                }
+                handleMarkLessonComplete(true);
               }
             }}
             onPreventContextMenu={(e) => e.preventDefault()}
@@ -1498,42 +1430,30 @@ export const ActivityPlayerPage: React.FC<ActivityPlayerPageProps> = ({
             <span className="min-[360px]:hidden">Prev</span>
           </button>
 
-          <div className="flex flex-wrap items-center justify-end gap-2 sm:gap-3">
+          <div className="flex items-center gap-1.5 sm:gap-3 shrink-0">
             {activity.type === 'LESSON' && (
               activity.completed ? (
                 <span className="inline-flex items-center gap-1 sm:gap-1.5 px-2.5 sm:px-4 py-1.5 sm:py-2 rounded-full border border-emerald-300 bg-emerald-50 text-emerald-700 text-[11px] min-[375px]:text-xs sm:text-sm font-medium">
                   <Check className="w-3.5 sm:w-4 h-3.5 sm:h-4 stroke-[2.5]" />
                   <span>Completed</span>
                 </span>
+              ) : canShowMarkComplete ? (
+                <button
+                  type="button"
+                  onClick={() => handleMarkLessonComplete(false)}
+                  disabled={savingProgress}
+                  className="inline-flex items-center gap-1 sm:gap-2 px-2.5 sm:px-5 py-1.5 sm:py-2 rounded-full border border-[#747775] bg-white hover:bg-slate-50 text-[11px] min-[375px]:text-xs sm:text-sm font-medium text-[#1F1F1F] transition-colors cursor-pointer disabled:opacity-50"
+                >
+                  <span>{savingProgress ? 'Saving...' : 'Mark completed'}</span>
+                  <ArrowRight className="w-3.5 sm:w-4 h-3.5 sm:h-4" />
+                </button>
               ) : (
-                <div className="flex flex-col sm:flex-row sm:items-center gap-1.5 sm:gap-3">
-                  {lessonProgressPct < 85 && (
-                    <span className="inline-flex items-center gap-1.5 text-[11px] sm:text-xs text-amber-700 bg-amber-50 border border-amber-200 px-2.5 py-1 rounded-full font-medium">
-                      <Lock className="w-3 h-3 shrink-0" />
-                      <span>Complete at least 85% of the course to unlock this option.</span>
-                      <span className="font-bold tabular-nums text-amber-900">({lessonProgressPct}%)</span>
-                    </span>
-                  )}
-                  <button
-                    type="button"
-                    onClick={() => handleMarkLessonComplete(false)}
-                    disabled={savingProgress || lessonProgressPct < 85}
-                    aria-disabled={savingProgress || lessonProgressPct < 85}
-                    title={
-                      lessonProgressPct < 85
-                        ? 'Complete at least 85% of the course to unlock this option.'
-                        : 'Mark completed'
-                    }
-                    className={`inline-flex items-center justify-center gap-1 sm:gap-2 px-2.5 sm:px-5 py-1.5 sm:py-2 rounded-full border text-[11px] min-[375px]:text-xs sm:text-sm font-medium transition-colors ${
-                      lessonProgressPct >= 85 && !savingProgress
-                        ? 'border-[#004A77] bg-[#004A77] hover:bg-[#003B60] text-white cursor-pointer shadow-xs'
-                        : 'border-slate-300 bg-slate-100 text-slate-400 cursor-not-allowed opacity-75'
-                    }`}
-                  >
-                    <span>{savingProgress ? 'Saving...' : 'Mark Completed'}</span>
-                    <ArrowRight className="w-3.5 sm:w-4 h-3.5 sm:h-4" />
-                  </button>
-                </div>
+                <span
+                  title="Watch at least 80% of this video lesson to unlock Mark completed"
+                  className="inline-flex items-center gap-1.5 px-3 sm:px-4 py-1.5 sm:py-2 rounded-full border border-slate-200 bg-slate-50 text-slate-500 text-[11px] min-[375px]:text-xs sm:text-sm font-medium"
+                >
+                  <span>{watchPercentage}% watched • Watch 80% to complete</span>
+                </span>
               )
             )}
 

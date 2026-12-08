@@ -52,8 +52,13 @@ export const VideoWithTranscript: React.FC<VideoWithTranscriptProps> = ({
 }) => {
   const internalVideoRef = useRef<HTMLVideoElement | null>(null);
   const videoRef = externalVideoRef || internalVideoRef;
-  const ytIframeRef = useRef<HTMLIFrameElement | null>(null);
-  const ytDurationRef = useRef<number>(0);
+  const youtubeIframeRef = useRef<HTMLIFrameElement | null>(null);
+  const youtubeDurationRef = useRef<number>(0);
+  const youtubeEndedSentRef = useRef<boolean>(false);
+  const onTimeUpdateRef = useRef(onTimeUpdate);
+  const onVideoEndedRef = useRef(onVideoEnded);
+  onTimeUpdateRef.current = onTimeUpdate;
+  onVideoEndedRef.current = onVideoEnded;
 
   const transcriptContainerRef = useRef<HTMLDivElement | null>(null);
   const cueItemRefs = useRef<Record<number, HTMLButtonElement | null>>({});
@@ -97,9 +102,67 @@ export const VideoWithTranscript: React.FC<VideoWithTranscriptProps> = ({
     setCurrentTime(0);
     setSearchQuery('');
     cueItemRefs.current = {};
+    youtubeDurationRef.current = 0;
+    youtubeEndedSentRef.current = false;
     loadTranscript(controller.signal);
     return () => controller.abort();
   }, [loadTranscript]);
+
+  // Listen to YouTube IFrame API postMessage updates so watch % and transcript cues work on YouTube lessons too
+  useEffect(() => {
+    if (!youtubeId) return;
+
+    const handleYtMessage = (event: MessageEvent) => {
+      if (
+        typeof event.origin === 'string' &&
+        !event.origin.includes('youtube.com') &&
+        !event.origin.includes('youtube-nocookie.com')
+      ) {
+        return;
+      }
+      let data = event.data;
+      if (typeof data === 'string') {
+        try {
+          data = JSON.parse(data);
+        } catch {
+          return;
+        }
+      }
+      if (!data || typeof data !== 'object') return;
+      if (data.event === 'infoDelivery' && data.info) {
+        if (typeof data.info.duration === 'number' && data.info.duration > 0) {
+          youtubeDurationRef.current = data.info.duration;
+        }
+        if (typeof data.info.currentTime === 'number') {
+          const t = data.info.currentTime;
+          const dur = youtubeDurationRef.current || 0;
+          setCurrentTime(t);
+          onTimeUpdateRef.current?.(t, dur);
+        }
+        if (data.info.playerState === 0 && !youtubeEndedSentRef.current) {
+          youtubeEndedSentRef.current = true;
+          onVideoEndedRef.current?.();
+        }
+      }
+    };
+
+    window.addEventListener('message', handleYtMessage);
+    const pollId = window.setInterval(() => {
+      try {
+        youtubeIframeRef.current?.contentWindow?.postMessage(
+          JSON.stringify({ event: 'listening', id: 1, channel: 'widget' }),
+          '*'
+        );
+      } catch {
+        // ignore
+      }
+    }, 1000);
+
+    return () => {
+      window.removeEventListener('message', handleYtMessage);
+      window.clearInterval(pollId);
+    };
+  }, [youtubeId]);
 
   // Preserve original cue index when filtering so active highlight stays exact
   const filteredCues = useMemo(() => {
@@ -140,64 +203,16 @@ export const VideoWithTranscript: React.FC<VideoWithTranscriptProps> = ({
     }
   }, [activeCueIndex]);
 
-  useEffect(() => {
-    if (!youtubeId) return;
-    ytDurationRef.current = 0;
-
-    const handleYtMessage = (event: MessageEvent) => {
-      if (
-        !event.origin ||
-        (!event.origin.includes('youtube.com') && !event.origin.includes('youtube-nocookie.com'))
-      ) {
-        return;
-      }
-      let data: any = event.data;
-      if (typeof data === 'string') {
-        try {
-          data = JSON.parse(data);
-        } catch {
-          return;
-        }
-      }
-      if (!data || typeof data !== 'object') return;
-      if (data.event === 'infoDelivery' && data.info) {
-        if (typeof data.info.duration === 'number' && data.info.duration > 0) {
-          ytDurationRef.current = data.info.duration;
-        }
-        if (typeof data.info.currentTime === 'number') {
-          const t = data.info.currentTime;
-          const dur = ytDurationRef.current || 0;
-          setCurrentTime(t);
-          onTimeUpdate?.(t, dur);
-        }
-        if (data.info.playerState === 0) {
-          onVideoEnded?.();
-        }
-      }
-    };
-
-    window.addEventListener('message', handleYtMessage);
-    return () => window.removeEventListener('message', handleYtMessage);
-  }, [youtubeId, onTimeUpdate, onVideoEnded]);
-
-  const handleYtIframeLoad = () => {
-    const win = ytIframeRef.current?.contentWindow;
-    if (!win) return;
-    try {
-      win.postMessage(JSON.stringify({ event: 'listening' }), '*');
-      win.postMessage(JSON.stringify({ event: 'command', func: 'addEventListener', args: ['onStateChange'] }), '*');
-    } catch {
-      // ignore cross-origin postMessage failures
-    }
-  };
-
   const handleLoadedMetadata = () => {
-    if (videoRef.current && initialPositionSeconds > 3) {
+    if (videoRef.current) {
       const dur = videoRef.current.duration || 0;
-      if (dur === 0 || initialPositionSeconds < dur - 5) {
+      let nextPos = videoRef.current.currentTime || 0;
+      if (initialPositionSeconds > 3 && (dur === 0 || initialPositionSeconds < dur - 5)) {
         videoRef.current.currentTime = initialPositionSeconds;
+        nextPos = initialPositionSeconds;
         setCurrentTime(initialPositionSeconds);
       }
+      onTimeUpdate?.(nextPos, dur);
     }
   };
 
@@ -211,6 +226,21 @@ export const VideoWithTranscript: React.FC<VideoWithTranscriptProps> = ({
 
   const handleCueClick = (startSec: number) => {
     setCurrentTime(startSec);
+    if (youtubeId && youtubeIframeRef.current?.contentWindow) {
+      try {
+        youtubeIframeRef.current.contentWindow.postMessage(
+          JSON.stringify({ event: 'command', func: 'seekTo', args: [startSec, true] }),
+          '*'
+        );
+        youtubeIframeRef.current.contentWindow.postMessage(
+          JSON.stringify({ event: 'command', func: 'playVideo', args: [] }),
+          '*'
+        );
+      } catch {
+        // ignore
+      }
+      return;
+    }
     if (videoRef.current) {
       videoRef.current.currentTime = startSec;
       videoRef.current.play().catch(() => {});
@@ -232,12 +262,19 @@ export const VideoWithTranscript: React.FC<VideoWithTranscriptProps> = ({
             >
               {youtubeId ? (
                 <iframe
-                  ref={ytIframeRef}
-                  src={`https://www.youtube.com/embed/${youtubeId}?rel=0&enablejsapi=1${
-                    typeof window !== 'undefined' ? `&origin=${encodeURIComponent(window.location.origin)}` : ''
-                  }`}
+                  ref={youtubeIframeRef}
+                  src={`https://www.youtube.com/embed/${youtubeId}?rel=0&enablejsapi=1`}
+                  onLoad={() => {
+                    try {
+                      youtubeIframeRef.current?.contentWindow?.postMessage(
+                        JSON.stringify({ event: 'listening', id: 1, channel: 'widget' }),
+                        '*'
+                      );
+                    } catch {
+                      // ignore
+                    }
+                  }}
                   title={title}
-                  onLoad={handleYtIframeLoad}
                   className="w-full h-full"
                   allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
                   allowFullScreen
