@@ -56,6 +56,8 @@ export interface ActivityCardDTO {
   completedAt: string | null;
   watchedSeconds: number;
   lastPositionSeconds: number;
+  readingProgress?: number;
+  reportedDurationSeconds?: number;
   passPercentage?: number;
   questionsCount?: number;
   badgeTitle?: string;
@@ -296,6 +298,7 @@ export async function saveLessonActivityProgress(
     watchedSeconds?: number;
     lastPositionSeconds?: number;
     durationSeconds?: number;
+    readingProgress?: number;
     completed?: boolean;
   }
 ) {

@@ -354,6 +354,8 @@ async function buildCourseOverviewPayload(course, user, parentPath = null) {
       completedAt: prog?.completedAt || null,
       watchedSeconds: prog?.watchedSeconds || 0,
       lastPositionSeconds: prog?.lastPositionSeconds || 0,
+      readingProgress: Number(prog?.readingProgress || 0),
+      reportedDurationSeconds: Number(prog?.reportedDurationSeconds || 0),
       videoType: act.type === 'LESSON' && (isStaff || !isLocked) ? act.videoType || 'youtube' : undefined,
       videoUrl: act.type === 'LESSON' && (isStaff || !isLocked) ? act.videoUrl || '' : undefined,
       documentUrl: act.type === 'LESSON' && (isStaff || !isLocked) ? act.documentUrl || '' : undefined,
@@ -1161,7 +1163,13 @@ exports.getActivityById = async (req, res, next) => {
 exports.saveLessonActivityProgress = async (req, res, next) => {
   try {
     const { activityId } = req.params;
-    const { watchedSeconds = 0, lastPositionSeconds = 0, durationSeconds = 0, completed } = req.body;
+    const {
+      watchedSeconds = 0,
+      lastPositionSeconds = 0,
+      durationSeconds = 0,
+      readingProgress = 0,
+      completed,
+    } = req.body;
     const userId = String(req.user._id || req.user.id);
 
     const activity = await Activity.findById(activityId);
@@ -1181,23 +1189,77 @@ exports.saveLessonActivityProgress = async (req, res, next) => {
       return res.status(403).json({ success: false, message: 'Enrollment required to record progress.' });
     }
 
-    // For uploaded MP4 videos, require >= 85% watched seconds when marking completed (anti-cheat)
-    let markDone = Boolean(completed);
-    if (
-      markDone &&
-      activity.lessonFormat === 'video' &&
-      activity.videoType === 'upload' &&
-      Number(durationSeconds) > 5
-    ) {
-      if (Number(watchedSeconds) < Number(durationSeconds) * 0.85) {
-        return res.status(400).json({
-          success: false,
-          message: 'Please watch at least 85% of the video lesson before marking it complete.',
-        });
-      }
+    let progress = await ActivityProgress.findOne({ userId, activityId: String(activity._id) });
+    const markDone = Boolean(completed);
+    const isVideoLesson = Boolean(
+      activity.videoUrl || (activity.lessonFormat === 'video' && !activity.documentUrl && !activity.documentContent)
+    );
+
+    const storedDuration = Number(progress?.reportedDurationSeconds || 0);
+    const dbDuration = Number(activity.durationSeconds || 0);
+    const incomingDuration = Number(durationSeconds || 0);
+
+    // Lock real media duration from non-completion playback heartbeats if DB used the 600s default
+    let nextReportedDuration = storedDuration;
+    if (!markDone && isVideoLesson && incomingDuration > 5 && !storedDuration) {
+      nextReportedDuration = dbDuration > 5 && dbDuration !== 600 ? dbDuration : Math.round(incomingDuration);
     }
 
-    let progress = await ActivityProgress.findOne({ userId, activityId: String(activity._id) });
+    const effectiveDuration = isVideoLesson
+      ? nextReportedDuration > 5
+        ? nextReportedDuration
+        : dbDuration > 5
+        ? dbDuration
+        : !markDone && incomingDuration > 5
+        ? Math.round(incomingDuration)
+        : 600
+      : 0;
+
+    // Anti-bypass wall-clock delta cap so direct API requests cannot jump straight from 0% to 85%+
+    const lastUpdatedIso = progress?.updatedAt || progress?.createdAt;
+    const elapsedWallSec = lastUpdatedIso
+      ? Math.max(0.5, (Date.now() - new Date(lastUpdatedIso).getTime()) / 1000)
+      : 0;
+
+    let nextWatchedSeconds = Number(progress?.watchedSeconds || 0);
+    let nextReadingProgress = Number(progress?.readingProgress || 0);
+    let lessonProgressPercentage = 0;
+
+    if (isVideoLesson) {
+      const requestedWatched = Math.max(0, Number(watchedSeconds) || 0);
+      const maxAllowedWatched = progress
+        ? nextWatchedSeconds + Math.max(15, Math.ceil(elapsedWallSec * 2.5))
+        : 15;
+      const cappedWatched = Math.min(requestedWatched, maxAllowedWatched);
+      nextWatchedSeconds = Math.max(nextWatchedSeconds, cappedWatched);
+      if (effectiveDuration > 0) {
+        nextWatchedSeconds = Math.min(nextWatchedSeconds, effectiveDuration);
+        lessonProgressPercentage = Math.min(
+          100,
+          Math.floor((nextWatchedSeconds / effectiveDuration) * 100)
+        );
+      }
+    } else {
+      const requestedReading = Math.min(100, Math.max(0, Number(readingProgress) || 0));
+      const maxAllowedReading = progress
+        ? nextReadingProgress + Math.max(25, Math.ceil(elapsedWallSec * 15))
+        : 40;
+      const cappedReading = Math.min(requestedReading, maxAllowedReading);
+      nextReadingProgress = Math.max(nextReadingProgress, cappedReading);
+      lessonProgressPercentage = Math.min(100, Math.floor(nextReadingProgress));
+    }
+
+    // Strict 85% progress enforcement on completion (cannot be bypassed via frontend or API)
+    if (markDone && !progress?.completed && lessonProgressPercentage < 85) {
+      return res.status(400).json({
+        success: false,
+        code: 'PROGRESS_THRESHOLD_NOT_MET',
+        requiredProgress: 85,
+        currentProgress: lessonProgressPercentage,
+        message: 'Complete at least 85% of the course to unlock this option.',
+      });
+    }
+
     const isFirstCompletion = markDone && (!progress || !progress.completed);
 
     if (!progress) {
@@ -1207,15 +1269,21 @@ exports.saveLessonActivityProgress = async (req, res, next) => {
         activityId: String(activity._id),
         activityType: 'LESSON',
         status: markDone ? 'COMPLETED' : 'IN_PROGRESS',
-        watchedSeconds: Number(watchedSeconds) || 0,
+        watchedSeconds: nextWatchedSeconds,
         lastPositionSeconds: Number(lastPositionSeconds) || 0,
+        reportedDurationSeconds: nextReportedDuration || undefined,
+        readingProgress: nextReadingProgress,
         completed: markDone,
         completedAt: markDone ? new Date().toISOString() : null,
         pointsEarned: markDone ? resolveActivityPoints(activity, 25) : 0,
       });
     } else {
-      progress.watchedSeconds = Math.max(Number(progress.watchedSeconds || 0), Number(watchedSeconds) || 0);
+      progress.watchedSeconds = nextWatchedSeconds;
       progress.lastPositionSeconds = Number(lastPositionSeconds) || progress.lastPositionSeconds || 0;
+      if (nextReportedDuration > 0 && !progress.reportedDurationSeconds) {
+        progress.reportedDurationSeconds = nextReportedDuration;
+      }
+      progress.readingProgress = nextReadingProgress;
       if (markDone && !progress.completed) {
         progress.completed = true;
         progress.status = 'COMPLETED';
@@ -1232,7 +1300,7 @@ exports.saveLessonActivityProgress = async (req, res, next) => {
       course,
       activity,
       isFirstCompletion,
-      Math.round((Number(watchedSeconds) || 60) / 60)
+      Math.round((nextWatchedSeconds || 60) / 60)
     );
 
     let celebration = null;
@@ -1244,6 +1312,7 @@ exports.saveLessonActivityProgress = async (req, res, next) => {
       success: true,
       message: markDone ? 'Lesson completed!' : 'Progress saved',
       progress,
+      lessonProgressPercentage,
       isFirstCompletion,
       ...syncResult,
       celebration,
@@ -3326,3 +3395,5 @@ exports.getStudentDashboardStats = async (req, res, next) => {
     next(error);
   }
 };
+
+exports.evaluateModuleActivityCompletion = evaluateModuleActivityCompletion;

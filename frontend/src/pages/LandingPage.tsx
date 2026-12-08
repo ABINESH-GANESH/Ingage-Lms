@@ -622,22 +622,30 @@ export function LandingPage({ onNavigate }: LandingPageProps) {
               {
                 title: 'Role-Specific Learning',
                 desc: 'Every course is tailored to your job role, ensuring you learn exactly what you need to excel in your position.',
-                icon: UserCheck
+                icon: UserCheck,
+                ctaLabel: 'Explore Role Tracks',
+                targetPath: '/careers',
               },
               {
                 title: 'Fast-Track Your Career',
                 desc: 'Our accelerated learning paths help you master essential skills in weeks, not years, getting you job-ready faster.',
-                icon: Zap
+                icon: Zap,
+                ctaLabel: 'Browse Career Paths',
+                targetPath: '/domains',
               },
               {
                 title: 'Learn from Experts',
                 desc: 'Get guidance from industry professionals who have walked the path and know what it takes to succeed.',
-                icon: GraduationCap
+                icon: GraduationCap,
+                ctaLabel: 'View Flagship Programs',
+                targetPath: '/programs',
               },
               {
                 title: 'Recognized Certifications',
                 desc: 'Earn industry-recognized certificates that validate your skills and boost your professional credibility.',
-                icon: Award
+                icon: Award,
+                ctaLabel: 'Explore Credentials',
+                targetPath: '/credential-edge',
               }
             ].map((feature, idx) => (
               <ScrollReveal
@@ -648,20 +656,52 @@ export function LandingPage({ onNavigate }: LandingPageProps) {
                 duration={700}
                 className="flex"
               >
-                <div className="w-full bg-white rounded-2xl sm:rounded-3xl p-7 sm:p-8 border border-[#172B4D]/8 shadow-[0_4px_24px_rgba(23,43,77,0.03)] hover:shadow-[0_12px_32px_rgba(23,43,77,0.08)] hover:-translate-y-1 transition-all duration-300 flex flex-col justify-start">
-                  <div className="w-12 h-12 rounded-2xl bg-lime-50 text-[#8DB600] border border-lime-200/60 flex items-center justify-center mb-6 shadow-2xs">
-                    <feature.icon className="w-6 h-6 stroke-[2]" />
+                <div className="group w-full bg-white rounded-2xl sm:rounded-3xl p-7 sm:p-8 border border-[#172B4D]/8 shadow-[0_4px_24px_rgba(23,43,77,0.03)] hover:shadow-[0_14px_34px_rgba(23,43,77,0.09)] hover:border-lime-300/80 hover:-translate-y-1 transition-all duration-300 flex flex-col justify-between">
+                  <div>
+                    <div className="w-12 h-12 rounded-2xl bg-lime-50 text-[#8DB600] border border-lime-200/60 flex items-center justify-center mb-6 shadow-2xs group-hover:bg-[#172B4D] group-hover:text-white group-hover:border-[#172B4D] transition-colors duration-300">
+                      <feature.icon className="w-6 h-6 stroke-[2]" />
+                    </div>
+                    <h3 className="text-lg sm:text-xl font-bold text-[#172B4D] tracking-tight mb-2.5">
+                      {feature.title}
+                    </h3>
+                    <p className="text-sm text-slate-600 leading-relaxed font-normal">
+                      {feature.desc}
+                    </p>
                   </div>
-                  <h3 className="text-lg sm:text-xl font-bold text-[#172B4D] tracking-tight mb-2.5">
-                    {feature.title}
-                  </h3>
-                  <p className="text-sm text-slate-600 leading-relaxed font-normal">
-                    {feature.desc}
-                  </p>
+
+                  <button
+                    type="button"
+                    onClick={() => onNavigate(feature.targetPath)}
+                    className="mt-6 pt-4 border-t border-slate-100 inline-flex items-center justify-between w-full text-xs sm:text-sm font-bold text-[#172B4D] hover:text-[#6F9300] transition-colors cursor-pointer"
+                  >
+                    <span>{feature.ctaLabel}</span>
+                    <ArrowRight className="w-4 h-4 text-[#8DB600] transition-transform duration-200 group-hover:translate-x-1" />
+                  </button>
                 </div>
               </ScrollReveal>
             ))}
           </div>
+
+          <ScrollReveal variant="fade-up" duration={700} delay={150}>
+            <div className="mt-10 sm:mt-12 flex flex-wrap items-center justify-center gap-3 sm:gap-4">
+              <button
+                type="button"
+                onClick={() => onNavigate('/careers')}
+                className="inline-flex items-center gap-2 px-6 py-3 rounded-full bg-[#172B4D] hover:bg-[#0F1E38] text-white text-sm font-bold shadow-md hover:shadow-lg transition-all cursor-pointer"
+              >
+                <span>Explore All Career Tracks</span>
+                <ArrowRight className="w-4 h-4 text-[#B5E61D]" />
+              </button>
+              <button
+                type="button"
+                onClick={() => onNavigate('/domains')}
+                className="inline-flex items-center gap-2 px-6 py-3 rounded-full bg-white hover:bg-lime-50/70 text-[#172B4D] border border-[#172B4D]/15 hover:border-[#8DB600] text-sm font-bold transition-all cursor-pointer"
+              >
+                <span>Start Guided Course Finder</span>
+                <ArrowRight className="w-4 h-4 text-[#8DB600]" />
+              </button>
+            </div>
+          </ScrollReveal>
         </div>
       </section>
 
