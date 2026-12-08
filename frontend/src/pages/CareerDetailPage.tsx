@@ -184,8 +184,10 @@ export function CareerDetailPage({
           courseTitle: c.courseTitle,
           courseId: c.courseId,
           careerSlug: career?.slug || roleId,
+          modulesCount: c.modulesCount || c.lessonsCount || c.totalActivities || undefined,
           orderNumber: 'FREE-ENROLL',
           paymentNumber: 'FREE',
+          paymentMethod: 'Free Enrollment',
           amountPaid: 0,
           redirectPath: `/courses/${c.courseId}/learn`,
         });
@@ -240,8 +242,10 @@ export function CareerDetailPage({
                 courseTitle: c.courseTitle,
                 courseId: c.courseId,
                 careerSlug: career?.slug || roleId,
+                modulesCount: c.modulesCount || c.lessonsCount || c.totalActivities || undefined,
                 orderNumber: verifyRes.orderNumber || response.razorpay_order_id,
                 paymentNumber: verifyRes.paymentNumber || response.razorpay_payment_id,
+                paymentMethod: 'Razorpay',
                 amountPaid: c.coursePrice || c.price || 0,
                 redirectPath: `/courses/${c.courseId}/learn`,
               });
@@ -546,8 +550,10 @@ export function CareerDetailPage({
         const successPayload = JSON.stringify({
           courseTitle: career.title,
           careerSlug: career.slug || roleId,
+          modulesCount: career.modulesCount || courses.length || undefined,
           orderNumber: 'FREE-PATH-ENROLL',
           paymentNumber: 'FREE',
+          paymentMethod: 'Free Enrollment',
           amountPaid: 0,
           redirectPath: `/paths/${career.slug || roleId}`,
         });
@@ -604,8 +610,10 @@ export function CareerDetailPage({
               const successPayload = JSON.stringify({
                 courseTitle: career.title,
                 careerSlug: career.slug || roleId,
+                modulesCount: career.modulesCount || courses.length || undefined,
                 orderNumber: verifyRes.orderNumber || response.razorpay_order_id,
                 paymentNumber: verifyRes.paymentNumber || response.razorpay_payment_id,
+                paymentMethod: 'Razorpay',
                 amountPaid: career.price || (orderRes.amountInPaise ? Math.round(orderRes.amountInPaise / 100) : 0),
                 redirectPath: `/paths/${career.slug || roleId}`,
               });

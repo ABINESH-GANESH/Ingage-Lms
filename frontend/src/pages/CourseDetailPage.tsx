@@ -222,9 +222,12 @@ export const CourseDetailPage: React.FC<CourseDetailPageProps> = ({
         const successPayload = JSON.stringify({
           courseTitle: course.title,
           courseId: course.id,
+          modulesCount: (course as any).modulesCount || course.totalLessons || course.modules?.length || undefined,
           orderNumber: 'FREE-ENROLL',
           paymentNumber: 'FREE',
+          paymentMethod: 'Free Enrollment',
           amountPaid: 0,
+          redirectPath: `/courses/${course.id}/learn`,
         });
         try {
           sessionStorage.setItem('ingage_last_payment_success', successPayload);
@@ -282,9 +285,12 @@ export const CourseDetailPage: React.FC<CourseDetailPageProps> = ({
               const successPayload = JSON.stringify({
                 courseTitle: course.title,
                 courseId: course.id,
-                orderNumber: verifyRes.orderNumber,
-                paymentNumber: verifyRes.paymentNumber,
+                modulesCount: (course as any).modulesCount || course.totalLessons || course.modules?.length || undefined,
+                orderNumber: verifyRes.orderNumber || response.razorpay_order_id,
+                paymentNumber: verifyRes.paymentNumber || response.razorpay_payment_id,
+                paymentMethod: 'Razorpay',
                 amountPaid: appliedCoupon ? appliedCoupon.finalAmount : (course.finalPrice ?? course.price),
+                redirectPath: `/courses/${course.id}/learn`,
               });
               try {
                 sessionStorage.setItem('ingage_last_payment_success', successPayload);

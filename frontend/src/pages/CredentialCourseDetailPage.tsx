@@ -115,7 +115,7 @@ export function CredentialCourseDetailPage({
         order_id: order.orderId,
         handler: async (response: any) => {
           try {
-            await verifyPayment({
+            const verifyRes = await verifyPayment({
               razorpay_order_id: response.razorpay_order_id,
               razorpay_payment_id: response.razorpay_payment_id,
               razorpay_signature: response.razorpay_signature
@@ -124,8 +124,23 @@ export function CredentialCourseDetailPage({
             const updated = await enrollInCredentialCourse(course.slug);
             setCourse(updated);
             if (onShowToast) onShowToast('Payment successful! You are now enrolled.');
+            const successPayload = JSON.stringify({
+              courseTitle: course.title,
+              courseId: course.id,
+              modulesCount: course.modules?.length || undefined,
+              orderNumber: verifyRes?.orderNumber || response.razorpay_order_id,
+              paymentNumber: verifyRes?.paymentNumber || response.razorpay_payment_id,
+              paymentMethod: 'Razorpay',
+              amountPaid: course.price || 0,
+              redirectPath: `/credential-edge/${course.slug}`,
+            });
+            try {
+              sessionStorage.setItem('ingage_last_payment_success', successPayload);
+            } catch {}
+            onNavigate('/payment/success', successPayload);
           } catch (vErr: any) {
             if (onShowToast) onShowToast('Payment verification failed.');
+            onNavigate('/payment/failed');
           }
         },
         prefill: {
@@ -145,6 +160,20 @@ export function CredentialCourseDetailPage({
         const updated = await enrollInCredentialCourse(course.slug);
         setCourse(updated);
         if (onShowToast) onShowToast('Order simulated successfully! Enrolled in demo mode.');
+        const successPayload = JSON.stringify({
+          courseTitle: course.title,
+          courseId: course.id,
+          modulesCount: course.modules?.length || undefined,
+          orderNumber: order.orderId || `ORD-${Date.now()}`,
+          paymentNumber: `TXN-${Date.now()}`,
+          paymentMethod: 'Demo Checkout',
+          amountPaid: course.price || 0,
+          redirectPath: `/credential-edge/${course.slug}`,
+        });
+        try {
+          sessionStorage.setItem('ingage_last_payment_success', successPayload);
+        } catch {}
+        onNavigate('/payment/success', successPayload);
       }
     } catch (err: any) {
       // If payment order endpoint requires course table ID, fallback to direct free enrollment
