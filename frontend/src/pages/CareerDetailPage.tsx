@@ -30,7 +30,6 @@ import {
 } from 'lucide-react';
 import { UserProfile } from '../types';
 import { CareerDetailDto, CareerCourseDto, downloadCareerCurriculum } from '../api/careerApi';
-import { Breadcrumb } from '../components/Breadcrumb';
 import {
   createPaymentOrder,
   verifyPayment,
@@ -687,21 +686,6 @@ export function CareerDetailPage({
 
   return (
     <div className="w-full bg-white">
-      {/* 1. Google Cloud Console Breadcrumb Bar */}
-      <Breadcrumb
-        domain={career.title}
-        onNavigate={onNavigate}
-        rightContent={
-          <button
-            onClick={() => onNavigate('/careers')}
-            className="inline-flex items-center gap-1.5 text-xs sm:text-sm font-medium text-slate-600 hover:text-slate-900 transition-colors cursor-pointer shrink-0"
-          >
-            <ArrowLeft className="w-4 h-4" />
-            <span>Back to Domains</span>
-          </button>
-        }
-      />
-
       {/* 2. Hero Section */}
       <section className="bg-[#FAF9F5] border-b border-gray-200/60 py-8 sm:py-14 w-full overflow-hidden">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">

@@ -1079,26 +1079,6 @@ export const DomainCourseFlowPage: React.FC<DomainCourseFlowPageProps> = ({
                   Select Stage 1 (Beginner), Stage 2 (Intermediate), or Stage 3 (Advanced) to continue.
                 </p>
               </div>
-              <div className="flex items-center gap-2 self-start sm:self-auto">
-                {!isAdminMode && (
-                  <button
-                    type="button"
-                    onClick={() => goToStep('domain')}
-                    className="inline-flex items-center gap-1.5 text-xs font-bold text-[#172B4D] bg-white border border-slate-200 hover:border-slate-300 px-3.5 py-2 rounded-xl transition cursor-pointer"
-                  >
-                    <ArrowLeft className="w-3.5 h-3.5" />
-                    <span>Back</span>
-                  </button>
-                )}
-                <button
-                  type="button"
-                  onClick={() => goToStep('courses', selectedDomain, 'All', 'All')}
-                  className="inline-flex items-center gap-1.5 text-xs font-bold text-[#172B4D] bg-white border border-slate-200 hover:border-[#8DB600] px-4 py-2 rounded-xl transition cursor-pointer"
-                >
-                  <span>Include All Stages</span>
-                  <ArrowRight className="w-3.5 h-3.5" />
-                </button>
-              </div>
             </div>
 
             <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
