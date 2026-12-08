@@ -449,6 +449,8 @@ function AppContent() {
 
   const handleAuthSuccess = (user: UserProfile) => {
     const token = localStorage.getItem('ingage_token') || '';
+    authStateRef.current.isAuthenticated = true;
+    setIsAuthModalOpen(false);
     login(token, user);
 
     // Retrieve and clear any intended redirect path
@@ -479,10 +481,13 @@ function AppContent() {
 
     showToast(`Welcome ${user.name}! You are now signed in.`);
 
-    // If on /login or /signup, return to /my-learning
-    if (currentPath === '/login' || currentPath === '/signup' || currentPath === '/forgot-password') {
-      navigate('/my-learning');
+    const roleUpper = String(user.role || '').toUpperCase();
+    if (roleUpper === 'INSTRUCTOR') {
+      navigate('/instructor');
+      return;
     }
+
+    navigate('/my-learning');
   };
 
   const handleLogout = async () => {
@@ -591,6 +596,7 @@ function AppContent() {
         return;
       }
 
+      authStateRef.current.currentPath = targetPath;
       setCurrentPath(targetPath);
       try {
         window.history.pushState({}, '', targetPath);

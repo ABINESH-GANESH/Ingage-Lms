@@ -53,18 +53,25 @@ export function AuthModal({
 
   // Timeout ref for clean auto-redirect teardown
   const successTimerRef = useRef<NodeJS.Timeout | null>(null);
+  const pendingSuccessUserRef = useRef<UserProfile | null>(null);
 
   const handleModalClose = () => {
     if (successTimerRef.current) {
       clearTimeout(successTimerRef.current);
       successTimerRef.current = null;
     }
+    const pendingUser = pendingSuccessUserRef.current;
+    pendingSuccessUserRef.current = null;
     setSuccessConfig(null);
     setEmail('');
     setPassword('');
     setFullName('');
     setConfirmPassword('');
     setError(null);
+    if (pendingUser) {
+      onSuccess(pendingUser);
+      return;
+    }
     onClose();
   };
 
@@ -218,11 +225,12 @@ export function AuthModal({
             localStorage.setItem('ingage_user', JSON.stringify(user));
             dispatch(setCredentials({ token: loginRes.token, user }));
 
-            // Hold success modal during short setup state, then redirect to app
+            // Hold success modal during short setup state, then redirect to My Learning & Profile
+            pendingSuccessUserRef.current = user;
             successTimerRef.current = setTimeout(() => {
+              pendingSuccessUserRef.current = null;
               setSuccessConfig(null);
               onSuccess(user);
-              onClose();
             }, 2200);
             return;
           }
@@ -273,11 +281,12 @@ export function AuthModal({
         setError(null);
         setSuccessMessage(null);
 
-        // Hold success modal during short setup state, then redirect to dashboard
+        // Hold success modal during short setup state, then redirect to My Learning & Profile
+        pendingSuccessUserRef.current = user;
         successTimerRef.current = setTimeout(() => {
+          pendingSuccessUserRef.current = null;
           setSuccessConfig(null);
           onSuccess(user);
-          onClose();
         }, 1800);
         return;
       }
@@ -344,14 +353,11 @@ export function AuthModal({
         provider: 'google',
       });
 
+      pendingSuccessUserRef.current = user;
       successTimerRef.current = setTimeout(() => {
+        pendingSuccessUserRef.current = null;
         setSuccessConfig(null);
         onSuccess(user);
-        onClose();
-        if (onNavigate) {
-          if (user.role === 'instructor') onNavigate('/instructor');
-          else onNavigate('/my-learning');
-        }
       }, 1800);
     } catch (err: any) {
       if (err.code === 'auth/popup-closed-by-user') {
@@ -423,14 +429,11 @@ export function AuthModal({
         provider: 'github',
       });
 
+      pendingSuccessUserRef.current = user;
       successTimerRef.current = setTimeout(() => {
+        pendingSuccessUserRef.current = null;
         setSuccessConfig(null);
         onSuccess(user);
-        onClose();
-        if (onNavigate) {
-          if (user.role === 'instructor') onNavigate('/instructor');
-          else onNavigate('/my-learning');
-        }
       }, 1800);
     } catch (err: any) {
       if (err.code === 'auth/popup-closed-by-user') {

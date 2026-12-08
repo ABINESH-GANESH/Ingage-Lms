@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { Mail, CheckCircle2, AlertCircle, ArrowLeft, RefreshCw, KeyRound, ShieldCheck } from 'lucide-react';
 import { verifyLoginOtp, requestLoginOtp, getAuthErrorMessage } from '../api/authApi';
+import { useAuth } from '../context/AuthContext';
 
 interface VerifyOtpPageProps {
   initialEmail?: string;
@@ -10,6 +11,7 @@ interface VerifyOtpPageProps {
 }
 
 export function VerifyOtpPage({ initialEmail, onNavigate, onOpenAuth, onShowToast }: VerifyOtpPageProps) {
+  const { login } = useAuth();
   const [email, setEmail] = useState<string>(() => {
     if (initialEmail) return initialEmail;
     try {
@@ -137,15 +139,15 @@ export function VerifyOtpPage({ initialEmail, onNavigate, onOpenAuth, onShowToas
       setSuccess(response.message || 'Login successful!');
       
       if (response.token) {
+        const otpUser = {
+          id: response.userId || '',
+          name: response.name || '',
+          email: response.email || '',
+          role: response.role || 'STUDENT',
+        };
         localStorage.setItem('ingage_token', response.token);
-        if (response.userId) {
-          localStorage.setItem('ingage_user', JSON.stringify({
-            id: response.userId,
-            name: response.name || '',
-            email: response.email || '',
-            role: response.role || 'STUDENT',
-          }));
-        }
+        localStorage.setItem('ingage_user', JSON.stringify(otpUser));
+        login(response.token, otpUser as any);
       }
 
       // Clean up session storage
@@ -159,7 +161,7 @@ export function VerifyOtpPage({ initialEmail, onNavigate, onOpenAuth, onShowToas
       }
 
       setTimeout(() => {
-        onNavigate('/');
+        onNavigate('/my-learning');
       }, 1000);
     } catch (err) {
       setError(getAuthErrorMessage(err, 'Invalid or expired verification code. Please try again.'));
