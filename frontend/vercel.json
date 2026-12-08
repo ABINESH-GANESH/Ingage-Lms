@@ -2,7 +2,7 @@
   "rewrites": [
     {
       "source": "/api/:path*",
-      "destination": "https://ingage-lms-guqb-dwlgjdpsu-abineshganesh01-7665s-projects.vercel.app/api/:path*"
+      "destination": "https://ingage-lms-guqb.vercel.app/api/:path*"
     },
     {
       "source": "/(.*)",
