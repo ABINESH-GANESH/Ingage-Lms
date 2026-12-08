@@ -1,4 +1,5 @@
 import axios from 'axios';
+import { dedupedFetch } from '../utils/requestCache';
 
 export interface CareerSalaryInfo {
   min: number;
@@ -205,8 +206,11 @@ careerClient.interceptors.request.use((config) => {
  * Fetch paginated & filtered careers from GET /api/careers
  */
 export async function getCareers(params?: GetCareersParams): Promise<PageResponse<CareerDto>> {
-  const response = await careerClient.get<PageResponse<CareerDto>>('/careers', { params });
-  return response.data;
+  const key = `careers:${JSON.stringify(params || {})}`;
+  return dedupedFetch(key, async () => {
+    const response = await careerClient.get<PageResponse<CareerDto>>('/careers', { params });
+    return response.data;
+  });
 }
 
 /**
@@ -239,8 +243,10 @@ export async function getCareerById(id: number | string): Promise<CareerDetailDt
  * Fetch distinct categories from GET /api/careers/categories
  */
 export async function getCareerCategories(): Promise<string[]> {
-  const response = await careerClient.get<string[]>('/careers/categories');
-  return response.data;
+  return dedupedFetch('career-categories', async () => {
+    const response = await careerClient.get<string[]>('/careers/categories');
+    return response.data;
+  });
 }
 
 /**
@@ -269,7 +275,9 @@ export async function downloadCareerCurriculum(slugOrId: number | string): Promi
 
 // Backward compatibility functions
 export async function getJobRoles(): Promise<JobRoleDto[]> {
-  const response = await careerClient.get<JobRoleDto[]>('/career/job-roles');
-  return response.data;
+  return dedupedFetch('job-roles', async () => {
+    const response = await careerClient.get<JobRoleDto[]>('/career/job-roles');
+    return response.data;
+  });
 }
 

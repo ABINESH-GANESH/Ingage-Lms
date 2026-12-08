@@ -6,8 +6,10 @@ const Project = require('../models/Project');
 // @access  Public
 exports.getExploreData = async (req, res, next) => {
   try {
-    const careers = await Career.find({ active: true });
-    const projects = await Project.find({ active: true });
+    const [careers, projects] = await Promise.all([
+      Career.find({ active: true }),
+      Project.find({ active: true }),
+    ]);
 
     const formattedCareers = careers.slice(0, 10).map((c, idx) => ({
       id: c._id || c.id || idx + 1,

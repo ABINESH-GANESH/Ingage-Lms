@@ -1,4 +1,7 @@
 import axios from 'axios';
+import { dedupedFetch, invalidateRequestCache } from '../utils/requestCache';
+
+const API_BASE = import.meta.env.VITE_API_BASE_URL || 'http://localhost:5000/api';
 
 export interface CareerHeroData {
   title: string;
@@ -64,24 +67,27 @@ export function getLocalCareerHeroData(): CareerHeroData {
  */
 export async function getCareerHeroData(): Promise<CareerHeroData> {
   const local = getLocalCareerHeroData();
-  try {
-    const res = await axios.get('/api/careers/hero');
-    if (res.data?.success && res.data?.data) {
-      const serverData = res.data.data;
-      const merged = { ...DEFAULT_CAREER_HERO_DATA, ...serverData };
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(merged));
-      return merged;
+  return dedupedFetch('career-hero', async () => {
+    try {
+      const res = await axios.get(`${API_BASE}/careers/hero`);
+      if (res.data?.success && res.data?.data) {
+        const serverData = res.data.data;
+        const merged = { ...DEFAULT_CAREER_HERO_DATA, ...serverData };
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(merged));
+        return merged;
+      }
+    } catch (err) {
+      console.warn('Using local career hero cache due to network/server fallback:', err);
     }
-  } catch (err) {
-    console.warn('Using local career hero cache due to network/server fallback:', err);
-  }
-  return local;
+    return local;
+  });
 }
 
 /**
  * Save updated career hero section content to backend + local cache
  */
 export async function saveCareerHeroData(data: Partial<CareerHeroData>): Promise<CareerHeroData> {
+  invalidateRequestCache('career-hero');
   const current = getLocalCareerHeroData();
   const merged: CareerHeroData = {
     ...current,
@@ -93,7 +99,7 @@ export async function saveCareerHeroData(data: Partial<CareerHeroData>): Promise
   window.dispatchEvent(new CustomEvent(UPDATE_EVENT_NAME, { detail: merged }));
 
   try {
-    await axios.put('/api/admin/careers/hero', merged, {
+    await axios.put(`${API_BASE}/admin/careers/hero`, merged, {
       headers: {
         'Content-Type': 'application/json',
         ...getAuthHeaders(),
@@ -101,7 +107,7 @@ export async function saveCareerHeroData(data: Partial<CareerHeroData>): Promise
     });
   } catch (err) {
     try {
-      await axios.put('/api/careers/hero', merged, {
+      await axios.put(`${API_BASE}/careers/hero`, merged, {
         headers: {
           'Content-Type': 'application/json',
           ...getAuthHeaders(),
@@ -119,11 +125,12 @@ export async function saveCareerHeroData(data: Partial<CareerHeroData>): Promise
  * Reset career hero section back to default factory settings
  */
 export async function resetCareerHeroData(): Promise<CareerHeroData> {
+  invalidateRequestCache('career-hero');
   localStorage.removeItem(STORAGE_KEY);
   window.dispatchEvent(new CustomEvent(UPDATE_EVENT_NAME, { detail: DEFAULT_CAREER_HERO_DATA }));
 
   try {
-    await axios.put('/api/admin/careers/hero', DEFAULT_CAREER_HERO_DATA, {
+    await axios.put(`${API_BASE}/admin/careers/hero`, DEFAULT_CAREER_HERO_DATA, {
       headers: {
         'Content-Type': 'application/json',
         ...getAuthHeaders(),
@@ -131,7 +138,7 @@ export async function resetCareerHeroData(): Promise<CareerHeroData> {
     });
   } catch (err) {
     try {
-      await axios.put('/api/careers/hero', DEFAULT_CAREER_HERO_DATA, {
+      await axios.put(`${API_BASE}/careers/hero`, DEFAULT_CAREER_HERO_DATA, {
         headers: {
           'Content-Type': 'application/json',
           ...getAuthHeaders(),

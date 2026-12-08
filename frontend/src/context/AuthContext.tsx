@@ -1,4 +1,4 @@
-import React, { createContext, useContext, useCallback, useEffect } from 'react';
+import React, { createContext, useContext, useCallback, useEffect, useMemo } from 'react';
 import { UserProfile } from '../types';
 import { useAppDispatch, useAppSelector } from '../store/hooks';
 import {
@@ -85,16 +85,19 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     return null;
   }, [dispatch]);
 
-  const value: AuthContextType = {
-    currentUser,
-    isAuthenticated,
-    isAuthLoading,
-    token,
-    login,
-    logout,
-    updateUser,
-    refreshUser,
-  };
+  const value = useMemo<AuthContextType>(
+    () => ({
+      currentUser,
+      isAuthenticated,
+      isAuthLoading,
+      token,
+      login,
+      logout,
+      updateUser,
+      refreshUser,
+    }),
+    [currentUser, isAuthenticated, isAuthLoading, token, login, logout, updateUser, refreshUser]
+  );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 }

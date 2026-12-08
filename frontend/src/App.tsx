@@ -3,7 +3,7 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useCallback, useRef } from 'react';
 import { Header } from './components/Header';
 import { Footer } from './components/Footer';
 import { AiAssistantWidget } from './components/AiAssistantWidget';
@@ -301,14 +301,28 @@ function AppContent() {
   }, [isAuthenticated, currentUser?.id, currentUser?.userId]);
 
   // Keep Global AI Assistant (openai/gpt-oss-120b) context synced with active page/route
+  const aiStudentName = currentUser?.fullName || currentUser?.name || 'Learner';
   useEffect(() => {
-    setAiContext({
-      courseTitle: currentPath === '/' ? 'InGage LMS Platform' : getRouteTitle(currentPath),
-      moduleTitle: currentPath === '/' ? 'Landing Page & Explore' : getRouteTitle(currentPath),
-      studentName: currentUser?.fullName || currentUser?.name || 'Learner',
-      lessonDescription: `User is viewing: ${getRouteTitle(currentPath)} (${currentPath})`,
+    const nextCourse = currentPath === '/' ? 'InGage LMS Platform' : getRouteTitle(currentPath);
+    const nextModule = currentPath === '/' ? 'Landing Page & Explore' : getRouteTitle(currentPath);
+    const nextDesc = `User is viewing: ${getRouteTitle(currentPath)} (${currentPath})`;
+    setAiContext((prev) => {
+      if (
+        prev.courseTitle === nextCourse &&
+        prev.moduleTitle === nextModule &&
+        prev.studentName === aiStudentName &&
+        prev.lessonDescription === nextDesc
+      ) {
+        return prev;
+      }
+      return {
+        courseTitle: nextCourse,
+        moduleTitle: nextModule,
+        studentName: aiStudentName,
+        lessonDescription: nextDesc,
+      };
     });
-  }, [currentPath, currentUser, setAiContext]);
+  }, [currentPath, aiStudentName, setAiContext]);
 
   // Check if initial direct access was intercepted for an unauthenticated visitor
   useEffect(() => {
@@ -403,7 +417,7 @@ function AppContent() {
 
 
 
-  const handleOpenAuth = (mode: AuthMode = 'signup', redirectUrl?: string) => {
+  const handleOpenAuth = useCallback((mode: AuthMode = 'signup', redirectUrl?: string) => {
     if (redirectUrl) {
       setRedirectAfterAuth(redirectUrl);
       try {
@@ -414,21 +428,24 @@ function AppContent() {
     }
     setAuthModalMode(mode);
     setIsAuthModalOpen(true);
-  };
+  }, []);
 
-  const handleRequireAuth = (intendedPath: string, pageTitle?: string) => {
-    setRedirectAfterAuth(intendedPath);
-    try {
-      sessionStorage.setItem('ingage_redirect_after_auth', intendedPath);
-    } catch {
-      // ignore
-    }
-    setAuthModalMode('login');
-    setIsAuthModalOpen(true);
-    if (pageTitle) {
-      showToast(`Please sign in or create an account to access ${pageTitle}.`);
-    }
-  };
+  const handleRequireAuth = useCallback(
+    (intendedPath: string, pageTitle?: string) => {
+      setRedirectAfterAuth(intendedPath);
+      try {
+        sessionStorage.setItem('ingage_redirect_after_auth', intendedPath);
+      } catch {
+        // ignore
+      }
+      setAuthModalMode('login');
+      setIsAuthModalOpen(true);
+      if (pageTitle) {
+        showToast(`Please sign in or create an account to access ${pageTitle}.`);
+      }
+    },
+    [showToast]
+  );
 
   const handleAuthSuccess = (user: UserProfile) => {
     const token = localStorage.getItem('ingage_token') || '';
@@ -478,112 +495,120 @@ function AppContent() {
     }
   };
 
-  const handleCloseAuth = () => {
+  const authStateRef = useRef({ isAuthenticated, isAuthLoading, currentPath });
+  authStateRef.current = { isAuthenticated, isAuthLoading, currentPath };
+
+  const navigate = useCallback(
+    (path: string, param?: string) => {
+      let targetPath = path;
+      if (param) {
+        setRoleParam(param);
+      }
+
+      if (path === '/signup') {
+        setAuthModalMode('signup');
+        setIsAuthModalOpen(true);
+        setCurrentPath(path);
+        try {
+          window.history.pushState({}, '', path);
+        } catch {
+          // noop
+        }
+        return;
+      }
+
+      if (path === '/login') {
+        setAuthModalMode('login');
+        setIsAuthModalOpen(true);
+        setCurrentPath(path);
+        try {
+          window.history.pushState({}, '', path);
+        } catch {
+          // noop
+        }
+        return;
+      }
+
+      if (path === '/forgot-password') {
+        setAuthModalMode('forgot-password');
+        setIsAuthModalOpen(true);
+        setCurrentPath(path);
+        try {
+          window.history.pushState({}, '', path);
+        } catch {
+          // noop
+        }
+        return;
+      }
+
+      if (path.startsWith('/roles/')) {
+        const p = path.split('/')[2] || param || 'data-analyst';
+        setRoleParam(p);
+        targetPath = `/roles/${p}`;
+      } else if (path.startsWith('/paths/')) {
+        const p = path.split('/')[2] || param || 'data-analyst';
+        setRoleParam(p);
+        targetPath = `/paths/${p}`;
+      } else if (path.startsWith('/courses/')) {
+        const p = path.split('/courses/')[1] || param || '';
+        if (p) {
+          setRoleParam(p);
+        }
+      } else if (path === '/payment/success' && param) {
+        setRoleParam(param);
+      }
+
+      // Intercept protected routes if user has no token / not authenticated
+      const token = localStorage.getItem('ingage_token');
+      const { isAuthenticated: authed, isAuthLoading: loadingAuth } = authStateRef.current;
+      if (isProtectedRoute(targetPath) && !token && !authed && !loadingAuth) {
+        if (targetPath.startsWith('/admin')) {
+          setCurrentPath('/admin-login');
+          try {
+            window.history.pushState({}, '', '/admin-login');
+          } catch {}
+          return;
+        }
+        if (targetPath.startsWith('/inspector')) {
+          setCurrentPath('/inspector-login');
+          try {
+            window.history.pushState({}, '', '/inspector-login');
+          } catch {}
+          return;
+        }
+
+        setRedirectAfterAuth(targetPath);
+        const fallbackUrl = '/';
+        try {
+          sessionStorage.setItem('ingage_redirect_after_auth', targetPath);
+          window.history.replaceState({}, '', fallbackUrl);
+        } catch {
+          // ignore
+        }
+        setCurrentPath(fallbackUrl);
+        showToast(`Please sign in to access ${getRouteTitle(targetPath)}.`);
+        handleOpenAuth('login', targetPath);
+        return;
+      }
+
+      setCurrentPath(targetPath);
+      try {
+        window.history.pushState({}, '', targetPath);
+      } catch {
+        // Graceful fallback if pushState is restricted in iframe
+      }
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    },
+    [handleOpenAuth, showToast]
+  );
+
+  const handleCloseAuth = useCallback(() => {
     setIsAuthModalOpen(false);
-    if (currentPath === '/login' || currentPath === '/signup' || currentPath === '/forgot-password') {
+    const activePath = authStateRef.current.currentPath;
+    if (activePath === '/login' || activePath === '/signup' || activePath === '/forgot-password') {
       navigate('/');
     }
-  };
-
-  const navigate = (path: string, param?: string) => {
-    let targetPath = path;
-    if (param) {
-      setRoleParam(param);
-    }
-
-    if (path === '/signup') {
-      setAuthModalMode('signup');
-      setIsAuthModalOpen(true);
-      setCurrentPath(path);
-      try {
-        window.history.pushState({}, '', path);
-      } catch {
-        // noop
-      }
-      return;
-    }
-
-    if (path === '/login') {
-      setAuthModalMode('login');
-      setIsAuthModalOpen(true);
-      setCurrentPath(path);
-      try {
-        window.history.pushState({}, '', path);
-      } catch {
-        // noop
-      }
-      return;
-    }
-
-    if (path === '/forgot-password') {
-      setAuthModalMode('forgot-password');
-      setIsAuthModalOpen(true);
-      setCurrentPath(path);
-      try {
-        window.history.pushState({}, '', path);
-      } catch {
-        // noop
-      }
-      return;
-    }
-    
-    if (path.startsWith('/roles/')) {
-      const p = path.split('/')[2] || param || 'data-analyst';
-      setRoleParam(p);
-      targetPath = `/roles/${p}`;
-    } else if (path.startsWith('/paths/')) {
-      const p = path.split('/')[2] || param || 'data-analyst';
-      setRoleParam(p);
-      targetPath = `/paths/${p}`;
-    } else if (path.startsWith('/courses/')) {
-      const p = path.split('/courses/')[1] || param || '';
-      if (p) {
-        setRoleParam(p);
-      }
-    } else if (path === '/payment/success' && param) {
-      setRoleParam(param);
-    }
-
-    // Intercept protected routes if user has no token / not authenticated
-    const token = localStorage.getItem('ingage_token');
-    if (isProtectedRoute(targetPath) && !token && !isAuthenticated && !isAuthLoading) {
-      if (targetPath.startsWith('/admin')) {
-        setCurrentPath('/admin-login');
-        try {
-          window.history.pushState({}, '', '/admin-login');
-        } catch {}
-        return;
-      }
-      if (targetPath.startsWith('/inspector')) {
-        setCurrentPath('/inspector-login');
-        try {
-          window.history.pushState({}, '', '/inspector-login');
-        } catch {}
-        return;
-      }
-
-      setRedirectAfterAuth(targetPath);
-      const fallbackUrl = '/';
-      try {
-        sessionStorage.setItem('ingage_redirect_after_auth', targetPath);
-        window.history.replaceState({}, '', fallbackUrl);
-      } catch {
-        // ignore
-      }
-      setCurrentPath(fallbackUrl);
-      showToast(`Please sign in to access ${getRouteTitle(targetPath)}.`);
-      handleOpenAuth('login', targetPath);
-      return;
-    }
-
-    setCurrentPath(targetPath);
-    try {
-      window.history.pushState({}, '', targetPath);
-    } catch {
-      // Graceful fallback if pushState is restricted in iframe
-    }
-    window.scrollTo({ top: 0, behavior: 'smooth' });
-  };
+  }, [navigate]);
 
   // Render the matching view
   const renderCurrentPage = () => {

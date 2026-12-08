@@ -1,4 +1,7 @@
 import axios from 'axios';
+import { dedupedFetch, invalidateRequestCache } from '../utils/requestCache';
+
+const API_BASE = import.meta.env.VITE_API_BASE_URL || 'http://localhost:5000/api';
 
 export interface MissionSectionData {
   imageUrl: string;
@@ -49,24 +52,27 @@ export function getLocalMissionData(): MissionSectionData {
  */
 export async function getMissionData(): Promise<MissionSectionData> {
   const local = getLocalMissionData();
-  try {
-    const res = await axios.get('/api/mission');
-    if (res.data?.success && res.data?.data) {
-      const serverData = res.data.data;
-      const merged = { ...DEFAULT_MISSION_DATA, ...serverData };
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(merged));
-      return merged;
+  return dedupedFetch('mission', async () => {
+    try {
+      const res = await axios.get(`${API_BASE}/mission`);
+      if (res.data?.success && res.data?.data) {
+        const serverData = res.data.data;
+        const merged = { ...DEFAULT_MISSION_DATA, ...serverData };
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(merged));
+        return merged;
+      }
+    } catch {
+      // Backend endpoint unreachable or running in static mode - use local cache
     }
-  } catch {
-    // Backend endpoint unreachable or running in static mode - use local cache
-  }
-  return local;
+    return local;
+  });
 }
 
 /**
  * Save updated mission section data (Admin only)
  */
 export async function saveMissionData(data: MissionSectionData): Promise<boolean> {
+  invalidateRequestCache('mission');
   // Always update localStorage first for instantaneous UI update across browser tabs
   try {
     localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
@@ -78,7 +84,7 @@ export async function saveMissionData(data: MissionSectionData): Promise<boolean
   // Then synchronize with backend
   try {
     const token = localStorage.getItem('ingage_token');
-    await axios.put('/api/admin/mission', data, {
+    await axios.put(`${API_BASE}/admin/mission`, data, {
       headers: {
         Authorization: token ? `Bearer ${token}` : '',
       },
@@ -125,7 +131,7 @@ export async function uploadMissionImage(file: File): Promise<string> {
     };
     if (token) headers['Authorization'] = `Bearer ${token}`;
 
-    const res = await axios.post('/api/upload/image', formData, { headers });
+    const res = await axios.post(`${API_BASE}/upload/image`, formData, { headers });
     if (res.data?.success && (res.data?.url || res.data?.secure_url)) {
       return res.data.secure_url || res.data.url;
     }
@@ -140,7 +146,7 @@ export async function uploadMissionImage(file: File): Promise<string> {
       };
       if (token) headers['Authorization'] = `Bearer ${token}`;
 
-      const res = await axios.post('/api/upload', fallbackData, { headers });
+      const res = await axios.post(`${API_BASE}/upload`, fallbackData, { headers });
       if (res.data?.success && (res.data?.url || res.data?.secure_url)) {
         return res.data.secure_url || res.data.url;
       }

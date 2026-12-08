@@ -1,4 +1,4 @@
-import React, { useEffect } from 'react';
+import React, { useEffect, useRef } from 'react';
 
 interface ProtectedRouteProps {
   isAuthenticated: boolean;
@@ -19,20 +19,25 @@ export function ProtectedRoute({
   onRequireAuth,
   onNavigate
 }: ProtectedRouteProps) {
+  const onRequireAuthRef = useRef(onRequireAuth);
+  const onNavigateRef = useRef(onNavigate);
+  onRequireAuthRef.current = onRequireAuth;
+  onNavigateRef.current = onNavigate;
+
   useEffect(() => {
     if (!isLoading && !isAuthenticated) {
       if (intendedPath.startsWith('/admin')) {
-        onNavigate('/admin-login');
+        onNavigateRef.current('/admin-login');
         return;
       }
       if (intendedPath.startsWith('/inspector')) {
-        onNavigate('/inspector-login');
+        onNavigateRef.current('/inspector-login');
         return;
       }
-      onRequireAuth(intendedPath, pageTitle);
-      onNavigate('/');
+      onRequireAuthRef.current(intendedPath, pageTitle);
+      onNavigateRef.current('/');
     }
-  }, [isAuthenticated, isLoading, intendedPath, pageTitle, onRequireAuth, onNavigate]);
+  }, [isAuthenticated, isLoading, intendedPath, pageTitle]);
 
   if (isLoading) {
     return (

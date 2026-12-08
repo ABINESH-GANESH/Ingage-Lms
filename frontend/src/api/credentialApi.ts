@@ -1,4 +1,5 @@
 import axios from 'axios';
+import { dedupedFetch } from '../utils/requestCache';
 
 const api = axios.create({
   baseURL: import.meta.env.VITE_API_BASE_URL || 'http://localhost:5000/api',
@@ -92,8 +93,11 @@ export async function getCredentialCourses(params?: {
   search?: string;
   sort?: string;
 }): Promise<CredentialCourseDto[]> {
-  const res = await api.get('/credential-courses', { params });
-  return res.data;
+  const key = `credential-courses:${JSON.stringify(params || {})}`;
+  return dedupedFetch(key, async () => {
+    const res = await api.get('/credential-courses', { params });
+    return res.data;
+  });
 }
 
 export async function getCredentialCourseBySlug(slug: string): Promise<CredentialCourseDto> {
@@ -102,13 +106,17 @@ export async function getCredentialCourseBySlug(slug: string): Promise<Credentia
 }
 
 export async function getCredentialCategories(): Promise<CategoryCountItem[]> {
-  const res = await api.get('/credential-courses/categories');
-  return res.data;
+  return dedupedFetch('credential-categories', async () => {
+    const res = await api.get('/credential-courses/categories');
+    return res.data;
+  });
 }
 
 export async function getFeaturedCredentialCourses(): Promise<CredentialCourseDto[]> {
-  const res = await api.get('/credential-courses/featured');
-  return res.data;
+  return dedupedFetch('credential-featured', async () => {
+    const res = await api.get('/credential-courses/featured');
+    return res.data;
+  });
 }
 
 export async function searchCredentialCourses(q: string): Promise<CredentialCourseDto[]> {

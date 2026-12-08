@@ -1,4 +1,4 @@
-import React, { createContext, useCallback, useEffect, useRef, useState } from 'react';
+import React, { createContext, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Toast } from './Toast.jsx';
 import './toast.css';
 
@@ -107,8 +107,13 @@ export function ToastProvider({ children }) {
     };
   }, []);
 
+  const contextValue = useMemo(
+    () => ({ showToast, dismissToast }),
+    [showToast, dismissToast]
+  );
+
   return (
-    <ToastContext.Provider value={{ showToast, dismissToast }}>
+    <ToastContext.Provider value={contextValue}>
       {children}
       {toasts.length > 0 && (
         <div

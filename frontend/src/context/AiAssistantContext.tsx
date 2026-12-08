@@ -1,4 +1,4 @@
-import React, { createContext, useContext, useState, ReactNode, useEffect } from 'react';
+import React, { createContext, useContext, useState, useCallback, useMemo, ReactNode } from 'react';
 import { AiLessonContext } from '../api/aiApi';
 
 interface AiAssistantContextType {
@@ -24,26 +24,29 @@ export function AiAssistantProvider({ children }: { children: ReactNode }) {
   const [isOpen, setIsOpen] = useState(false);
   const [pendingPrompt, setPendingPrompt] = useState<string | null>(null);
 
-  const toggleOpen = () => setIsOpen((prev) => !prev);
-  const openWithPrompt = (prompt: string) => {
+  const toggleOpen = useCallback(() => setIsOpen((prev) => !prev), []);
+  const openWithPrompt = useCallback((prompt: string) => {
     setPendingPrompt(prompt);
     setIsOpen(true);
-  };
-  const clearPendingPrompt = () => setPendingPrompt(null);
+  }, []);
+  const clearPendingPrompt = useCallback(() => setPendingPrompt(null), []);
+
+  const value = useMemo<AiAssistantContextType>(
+    () => ({
+      context,
+      setContext,
+      isOpen,
+      setIsOpen,
+      toggleOpen,
+      openWithPrompt,
+      pendingPrompt,
+      clearPendingPrompt,
+    }),
+    [context, isOpen, toggleOpen, openWithPrompt, pendingPrompt, clearPendingPrompt]
+  );
 
   return (
-    <AiAssistantContext.Provider
-      value={{
-        context,
-        setContext,
-        isOpen,
-        setIsOpen,
-        toggleOpen,
-        openWithPrompt,
-        pendingPrompt,
-        clearPendingPrompt,
-      }}
-    >
+    <AiAssistantContext.Provider value={value}>
       {children}
     </AiAssistantContext.Provider>
   );

@@ -1,5 +1,8 @@
 import React from 'react';
 import axios from 'axios';
+import { dedupedFetch, invalidateRequestCache } from '../utils/requestCache';
+
+const API_BASE = import.meta.env.VITE_API_BASE_URL || 'http://localhost:5000/api';
 
 export interface HiringPartnerItem {
   id: string;
@@ -176,23 +179,26 @@ export function getLocalSocialProof(): SocialProofData {
  */
 export async function getSocialProof(): Promise<SocialProofData> {
   const local = getLocalSocialProof();
-  try {
-    const res = await axios.get('/api/social-proof');
-    if (res.data?.success && res.data?.data) {
-      const serverData = res.data.data;
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(serverData));
-      return serverData;
+  return dedupedFetch('social-proof', async () => {
+    try {
+      const res = await axios.get(`${API_BASE}/social-proof`);
+      if (res.data?.success && res.data?.data) {
+        const serverData = res.data.data;
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(serverData));
+        return serverData;
+      }
+    } catch {
+      // API not reachable or running standalone - use local cache
     }
-  } catch {
-    // API not reachable or running standalone - use local cache
-  }
-  return local;
+    return local;
+  });
 }
 
 /**
  * Save updated social proof data (admin only)
  */
 export async function saveSocialProof(data: SocialProofData): Promise<boolean> {
+  invalidateRequestCache('social-proof');
   // Always update localStorage first for instant responsiveness
   try {
     localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
@@ -204,7 +210,7 @@ export async function saveSocialProof(data: SocialProofData): Promise<boolean> {
   // Then synchronize with backend
   try {
     const token = localStorage.getItem('ingage_token');
-    await axios.put('/api/admin/social-proof', data, {
+    await axios.put(`${API_BASE}/admin/social-proof`, data, {
       headers: {
         Authorization: token ? `Bearer ${token}` : '',
       },
@@ -252,7 +258,7 @@ export async function uploadSocialProofImage(file: File): Promise<string> {
     };
     if (token) headers['Authorization'] = `Bearer ${token}`;
 
-    const res = await axios.post('/api/upload/image', formData, { headers });
+    const res = await axios.post(`${API_BASE}/upload/image`, formData, { headers });
     if (res.data?.success && (res.data?.url || res.data?.secure_url)) {
       return res.data.secure_url || res.data.url;
     }
@@ -267,7 +273,7 @@ export async function uploadSocialProofImage(file: File): Promise<string> {
       };
       if (token) headers['Authorization'] = `Bearer ${token}`;
 
-      const res = await axios.post('/api/upload', fallbackData, { headers });
+      const res = await axios.post(`${API_BASE}/upload`, fallbackData, { headers });
       if (res.data?.success && (res.data?.url || res.data?.secure_url)) {
         return res.data.secure_url || res.data.url;
       }

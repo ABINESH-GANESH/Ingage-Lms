@@ -14,6 +14,114 @@ const bcrypt = require('bcryptjs');
 // Global registry of models for population
 const modelRegistry = {};
 
+// In-memory short-TTL cache + in-flight deduplication to avoid repeated full-collection Firestore reads
+const CACHE_TTL_MS = Number(process.env.FIRESTORE_CACHE_TTL_MS || 15000);
+const collectionCache = new Map(); // collectionName -> { docs, expiresAt }
+const inFlightCollections = new Map(); // collectionName -> Promise<docs>
+const docCache = new Map(); // `${collectionName}:${id}` -> { doc, expiresAt }
+const inFlightDocs = new Map(); // `${collectionName}:${id}` -> Promise<doc | null>
+
+function invalidateCollectionCache(collectionName, docId = null) {
+  collectionCache.delete(collectionName);
+  inFlightCollections.delete(collectionName);
+  if (docId) {
+    const key = `${collectionName}:${String(docId)}`;
+    docCache.delete(key);
+    inFlightDocs.delete(key);
+  } else {
+    const prefix = `${collectionName}:`;
+    for (const k of docCache.keys()) {
+      if (k.startsWith(prefix)) docCache.delete(k);
+    }
+    for (const k of inFlightDocs.keys()) {
+      if (k.startsWith(prefix)) inFlightDocs.delete(k);
+    }
+  }
+}
+
+async function getCollectionDocs(collectionName) {
+  const now = Date.now();
+  const cached = collectionCache.get(collectionName);
+  if (cached && cached.expiresAt > now) {
+    return cached.docs;
+  }
+
+  if (inFlightCollections.has(collectionName)) {
+    return inFlightCollections.get(collectionName);
+  }
+
+  const fetchPromise = (async () => {
+    try {
+      const colRef = collection(db, collectionName);
+      const snap = await getDocs(colRef);
+      const docs = [];
+      const expiresAt = Date.now() + CACHE_TTL_MS;
+      snap.forEach((d) => {
+        const record = { id: d.id, _id: d.id, ...d.data() };
+        docs.push(record);
+        docCache.set(`${collectionName}:${d.id}`, { doc: record, expiresAt });
+      });
+      collectionCache.set(collectionName, { docs, expiresAt });
+      return docs;
+    } finally {
+      inFlightCollections.delete(collectionName);
+    }
+  })();
+
+  inFlightCollections.set(collectionName, fetchPromise);
+  return fetchPromise;
+}
+
+async function getSingleDocById(collectionName, rawId) {
+  const id = String(rawId || '').trim();
+  if (!id || id === '__none__' || id === 'undefined' || id === 'null') {
+    return null;
+  }
+
+  const now = Date.now();
+  const colCached = collectionCache.get(collectionName);
+  if (colCached && colCached.expiresAt > now) {
+    return colCached.docs.find((d) => String(d._id || d.id) === id) || null;
+  }
+
+  const key = `${collectionName}:${id}`;
+  const cachedDoc = docCache.get(key);
+  if (cachedDoc && cachedDoc.expiresAt > now) {
+    return cachedDoc.doc;
+  }
+
+  if (inFlightDocs.has(key)) {
+    return inFlightDocs.get(key);
+  }
+
+  const fetchPromise = (async () => {
+    try {
+      const snap = await getDoc(doc(db, collectionName, id));
+      if (!snap.exists()) return null;
+      const record = { id: snap.id, _id: snap.id, ...snap.data() };
+      docCache.set(key, { doc: record, expiresAt: Date.now() + CACHE_TTL_MS });
+      return record;
+    } finally {
+      inFlightDocs.delete(key);
+    }
+  })();
+
+  inFlightDocs.set(key, fetchPromise);
+  return fetchPromise;
+}
+
+function extractDirectIdLookup(filter) {
+  if (!filter || typeof filter !== 'object') return null;
+  const keys = Object.keys(filter);
+  if (keys.length !== 1) return null;
+  const k = keys[0];
+  if (k !== '_id' && k !== 'id') return null;
+  const val = filter[k];
+  if (val === null || val === undefined) return '__none__';
+  if (typeof val === 'string' || typeof val === 'number') return String(val);
+  return null;
+}
+
 // Helper: recursively strip undefined values because Firestore throws on undefined
 function sanitizeForFirestore(obj) {
   if (obj === null || obj === undefined) return null;
@@ -181,10 +289,12 @@ function wrapInstance(data, collectionName, modelRef) {
       const newDocRef = await addDoc(colRef, cleanedData);
       this._id = newDocRef.id;
       this.id = newDocRef.id;
+      invalidateCollectionCache(collectionName, newDocRef.id);
     } else {
       const docId = String(this._id || this.id);
       const docRef = doc(db, collectionName, docId);
       await setDoc(docRef, cleanedData, { merge: true });
+      invalidateCollectionCache(collectionName, docId);
     }
 
     return this;
@@ -271,18 +381,20 @@ class FirestoreQuery {
   }
 
   async execute() {
-    // 1. Fetch from Firestore collection
-    const colRef = collection(db, this.collectionName);
-    const snap = await getDocs(colRef);
-
-    let docs = [];
-    snap.forEach((d) => {
-      const data = d.data();
-      docs.push({ id: d.id, _id: d.id, ...data });
-    });
-
-    // 2. Filter matching documents
-    let matched = docs.filter((item) => matchesFilter(item, this.filter));
+    // 1. Fast-path single-doc lookup by _id/id (avoids downloading the entire collection)
+    const directId = extractDirectIdLookup(this.filter);
+    let matched;
+    if (directId !== null) {
+      const single = await getSingleDocById(this.collectionName, directId);
+      matched = single ? [{ ...single }] : [];
+    } else {
+      // 1b. Fetch from cached/deduplicated Firestore collection
+      const docs = await getCollectionDocs(this.collectionName);
+      // 2. Filter matching documents
+      matched = docs
+        .filter((item) => matchesFilter(item, this.filter))
+        .map((item) => ({ ...item }));
+    }
 
     // 3. Sort
     if (this._sort) {
@@ -336,63 +448,82 @@ class FirestoreQuery {
     // 5. Wrap instances
     let results = matched.map((item) => wrapInstance(item, this.collectionName, this.modelRef));
 
-    // 6. Handle Population
-    if (this._populates.length > 0) {
-      for (const pop of this._populates) {
-        const path = pop.path;
-        const select = pop.select;
-        const subPopulate = pop.populate;
+    // 6. Handle Population (batched & parallelized to prevent N+1 sequential round-trips)
+    if (this._populates.length > 0 && results.length > 0) {
+      const getTargetModel = (path) => {
+        if (path === 'instructor' || path === 'student' || path === 'user') return modelRegistry['users'];
+        if (path === 'course') return modelRegistry['courses'];
+        if (path === 'module') return modelRegistry['modules'];
+        if (path === 'lesson' || path === 'lastAccessedLesson') return modelRegistry['lessons'];
+        if (path === 'certificate') return modelRegistry['certificates'];
+        if (path === 'assignment') return modelRegistry['assignments'];
+        if (path === 'quiz') return modelRegistry['quizzes'];
+        return null;
+      };
 
-        for (const item of results) {
-          const refId = item[path];
-          if (!refId) continue;
+      const projectPopulated = (docData, select) => {
+        if (!docData || !select || typeof select !== 'string') return docData;
+        const fields = select.split(' ').filter(Boolean);
+        const projected = { _id: docData._id, id: docData.id };
+        fields.forEach((f) => {
+          if (docData[f] !== undefined) projected[f] = docData[f];
+        });
+        return projected;
+      };
 
-          // Determine target model
-          let targetModel = null;
-          if (path === 'instructor' || path === 'student' || path === 'user') {
-            targetModel = modelRegistry['users'];
-          } else if (path === 'course') {
-            targetModel = modelRegistry['courses'];
-          } else if (path === 'module') {
-            targetModel = modelRegistry['modules'];
-          } else if (path === 'lesson' || path === 'lastAccessedLesson') {
-            targetModel = modelRegistry['lessons'];
-          } else if (path === 'certificate') {
-            targetModel = modelRegistry['certificates'];
-          } else if (path === 'assignment') {
-            targetModel = modelRegistry['assignments'];
-          } else if (path === 'quiz') {
-            targetModel = modelRegistry['quizzes'];
-          }
+      await Promise.all(
+        this._populates.map(async (pop) => {
+          const path = pop.path;
+          const select = pop.select;
+          const subPopulate = pop.populate;
+          const targetModel = getTargetModel(path);
+          if (!targetModel) return;
 
-          if (targetModel) {
-            let populatedDoc = await targetModel.findById(refId);
-            if (populatedDoc) {
-              if (select && typeof select === 'string') {
-                const fields = select.split(' ').filter(Boolean);
-                const projected = { _id: populatedDoc._id, id: populatedDoc.id };
-                fields.forEach((f) => {
-                  if (populatedDoc[f] !== undefined) projected[f] = populatedDoc[f];
-                });
-                populatedDoc = projected;
+          const uniqueRefIds = Array.from(
+            new Set(
+              results
+                .map((item) => item[path])
+                .filter((refId) => refId !== null && refId !== undefined && typeof refId !== 'object')
+                .map((refId) => String(refId))
+            )
+          );
+          if (uniqueRefIds.length === 0) return;
+
+          const fetchedDocs = await Promise.all(
+            uniqueRefIds.map(async (id) => [id, await targetModel.findById(id)])
+          );
+          const docMap = new Map(fetchedDocs);
+
+          if (subPopulate && subPopulate.path === 'instructor' && modelRegistry['users']) {
+            const subIds = Array.from(
+              new Set(
+                fetchedDocs
+                  .map(([, d]) => d && d.instructor)
+                  .filter((id) => id && typeof id !== 'object')
+                  .map((id) => String(id))
+              )
+            );
+            const subDocs = await Promise.all(
+              subIds.map(async (id) => [id, await modelRegistry['users'].findById(id)])
+            );
+            const subMap = new Map(subDocs);
+            for (const [id, d] of docMap.entries()) {
+              if (d && d.instructor && subMap.has(String(d.instructor))) {
+                d.instructor = subMap.get(String(d.instructor));
               }
-
-              if (subPopulate) {
-                // Nested populate if needed
-                const subPath = subPopulate.path;
-                if (populatedDoc[subPath]) {
-                  const subTarget = subPath === 'instructor' ? modelRegistry['users'] : null;
-                  if (subTarget) {
-                    populatedDoc[subPath] = await subTarget.findById(populatedDoc[subPath]);
-                  }
-                }
-              }
-
-              item[path] = populatedDoc;
             }
           }
-        }
-      }
+
+          for (const item of results) {
+            const refId = item[path];
+            if (!refId || typeof refId === 'object') continue;
+            const populatedDoc = docMap.get(String(refId));
+            if (populatedDoc) {
+              item[path] = projectPopulated(populatedDoc, select);
+            }
+          }
+        })
+      );
     }
 
     // 7. Remove sensitive fields like password unless explicitly requested
@@ -433,7 +564,8 @@ function createFirestoreModel(collectionName, customMethods = {}) {
 
   Model.findById = function (id) {
     if (!id) return new FirestoreQuery(collectionName, { _id: '__none__' }, true, Model);
-    return new FirestoreQuery(collectionName, { _id: String(id) }, true, Model);
+    const resolvedId = typeof id === 'object' ? String(id._id || id.id || id) : String(id);
+    return new FirestoreQuery(collectionName, { _id: resolvedId }, true, Model);
   };
 
   Model.create = async function (data) {
@@ -460,6 +592,7 @@ function createFirestoreModel(collectionName, customMethods = {}) {
       created.push(wrapInstance({ _id: docRef.id, id: docRef.id, ...cleanPayload }, collectionName, Model));
     }
 
+    invalidateCollectionCache(collectionName);
     return isArray ? created : created[0];
   };
 
@@ -489,6 +622,7 @@ function createFirestoreModel(collectionName, customMethods = {}) {
     const cleanFinalUpdate = sanitizeForFirestore(finalUpdate);
 
     await updateDoc(docRef, cleanFinalUpdate);
+    invalidateCollectionCache(collectionName, id);
     const updatedSnap = await getDoc(docRef);
     return wrapInstance({ _id: id, id, ...updatedSnap.data() }, collectionName, Model);
   };
@@ -507,6 +641,7 @@ function createFirestoreModel(collectionName, customMethods = {}) {
     if (!existingSnap.exists()) return null;
     const data = { _id: id, id, ...existingSnap.data() };
     await deleteDoc(docRef);
+    invalidateCollectionCache(collectionName, id);
     return wrapInstance(data, collectionName, Model);
   };
 
@@ -515,15 +650,15 @@ function createFirestoreModel(collectionName, customMethods = {}) {
     const match = await query.execute();
     if (!match) return { deletedCount: 0 };
     await deleteDoc(doc(db, collectionName, match._id));
+    invalidateCollectionCache(collectionName, match._id);
     return { deletedCount: 1 };
   };
 
   Model.deleteMany = async function (filter = {}) {
     const query = new FirestoreQuery(collectionName, filter, false, Model);
     const matches = await query.execute();
-    for (const m of matches) {
-      await deleteDoc(doc(db, collectionName, m._id));
-    }
+    await Promise.all(matches.map((m) => deleteDoc(doc(db, collectionName, m._id))));
+    invalidateCollectionCache(collectionName);
     return { deletedCount: matches.length };
   };
 
@@ -534,10 +669,8 @@ function createFirestoreModel(collectionName, customMethods = {}) {
   };
 
   Model.aggregate = async function (pipeline = []) {
-    const colRef = collection(db, collectionName);
-    const snap = await getDocs(colRef);
-    let docs = [];
-    snap.forEach((d) => docs.push({ _id: d.id, id: d.id, ...d.data() }));
+    const rawDocs = await getCollectionDocs(collectionName);
+    let docs = rawDocs.map((item) => ({ ...item }));
 
     for (const stage of pipeline) {
       if (stage.$match) {

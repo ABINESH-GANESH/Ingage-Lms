@@ -1,4 +1,5 @@
 import axios from 'axios';
+import { dedupedFetch, invalidateRequestCache } from '../utils/requestCache';
 import {
   FLOW_DEPARTMENTS,
   FLOW_STAGES,
@@ -151,23 +152,26 @@ export function getLocalDomainFlowConfig(): DomainFlowConfigData {
 
 export async function getDomainFlowConfig(): Promise<DomainFlowConfigData> {
   const local = getLocalDomainFlowConfig();
-  try {
-    const res = await axios.get(`${API_BASE}/domain-flow`);
-    if (res.data?.success && res.data?.data) {
-      const merged = mergeWithDefaults(res.data.data);
-      try {
-        localStorage.setItem(STORAGE_KEY, JSON.stringify(merged));
-      } catch {}
-      return merged;
+  return dedupedFetch('domain-flow', async () => {
+    try {
+      const res = await axios.get(`${API_BASE}/domain-flow`);
+      if (res.data?.success && res.data?.data) {
+        const merged = mergeWithDefaults(res.data.data);
+        try {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(merged));
+        } catch {}
+        return merged;
+      }
+    } catch {
+      // fallback to local cache / default
     }
-  } catch {
-    // fallback to local cache / default
-  }
-  return local;
+    return local;
+  });
 }
 
 export async function saveDomainFlowConfig(config: DomainFlowConfigData): Promise<DomainFlowConfigData> {
   const normalized = mergeWithDefaults(config);
+  invalidateRequestCache('domain-flow');
   try {
     localStorage.setItem(STORAGE_KEY, JSON.stringify(normalized));
     window.dispatchEvent(new CustomEvent(UPDATE_EVENT, { detail: normalized }));

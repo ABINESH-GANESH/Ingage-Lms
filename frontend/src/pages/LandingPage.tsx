@@ -360,26 +360,32 @@ export function LandingPage({ onNavigate }: LandingPageProps) {
     return <Building2 className="w-4 h-4 text-slate-500 shrink-0" />;
   };
 
-  const fetchRoles = async () => {
+  const fetchRoles = async (silent = false) => {
     try {
-      setLoading(true);
+      if (!silent) {
+        setLoading(true);
+      }
       setError(null);
       const data = await getJobRoles();
       setRoles(data);
     } catch (err) {
       console.error('Failed to fetch job roles:', err);
-      setError('Failed to load career paths. Please try again.');
+      if (!silent) {
+        setError('Failed to load career paths. Please try again.');
+      }
     } finally {
-      setLoading(false);
+      if (!silent) {
+        setLoading(false);
+      }
     }
   };
 
   useEffect(() => {
-    fetchRoles();
+    fetchRoles(false);
 
-    // Auto-sync whenever admin publishes or updates courses or careers
+    // Auto-sync whenever admin publishes or updates courses or careers without flashing skeletons
     const handleSync = () => {
-      fetchRoles();
+      fetchRoles(true);
     };
     window.addEventListener('ingage_career_sync', handleSync);
     window.addEventListener('ingage_curriculum_sync', handleSync);
@@ -387,7 +393,7 @@ export function LandingPage({ onNavigate }: LandingPageProps) {
     window.addEventListener('ingage_curriculum_updated', handleSync);
     const handleStorage = (e: StorageEvent) => {
       if (e.key === 'ingage_course_sync' || e.key === 'ingage_curriculum_sync') {
-        fetchRoles();
+        fetchRoles(true);
       }
     };
     window.addEventListener('storage', handleStorage);
