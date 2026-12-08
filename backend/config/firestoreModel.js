@@ -14,27 +14,45 @@ const bcrypt = require('bcryptjs');
 // Global registry of models for population
 const modelRegistry = {};
 
-// In-memory short-TTL cache + in-flight deduplication to avoid repeated full-collection Firestore reads
+// In-memory short-TTL cache + in-flight deduplication + version epochs to prevent stale writes
 const CACHE_TTL_MS = Number(process.env.FIRESTORE_CACHE_TTL_MS || 15000);
 const collectionCache = new Map(); // collectionName -> { docs, expiresAt }
 const inFlightCollections = new Map(); // collectionName -> Promise<docs>
+const collectionVersions = new Map(); // collectionName -> monotonic version number
 const docCache = new Map(); // `${collectionName}:${id}` -> { doc, expiresAt }
 const inFlightDocs = new Map(); // `${collectionName}:${id}` -> Promise<doc | null>
+const docVersions = new Map(); // `${collectionName}:${id}` -> monotonic version number
+
+function getCollectionVersion(collectionName) {
+  return collectionVersions.get(collectionName) || 0;
+}
+
+function getDocVersion(key) {
+  return docVersions.get(key) || 0;
+}
 
 function invalidateCollectionCache(collectionName, docId = null) {
+  collectionVersions.set(collectionName, getCollectionVersion(collectionName) + 1);
   collectionCache.delete(collectionName);
   inFlightCollections.delete(collectionName);
   if (docId) {
     const key = `${collectionName}:${String(docId)}`;
+    docVersions.set(key, getDocVersion(key) + 1);
     docCache.delete(key);
     inFlightDocs.delete(key);
   } else {
     const prefix = `${collectionName}:`;
     for (const k of docCache.keys()) {
-      if (k.startsWith(prefix)) docCache.delete(k);
+      if (k.startsWith(prefix)) {
+        docVersions.set(k, getDocVersion(k) + 1);
+        docCache.delete(k);
+      }
     }
     for (const k of inFlightDocs.keys()) {
-      if (k.startsWith(prefix)) inFlightDocs.delete(k);
+      if (k.startsWith(prefix)) {
+        docVersions.set(k, getDocVersion(k) + 1);
+        inFlightDocs.delete(k);
+      }
     }
   }
 }
@@ -50,21 +68,29 @@ async function getCollectionDocs(collectionName) {
     return inFlightCollections.get(collectionName);
   }
 
+  const startVersion = getCollectionVersion(collectionName);
   const fetchPromise = (async () => {
     try {
       const colRef = collection(db, collectionName);
       const snap = await getDocs(colRef);
       const docs = [];
-      const expiresAt = Date.now() + CACHE_TTL_MS;
       snap.forEach((d) => {
         const record = { id: d.id, _id: d.id, ...d.data() };
         docs.push(record);
-        docCache.set(`${collectionName}:${d.id}`, { doc: record, expiresAt });
       });
-      collectionCache.set(collectionName, { docs, expiresAt });
+      // Only commit snapshot to cache if no write invalidated this collection while the read was in flight
+      if (getCollectionVersion(collectionName) === startVersion) {
+        const expiresAt = Date.now() + CACHE_TTL_MS;
+        for (const record of docs) {
+          docCache.set(`${collectionName}:${record.id}`, { doc: record, expiresAt });
+        }
+        collectionCache.set(collectionName, { docs, expiresAt });
+      }
       return docs;
     } finally {
-      inFlightCollections.delete(collectionName);
+      if (inFlightCollections.get(collectionName) === fetchPromise) {
+        inFlightCollections.delete(collectionName);
+      }
     }
   })();
 
@@ -94,15 +120,24 @@ async function getSingleDocById(collectionName, rawId) {
     return inFlightDocs.get(key);
   }
 
+  const startColVersion = getCollectionVersion(collectionName);
+  const startDocVersion = getDocVersion(key);
   const fetchPromise = (async () => {
     try {
       const snap = await getDoc(doc(db, collectionName, id));
       if (!snap.exists()) return null;
       const record = { id: snap.id, _id: snap.id, ...snap.data() };
-      docCache.set(key, { doc: record, expiresAt: Date.now() + CACHE_TTL_MS });
+      if (
+        getCollectionVersion(collectionName) === startColVersion &&
+        getDocVersion(key) === startDocVersion
+      ) {
+        docCache.set(key, { doc: record, expiresAt: Date.now() + CACHE_TTL_MS });
+      }
       return record;
     } finally {
-      inFlightDocs.delete(key);
+      if (inFlightDocs.get(key) === fetchPromise) {
+        inFlightDocs.delete(key);
+      }
     }
   })();
 
@@ -494,22 +529,31 @@ class FirestoreQuery {
           );
           const docMap = new Map(fetchedDocs);
 
-          if (subPopulate && subPopulate.path === 'instructor' && modelRegistry['users']) {
-            const subIds = Array.from(
-              new Set(
-                fetchedDocs
-                  .map(([, d]) => d && d.instructor)
-                  .filter((id) => id && typeof id !== 'object')
-                  .map((id) => String(id))
-              )
-            );
-            const subDocs = await Promise.all(
-              subIds.map(async (id) => [id, await modelRegistry['users'].findById(id)])
-            );
-            const subMap = new Map(subDocs);
-            for (const [id, d] of docMap.entries()) {
-              if (d && d.instructor && subMap.has(String(d.instructor))) {
-                d.instructor = subMap.get(String(d.instructor));
+          if (subPopulate && subPopulate.path) {
+            const subTarget = getTargetModel(subPopulate.path);
+            if (subTarget) {
+              const subIds = Array.from(
+                new Set(
+                  fetchedDocs
+                    .map(([, d]) => d && d[subPopulate.path])
+                    .filter((id) => id && typeof id !== 'object')
+                    .map((id) => String(id))
+                )
+              );
+              const subDocs = await Promise.all(
+                subIds.map(async (id) => [id, await subTarget.findById(id)])
+              );
+              const subMap = new Map(subDocs);
+              for (const [id, d] of docMap.entries()) {
+                if (d && d[subPopulate.path] && subMap.has(String(d[subPopulate.path]))) {
+                  docMap.set(id, {
+                    ...d,
+                    [subPopulate.path]: projectPopulated(
+                      subMap.get(String(d[subPopulate.path])),
+                      subPopulate.select
+                    ),
+                  });
+                }
               }
             }
           }
@@ -564,7 +608,12 @@ function createFirestoreModel(collectionName, customMethods = {}) {
 
   Model.findById = function (id) {
     if (!id) return new FirestoreQuery(collectionName, { _id: '__none__' }, true, Model);
-    const resolvedId = typeof id === 'object' ? String(id._id || id.id || id) : String(id);
+    const resolvedId =
+      typeof id === 'object'
+        ? id._id || id.id
+          ? String(id._id || id.id)
+          : '__none__'
+        : String(id);
     return new FirestoreQuery(collectionName, { _id: resolvedId }, true, Model);
   };
 
@@ -632,6 +681,29 @@ function createFirestoreModel(collectionName, customMethods = {}) {
     const existing = await query.execute();
     if (!existing) return null;
     return await Model.findByIdAndUpdate(existing._id, updateData, options);
+  };
+
+  Model.updateOne = async function (filter, updateData, options = {}) {
+    const updated = await Model.findOneAndUpdate(filter, updateData, options);
+    return { matchedCount: updated ? 1 : 0, modifiedCount: updated ? 1 : 0 };
+  };
+
+  Model.updateMany = async function (filter = {}, updateData = {}) {
+    const query = new FirestoreQuery(collectionName, filter, false, Model);
+    const matches = await query.execute();
+    if (matches.length === 0) return { matchedCount: 0, modifiedCount: 0 };
+    await Promise.all(
+      matches.map((m) => Model.findByIdAndUpdate(m._id, updateData))
+    );
+    invalidateCollectionCache(collectionName);
+    return { matchedCount: matches.length, modifiedCount: matches.length };
+  };
+
+  Model.findOneAndDelete = async function (filter = {}) {
+    const query = new FirestoreQuery(collectionName, filter, true, Model);
+    const match = await query.execute();
+    if (!match) return null;
+    return await Model.findByIdAndDelete(match._id);
   };
 
   Model.findByIdAndDelete = async function (id) {
