@@ -1,4 +1,5 @@
 import axios from 'axios';
+import { API_BASE_URL } from '../utils/apiBase';
 
 export interface TranscriptCue {
   start: number;
@@ -6,12 +7,11 @@ export interface TranscriptCue {
 }
 
 export function getTranscriptApiBase(): string {
-  const envBase = import.meta.env.VITE_API_BASE_URL;
-  if (envBase) return String(envBase).replace(/\/$/, '');
+  if (import.meta.env.VITE_API_BASE_URL) return API_BASE_URL;
   if (typeof window !== 'undefined' && window.location.port === '3000') {
     return '/api';
   }
-  return 'http://localhost:5000/api';
+  return API_BASE_URL;
 }
 
 function getAuthHeaders(): Record<string, string> {

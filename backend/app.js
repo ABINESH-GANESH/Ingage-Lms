@@ -45,25 +45,61 @@ app.use(express.json({ limit: '10mb' }));
 app.use(express.urlencoded({ extended: true, limit: '10mb' }));
 
 // CORS configuration
-const allowedOrigins = (process.env.ALLOWED_ORIGINS || 'http://localhost:5173,http://localhost:3000,http://127.0.0.1:5173,http://127.0.0.1:3000')
+const allowedOrigins = (
+  process.env.ALLOWED_ORIGINS ||
+  'http://localhost:5173,http://localhost:3000,http://127.0.0.1:5173,http://127.0.0.1:3000'
+)
   .split(',')
-  .map((o) => o.trim());
+  .map((o) => o.trim().replace(/\/+$/, ''))
+  .filter(Boolean);
 
-app.use(
-  cors({
-    origin: (origin, callback) => {
-      // Allow requests with no origin (like mobile apps, curl, postman)
-      if (!origin || allowedOrigins.includes(origin) || process.env.NODE_ENV !== 'production') {
-        return callback(null, true);
-      }
-      return callback(new Error('Blocked by CORS policy'));
-    },
-    credentials: true,
-    methods: ['GET', 'POST', 'PUT', 'DELETE', 'PATCH', 'OPTIONS'],
-    allowedHeaders: ['Content-Type', 'Authorization', 'X-Requested-With', 'request-id', 'x-rtb-fingerprint-id'],
-    exposedHeaders: ['request-id', 'x-rtb-fingerprint-id'],
-  })
-);
+if (process.env.CLIENT_URL) {
+  const cleanClientUrl = process.env.CLIENT_URL.trim().replace(/\/+$/, '');
+  if (cleanClientUrl && !allowedOrigins.includes(cleanClientUrl)) {
+    allowedOrigins.push(cleanClientUrl);
+  }
+}
+
+const isOriginAllowed = (origin) => {
+  if (!origin) return true; // Mobile apps, curl, Postman, server-to-server
+  if (process.env.NODE_ENV !== 'production') return true;
+  const cleanOrigin = origin.replace(/\/+$/, '');
+  if (allowedOrigins.includes(cleanOrigin) || allowedOrigins.includes('*')) return true;
+
+  // Support wildcard entries in ALLOWED_ORIGINS (e.g. https://*.vercel.app)
+  for (const allowed of allowedOrigins) {
+    if (allowed.includes('*')) {
+      const escaped = allowed.replace(/[.+?^${}()|[\]\\]/g, '\\$&').replace(/\*/g, '.*');
+      if (new RegExp(`^${escaped}$`, 'i').test(cleanOrigin)) return true;
+    }
+  }
+
+  // Allow all Vercel preview & production deployments for this project
+  if (
+    /^https:\/\/ingage-lms[a-z0-9-]*\.vercel\.app$/i.test(cleanOrigin) ||
+    /^https:\/\/[a-z0-9-]+-abineshganesh01-7665s-projects\.vercel\.app$/i.test(cleanOrigin)
+  ) {
+    return true;
+  }
+
+  return false;
+};
+
+const corsOptions = {
+  origin: (origin, callback) => {
+    if (isOriginAllowed(origin)) {
+      return callback(null, true);
+    }
+    return callback(new Error('Blocked by CORS policy'));
+  },
+  credentials: true,
+  methods: ['GET', 'POST', 'PUT', 'DELETE', 'PATCH', 'OPTIONS'],
+  allowedHeaders: ['Content-Type', 'Authorization', 'X-Requested-With', 'request-id', 'x-rtb-fingerprint-id'],
+  exposedHeaders: ['request-id', 'x-rtb-fingerprint-id'],
+};
+
+app.use(cors(corsOptions));
+app.options('*', cors(corsOptions));
 
 // Security & Cross-Origin-Opener-Policy for Firebase Auth popups
 app.use((req, res, next) => {

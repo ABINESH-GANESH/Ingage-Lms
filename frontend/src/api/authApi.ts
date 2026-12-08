@@ -1,4 +1,5 @@
 import axios from 'axios';
+import { API_BASE_URL } from '../utils/apiBase';
 
 export interface RegisterRequest {
   name: string;
@@ -47,7 +48,7 @@ interface ApiErrorResponse {
 }
 
 const authClient = axios.create({
-  baseURL: import.meta.env.VITE_API_BASE_URL || 'http://localhost:5000/api',
+  baseURL: API_BASE_URL,
   headers: {
     'Content-Type': 'application/json',
   },
@@ -179,7 +180,7 @@ export function getAccessibleImageUrl(path?: string | null): string {
   const clean = path.trim();
 
   // Base API configuration (e.g., http://localhost:5000/api)
-  const apiBase = import.meta.env.VITE_API_BASE_URL || 'http://localhost:5000/api';
+  const apiBase = API_BASE_URL;
   const backendOrigin = apiBase.replace(/\/api\/?$/, '');
 
   // If already absolute with protocol

@@ -1,7 +1,8 @@
 import axios from 'axios';
+import { API_BASE_URL } from '../utils/apiBase';
 
 const api = axios.create({
-  baseURL: import.meta.env.VITE_API_BASE_URL || 'http://localhost:5000/api',
+  baseURL: API_BASE_URL,
   headers: {
     'Content-Type': 'application/json',
   },
@@ -361,7 +362,7 @@ export async function getAdminCertificates() {
 }
 
 export function getCertificateDownloadUrl(certificateIdOrCode: number | string, isPublic = false) {
-  const baseUrl = import.meta.env.VITE_API_BASE_URL || 'http://localhost:5000/api';
+  const baseUrl = API_BASE_URL;
   if (isPublic) {
     return `${baseUrl}/certificates/verify/${certificateIdOrCode}/download`;
   }

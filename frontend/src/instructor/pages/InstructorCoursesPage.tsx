@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { Plus, Edit3, Trash2, Eye, Layers, CheckCircle2, Clock, Upload } from 'lucide-react';
 import axios from 'axios';
 import { uploadCourseImage } from '../../services/cloudinaryService';
+import { API_BASE_URL } from '../../utils/apiBase';
 
 interface Course {
   id: string;
@@ -84,7 +85,7 @@ export const InstructorCoursesPage: React.FC<InstructorCoursesPageProps> = ({
     }
   };
 
-  const apiBase = import.meta.env.VITE_API_BASE_URL || 'http://localhost:5000/api';
+  const apiBase = API_BASE_URL;
 
   useEffect(() => {
     const fetchCourses = async () => {

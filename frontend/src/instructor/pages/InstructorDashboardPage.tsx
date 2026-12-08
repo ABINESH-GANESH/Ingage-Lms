@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { API_BASE_URL } from '../../utils/apiBase';
 import {
   BookOpen,
   Users,
@@ -46,7 +47,7 @@ export const InstructorDashboardPage: React.FC<InstructorDashboardPageProps> = (
     const fetchStats = async () => {
       try {
         const token = localStorage.getItem('ingage_token');
-        const apiBase = import.meta.env.VITE_API_BASE_URL || 'http://localhost:5000/api';
+        const apiBase = API_BASE_URL;
         const res = await axios.get(`${apiBase}/instructor/stats`, {
           headers: token ? { Authorization: `Bearer ${token}` } : {},
         });

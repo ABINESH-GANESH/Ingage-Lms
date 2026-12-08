@@ -1,7 +1,8 @@
 import axios from 'axios';
+import { API_BASE_URL } from '../utils/apiBase';
 
 const api = axios.create({
-  baseURL: '/api/ai',
+  baseURL: `${API_BASE_URL}/ai`,
   headers: {
     'Content-Type': 'application/json',
   },
@@ -54,7 +55,7 @@ export async function streamAiChat({
 }): Promise<void> {
   let accumulated = '';
   try {
-    const res = await fetch('/api/ai/chat?stream=true', {
+    const res = await fetch(`${API_BASE_URL}/ai/chat?stream=true`, {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',

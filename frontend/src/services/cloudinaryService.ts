@@ -1,5 +1,6 @@
 import axios from 'axios';
 import { getAccessibleImageUrl } from '../api/authApi';
+import { API_BASE_URL } from '../utils/apiBase';
 
 export const CLOUDINARY_CONFIG = {
   cloudName: 'a3mwhtqs',
@@ -38,8 +39,7 @@ export async function uploadToCloudinary(
 
   // 1. Primary: Upload through authenticated backend API (/api/upload)
   try {
-    const apiBase = import.meta.env.VITE_API_BASE_URL || '/api';
-    const uploadEndpoint = apiBase.endsWith('/api') ? `${apiBase}/upload` : `${apiBase}/api/upload`;
+    const uploadEndpoint = `${API_BASE_URL}/upload`;
 
     const backendFormData = new FormData();
     backendFormData.append('file', file);

@@ -1,5 +1,6 @@
 import axios from 'axios';
 import { dedupedFetch, invalidateRequestCache } from '../utils/requestCache';
+import { API_BASE_URL } from '../utils/apiBase';
 import {
   FLOW_DEPARTMENTS,
   FLOW_STAGES,
@@ -105,7 +106,7 @@ export const DEFAULT_DOMAIN_FLOW_CONFIG: DomainFlowConfigData = {
 
 const STORAGE_KEY = 'ingage_domain_flow_config_v1';
 const UPDATE_EVENT = 'ingage_domain_flow_updated';
-const API_BASE = import.meta.env.VITE_API_BASE_URL || 'http://localhost:5000/api';
+const API_BASE = API_BASE_URL;
 
 function mergeWithDefaults(partial: Partial<DomainFlowConfigData> | null | undefined): DomainFlowConfigData {
   if (!partial) return DEFAULT_DOMAIN_FLOW_CONFIG;
