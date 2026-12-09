@@ -555,19 +555,16 @@ export function AiAssistantWidget({
               )}
             </div>
 
-            {/* Right Button: Mascot Icon Close Button */}
+            {/* Right Button: Close Chat X Button */}
             <div className="flex items-center">
               <button
                 type="button"
                 onClick={() => setIsOpen(false)}
-                className="w-8 h-8 p-0.5 rounded-full hover:scale-105 active:scale-95 transition-all cursor-pointer group"
+                className="w-8 h-8 rounded-full bg-white shadow-xs border border-blue-100/80 flex items-center justify-center text-slate-700 hover:text-slate-950 hover:bg-slate-50 transition-all cursor-pointer"
                 title="Close chat"
+                aria-label="Close chat"
               >
-                <img
-                  src="/ingage-ai-assistant.png"
-                  alt="InGage AI Assistant"
-                  className="w-full h-full object-contain filter drop-shadow-xs group-hover:scale-105 transition-transform"
-                />
+                <X className="w-4 h-4 stroke-[2.2]" />
               </button>
             </div>
           </div>
