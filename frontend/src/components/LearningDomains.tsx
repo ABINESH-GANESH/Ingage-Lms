@@ -15,8 +15,6 @@ import {
   ChevronRight,
   LayoutGrid,
   Orbit,
-  BookOpen,
-  GraduationCap,
   Globe,
   Cpu,
   Cloud,
@@ -499,52 +497,10 @@ export function LearningDomains({
         <div className="absolute top-1/3 left-1/2 -translate-x-1/2 w-[780px] h-[420px] bg-[#F5F7FA] rounded-full blur-3xl opacity-90 pointer-events-none" />
       </ParallaxLayer>
 
-      {/* 2. MINIMAL FLOATING DOMAIN CONSTELLATION NODES */}
-      <div className="absolute inset-0 overflow-hidden pointer-events-none select-none">
-        {/* Left Cluster */}
-        <div className="absolute top-[20%] left-[5%] sm:left-[7%] flex items-center justify-center w-10 h-10 rounded-full bg-[#F5F7FA] border border-[#172B4D]/10 shadow-2xs">
-          <BookOpen className="w-5 h-5 text-[#172B4D]/45" />
-        </div>
-        <div className="absolute top-[36%] left-[2%] sm:left-[4%] flex items-center justify-center w-9 h-9 rounded-full bg-[#F5F7FA] border border-[#172B4D]/10 shadow-2xs">
-          <GraduationCap className="w-4 h-4 text-[#172B4D]/40" />
-        </div>
-        <div className="absolute top-[50%] left-[4%] sm:left-[6%] flex items-center justify-center w-10 h-10 rounded-full bg-[#F5F7FA] border border-[#172B4D]/10 shadow-2xs">
-          <Code className="w-5 h-5 text-[#172B4D]/45" />
-        </div>
-        <div className="absolute top-[66%] left-[3%] sm:left-[5%] flex items-center justify-center w-9 h-9 rounded-full bg-[#F5F7FA] border border-[#172B4D]/10 shadow-2xs">
-          <Globe className="w-4 h-4 text-[#172B4D]/40" />
-        </div>
-
-        {/* Right Cluster */}
-        <div className="absolute top-[22%] right-[19%] sm:right-[21%] flex items-center justify-center w-9 h-9 rounded-full bg-[#F5F7FA] border border-[#172B4D]/10 shadow-2xs">
-          <Cpu className="w-4 h-4 text-[#172B4D]/40" />
-        </div>
-        <div className="absolute top-[32%] right-[5%] sm:right-[8%] flex items-center justify-center w-9 h-9 rounded-full bg-[#F5F7FA] border border-[#172B4D]/10 shadow-2xs">
-          <Cloud className="w-4 h-4 text-[#172B4D]/40" />
-        </div>
-        <div className="absolute top-[54%] right-[4%] sm:right-[6%] flex items-center justify-center w-10 h-10 rounded-full bg-[#F5F7FA] border border-[#172B4D]/10 shadow-2xs">
-          <Globe className="w-5 h-5 text-[#172B4D]/45" />
-        </div>
-        <div className="absolute top-[70%] right-[3%] sm:right-[5%] flex items-center justify-center w-9 h-9 rounded-full bg-[#F5F7FA] border border-[#172B4D]/10 shadow-2xs">
-          <Code className="w-4 h-4 text-[#172B4D]/40" />
-        </div>
-        <div className="absolute bottom-[16%] right-[13%] sm:right-[17%] flex items-center justify-center w-9 h-9 rounded-full bg-[#F5F7FA] border border-[#172B4D]/10 shadow-2xs">
-          <GraduationCap className="w-4 h-4 text-[#172B4D]/40" />
-        </div>
-      </div>
-
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 relative z-10">
         {/* 1. HEADER ROW */}
         <div className="flex flex-col md:flex-row md:items-end justify-between gap-6 mb-8 sm:mb-12">
           <ScrollReveal variant="fade-left" duration={750} className="max-w-2xl">
-            {/* Interactive 3D Curriculum Orbit Eyebrow Pill Badge */}
-            <div className="inline-flex items-center gap-2.5 px-4 py-1.5 rounded-full bg-[#F5F7FA] border border-[#172B4D]/12 shadow-2xs mb-3 sm:mb-4">
-              <Sparkles className="w-4 h-4 text-[#8DB600] shrink-0" />
-              <span className="text-xs sm:text-[13px] font-bold tracking-wider text-[#172B4D] uppercase font-['Plus_Jakarta_Sans',sans-serif]">
-                Interactive 3D Curriculum Orbit
-              </span>
-            </div>
-
             <h2
               id="learning-domains-title"
               className="text-3xl sm:text-4xl md:text-5xl lg:text-[54px] font-black text-[#172B4D] tracking-tight leading-[1.08]"
