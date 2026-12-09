@@ -481,14 +481,14 @@ export function AiAssistantWidget({
         className="hidden"
       />
 
-      {/* 1. FLOATING ACTION TRIGGER BUTTON (Circular AI icon 56 × 56 px) */}
+      {/* 1. FLOATING ACTION TRIGGER BUTTON (Compact AI icon) */}
       {!isOpen && (
         <button
           id="ai-assistant-toggle-btn"
           type="button"
           onClick={() => setIsOpen(true)}
           style={{ background: 'transparent' }}
-          className="fixed bottom-4 right-4 sm:bottom-6 sm:right-6 z-40 sm:z-50 w-[62px] h-[68px] sm:w-[68px] sm:h-[74px] p-0 bg-transparent border-0 outline-none hover:scale-105 active:scale-95 transition-all duration-300 drop-shadow-xl cursor-pointer select-none flex items-center justify-center group"
+          className="fixed bottom-4 right-4 sm:bottom-5 sm:right-5 z-40 sm:z-50 w-11 h-12 sm:w-12 sm:h-[52px] p-0 bg-transparent border-0 outline-none hover:scale-105 active:scale-95 transition-all duration-300 drop-shadow-lg cursor-pointer select-none flex items-center justify-center group"
           title="InGage AI Assistant"
           aria-label="Open InGage AI Assistant"
         >
