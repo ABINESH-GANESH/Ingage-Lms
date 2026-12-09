@@ -47,6 +47,7 @@ import { emitLessonCompletionToast } from '../components/learning/SlimLessonComp
 import { VideoWithTranscript } from '../components/learning/VideoWithTranscript';
 import { downloadCertificatePdfFromData } from '../utils/certificatePdfGenerator';
 import { useAppSelector } from '../store/hooks';
+import { useToast } from '../components/toast/useToast';
 import { PencilFeedbackIcon } from './LearningPathPage';
 
 interface ActivityPlayerPageProps {
@@ -96,6 +97,7 @@ export const ActivityPlayerPage: React.FC<ActivityPlayerPageProps> = ({
   onAuthRequired,
 }) => {
   const { user, isAuthenticated } = useAppSelector((s) => s.auth);
+  const { showToast } = useToast();
   const [activity, setActivity] = useState<ActivityDetailDTO | null>(null);
   const [courseActivities, setCourseActivities] = useState<ActivityCardDTO[]>([]);
   const [loading, setLoading] = useState(true);
@@ -114,6 +116,8 @@ export const ActivityPlayerPage: React.FC<ActivityPlayerPageProps> = ({
   const [currentSec, setCurrentSec] = useState(0);
   const [maxWatchedSec, setMaxWatchedSec] = useState(0);
   const [videoDurationSec, setVideoDurationSec] = useState(0);
+  const [docProgressPct, setDocProgressPct] = useState(0);
+  const docViewerRef = useRef<HTMLDivElement | null>(null);
   const [savingProgress, setSavingProgress] = useState(false);
   const [aiSummary, setAiSummary] = useState<string>('');
   const [loadingSummary, setLoadingSummary] = useState(false);
@@ -333,10 +337,22 @@ export const ActivityPlayerPage: React.FC<ActivityPlayerPageProps> = ({
         setMaxWatchedSec(initialWatched);
         setVideoDurationSec(initialDuration);
         setCurrentSec(Number(res.activity?.lastPositionSeconds || 0));
+        setDocProgressPct(
+          res.activity?.completed
+            ? 100
+            : res.activity?.status === 'IN_PROGRESS' || initialWatched > 0
+            ? 50
+            : 0
+        );
       } else {
         setMaxWatchedSec((prev) => Math.max(prev, initialWatched));
         if (initialDuration > 0) {
           setVideoDurationSec(initialDuration);
+        }
+        if (res.activity?.completed) {
+          setDocProgressPct(100);
+        } else if (res.activity?.status === 'IN_PROGRESS' || initialWatched > 0) {
+          setDocProgressPct((prev) => Math.max(prev, 50));
         }
       }
 
@@ -375,6 +391,31 @@ export const ActivityPlayerPage: React.FC<ActivityPlayerPageProps> = ({
     return () => window.removeEventListener(LEARNING_UPDATED_EVENT, handler);
   }, [fetchActivity]);
 
+  // Mark PPT / document lesson as 50% viewed after 12s reading when not yet completed
+  useEffect(() => {
+    if (!activity || activity.type !== 'LESSON' || activity.completed) return;
+    const isDocs =
+      activity.lessonFormat === 'pdf' ||
+      activity.lessonFormat === 'notes' ||
+      (Boolean(activity.documentUrl) && !activity.videoUrl) ||
+      (!activity.videoUrl && activity.lessonFormat !== 'video');
+    if (!isDocs) return;
+
+    const timer = window.setTimeout(() => {
+      setDocProgressPct((prev) => Math.max(prev, 50));
+      if (isAuthenticated) {
+        const halfDur = Math.max(30, Math.round((Number(activity.durationSeconds || 120)) * 0.5));
+        void saveLessonActivityProgress(activity.id, {
+          watchedSeconds: halfDur,
+          lastPositionSeconds: halfDur,
+          durationSeconds: Number(activity.durationSeconds || 120),
+        }).catch(() => {});
+      }
+    }, 12000);
+
+    return () => window.clearTimeout(timer);
+  }, [activity, isAuthenticated]);
+
   const handleVideoProgressUpdate = useCallback(
     async (rawPos: number, rawDur: number) => {
       const pos = Math.floor(rawPos || 0);
@@ -404,6 +445,38 @@ export const ActivityPlayerPage: React.FC<ActivityPlayerPageProps> = ({
       }
     },
     [activity, isAuthenticated]
+  );
+
+  const applyLocalActivityCompletion = useCallback(
+    (prevList: ActivityCardDTO[], targetId: string) => {
+      const marked = prevList.map((a) =>
+        String(a.id || (a as any)._id || '') === targetId
+          ? { ...a, completed: true, status: 'COMPLETED' as const }
+          : a
+      );
+      const nonCompletion = marked.filter((a) => a.type !== 'COMPLETION');
+      const required = nonCompletion.filter((a) =>
+        a.type === 'CHECK'
+          ? true
+          : a.type === 'SURVEY'
+          ? a.isRequired === true
+          : a.isRequired !== false
+      );
+      const reqPool = required.length > 0 ? required : nonCompletion;
+      const allReqDone = reqPool.length > 0 && reqPool.every((a) => a.completed);
+
+      return marked.map((a) => {
+        if (
+          a.type === 'COMPLETION' &&
+          allReqDone &&
+          !String(a.lockReason || '').toLowerCase().includes('enroll')
+        ) {
+          return { ...a, isLocked: false, lockReason: '' };
+        }
+        return a;
+      });
+    },
+    []
   );
 
   const handleMarkLessonComplete = async (autoFromEnd = false) => {
@@ -447,9 +520,8 @@ export const ActivityPlayerPage: React.FC<ActivityPlayerPageProps> = ({
         completed: true,
       });
       setActivity((prev) => (prev ? { ...prev, completed: true, status: 'COMPLETED' } : prev));
-      setCourseActivities((prev) =>
-        prev.map((a) => (a.id === activity.id ? { ...a, completed: true, status: 'COMPLETED' } : a))
-      );
+      setCourseActivities((prev) => applyLocalActivityCompletion(prev, activity.id));
+      setDocProgressPct(100);
       notifyLearningUpdated();
 
       setLessonNotice('Marked as completed.');
@@ -532,9 +604,7 @@ export const ActivityPlayerPage: React.FC<ActivityPlayerPageProps> = ({
 
       if (res.passed) {
         setActivity((prev) => (prev ? { ...prev, completed: true, status: 'COMPLETED' } : prev));
-        setCourseActivities((prev) =>
-          prev.map((a) => (a.id === activity.id ? { ...a, completed: true, status: 'COMPLETED' } : a))
-        );
+        setCourseActivities((prev) => applyLocalActivityCompletion(prev, activity.id));
         notifyLearningUpdated();
 
         if (res?.isFirstCompletion) {
@@ -667,9 +737,7 @@ export const ActivityPlayerPage: React.FC<ActivityPlayerPageProps> = ({
       });
       setSurveySubmitted(true);
       setActivity((prev) => (prev ? { ...prev, completed: true, status: 'COMPLETED' } : prev));
-      setCourseActivities((prev) =>
-        prev.map((a) => (a.id === activity.id ? { ...a, completed: true, status: 'COMPLETED' } : a))
-      );
+      setCourseActivities((prev) => applyLocalActivityCompletion(prev, activity.id));
       notifyLearningUpdated();
 
       if (res?.isFirstCompletion) {
@@ -712,7 +780,10 @@ export const ActivityPlayerPage: React.FC<ActivityPlayerPageProps> = ({
     }
   };
 
-  const currentIdx = courseActivities.findIndex((a) => a.id === activityId);
+  const activeActId = String(activity?.id || activityId || '');
+  const currentIdx = courseActivities.findIndex(
+    (a) => String(a.id || (a as any)._id || '') === activeActId
+  );
   const prevActivity = currentIdx > 0 ? courseActivities[currentIdx - 1] : null;
   const nextActivity =
     currentIdx >= 0 && currentIdx < courseActivities.length - 1
@@ -721,6 +792,87 @@ export const ActivityPlayerPage: React.FC<ActivityPlayerPageProps> = ({
 
   const canGoPrev = Boolean(prevActivity && !prevActivity.isLocked);
   const canGoNext = Boolean(nextActivity && !nextActivity.isLocked);
+
+  const flushLessonProgressBeforeNavigate = useCallback(() => {
+    if (!activity || activity.type !== 'LESSON' || !isAuthenticated) return;
+    const isDocs =
+      activity.lessonFormat === 'pdf' ||
+      activity.lessonFormat === 'notes' ||
+      (Boolean(activity.documentUrl) && !activity.videoUrl) ||
+      (!activity.videoUrl && activity.lessonFormat !== 'video');
+    if (isDocs) return;
+    const dur = Math.floor(
+      videoRef.current?.duration || videoDurationSec || activity.durationSeconds || 0
+    );
+    const pos = Math.floor(videoRef.current?.currentTime || currentSec || 0);
+    const tracked = Math.max(maxWatchedRef.current, maxWatchedSec, pos);
+    if (tracked > lastSavedSecRef.current) {
+      lastSavedSecRef.current = tracked;
+      void saveLessonActivityProgress(activity.id, {
+        watchedSeconds: tracked,
+        lastPositionSeconds: pos,
+        durationSeconds: dur,
+      }).catch(() => {});
+    }
+  }, [activity, currentSec, isAuthenticated, maxWatchedSec, videoDurationSec]);
+
+  const handlePrevActivity = () => {
+    if (!prevActivity || prevActivity.isLocked) return;
+    flushLessonProgressBeforeNavigate();
+    onNavigate(buildActivityUrl(prevActivity.id));
+  };
+
+  const handleNextActivity = () => {
+    if (!activity) return;
+    flushLessonProgressBeforeNavigate();
+
+    if (nextActivity) {
+      if (!nextActivity.isLocked) {
+        onNavigate(buildActivityUrl(nextActivity.id));
+        return;
+      }
+
+      const nonCompletion = courseActivities.filter((a) => a.type !== 'COMPLETION');
+      const required = nonCompletion.filter((a) =>
+        a.type === 'CHECK'
+          ? true
+          : a.type === 'SURVEY'
+          ? a.isRequired === true
+          : a.isRequired !== false
+      );
+      const reqPool = required.length > 0 ? required : nonCompletion;
+      const allReqDone = reqPool.length > 0 && reqPool.every((a) => a.completed);
+
+      if (
+        nextActivity.type === 'COMPLETION' &&
+        allReqDone &&
+        !String(nextActivity.lockReason || '').toLowerCase().includes('enroll')
+      ) {
+        onNavigate(buildActivityUrl(nextActivity.id));
+        return;
+      }
+
+      const nextUnlockedLater = courseActivities.slice(currentIdx + 1).find((a) => !a.isLocked);
+      if (nextUnlockedLater) {
+        onNavigate(buildActivityUrl(nextUnlockedLater.id));
+        return;
+      }
+
+      if (String(nextActivity.lockReason || '').toLowerCase().includes('enroll')) {
+        onNavigate(buildActivityUrl(nextActivity.id));
+        return;
+      }
+
+      const msg =
+        nextActivity.lockReason ||
+        'Complete this lesson to unlock the next step.';
+      setLessonNotice(msg);
+      showToast(msg, { type: 'info' });
+      return;
+    }
+
+    onNavigate(courseOverviewUrl);
+  };
 
   const handleContinueAfterCelebration = () => {
     setIsCelebrationModalOpen(false);
@@ -822,11 +974,30 @@ export const ActivityPlayerPage: React.FC<ActivityPlayerPageProps> = ({
       ? `/api/upload/stream-pdf?url=${encodeURIComponent(rawDoc)}`
       : null;
 
-  // Quiz questions
+  // Next button color progress percentage (0-49 Red, 50-79 Yellow, 80-100 Green)
   const quizQuestions =
     activity.quiz?.questions && activity.quiz.questions.length > 0
       ? activity.quiz.questions
       : DEFAULT_SAMPLE_QUIZ_QUESTIONS;
+
+  const currentLessonProgressPct = activity.completed || activity.badgeClaimed
+    ? 100
+    : isVideoLesson
+    ? watchPercentage
+    : isDocumentPdf
+    ? docProgressPct
+    : activity.type === 'CHECK'
+    ? quizResult?.passed
+      ? 100
+      : Math.round((Object.keys(selectedAnswers).length / Math.max(1, quizQuestions.length)) * 100)
+    : 0;
+
+  const nextButtonColorClass =
+    currentLessonProgressPct >= 80
+      ? 'bg-emerald-600 hover:bg-emerald-700 text-white shadow-xs'
+      : currentLessonProgressPct >= 50
+      ? 'bg-yellow-400 hover:bg-yellow-500 text-slate-900 shadow-xs'
+      : 'bg-red-600 hover:bg-red-700 text-white shadow-xs';
 
   return (
     <div className="min-h-screen bg-white text-[#1F1F1F] flex flex-col">
@@ -934,14 +1105,20 @@ export const ActivityPlayerPage: React.FC<ActivityPlayerPageProps> = ({
                 <span className="bg-black/30 px-2 py-1 rounded text-white/90">1 / 1</span>
                 <div className="flex items-center gap-1 border-l border-white/20 pl-1.5 sm:pl-2">
                   <button
-                    onClick={() => setPdfZoom((z) => Math.max(25, z - 10))}
+                    onClick={() => {
+                      setPdfZoom((z) => Math.max(25, z - 10));
+                      if (!activity.completed) setDocProgressPct((p) => Math.max(p, 50));
+                    }}
                     className="p-1 hover:bg-white/10 rounded cursor-pointer"
                   >
                     <Minus className="w-3.5 h-3.5" />
                   </button>
                   <span className="tabular-nums w-9 sm:w-10 text-center">{pdfZoom}%</span>
                   <button
-                    onClick={() => setPdfZoom((z) => Math.min(150, z + 10))}
+                    onClick={() => {
+                      setPdfZoom((z) => Math.min(150, z + 10));
+                      if (!activity.completed) setDocProgressPct((p) => Math.max(p, 50));
+                    }}
                     className="p-1 hover:bg-white/10 rounded cursor-pointer"
                   >
                     <Plus className="w-3.5 h-3.5" />
@@ -1004,9 +1181,21 @@ export const ActivityPlayerPage: React.FC<ActivityPlayerPageProps> = ({
               </div>
 
               {/* Main Document Viewer Canvas */}
-              <div className="flex-1 flex justify-center items-start overflow-auto">
+              <div
+                ref={docViewerRef}
+                onScroll={(e) => {
+                  if (activity.completed) return;
+                  const el = e.currentTarget;
+                  const maxScroll = el.scrollHeight - el.clientHeight;
+                  if (maxScroll > 0 && el.scrollTop / maxScroll >= 0.5) {
+                    setDocProgressPct((p) => Math.max(p, 50));
+                  }
+                }}
+                className="flex-1 flex justify-center items-start overflow-auto"
+              >
                 {proxyPdfUrl ? (
                   <iframe
+                    key={proxyPdfUrl}
                     ref={pdfIframeRef}
                     src={proxyPdfUrl}
                     title={activity.title}
@@ -1060,6 +1249,7 @@ export const ActivityPlayerPage: React.FC<ActivityPlayerPageProps> = ({
         {/* ============================================================ */}
         {activity.type === 'LESSON' && !isDocumentPdf && (
           <VideoWithTranscript
+            key={activity.id}
             videoId={activity.id}
             videoUrl={
               activity.videoUrl
@@ -1412,17 +1602,15 @@ export const ActivityPlayerPage: React.FC<ActivityPlayerPageProps> = ({
       {/* 4. Bottom Navigation Bar matching Image 3, 4, 5 (< Previous | Mark as completed -> | Next >) */}
       <footer className="sticky bottom-0 z-20 bg-white border-t border-[#E0E2E5]">
         <div className="max-w-[1400px] mx-auto px-2.5 sm:px-6 min-h-14 sm:min-h-16 py-2 flex items-center justify-between gap-1.5 sm:gap-4">
-          {/* Previous Button (Image 3: subtle pill; Image 4 & 5: blue pill) */}
+          {/* Previous Button (Always Purple) */}
           <button
             type="button"
             disabled={!canGoPrev}
-            onClick={() => prevActivity && onNavigate(buildActivityUrl(prevActivity.id))}
+            onClick={handlePrevActivity}
             className={`inline-flex items-center gap-1 sm:gap-1.5 px-2.5 sm:px-5 py-1.5 sm:py-2 rounded-full text-[11px] min-[375px]:text-xs sm:text-sm font-medium transition-colors shrink-0 ${
               canGoPrev
-                ? activity.type === 'CHECK' || isDocumentPdf
-                  ? 'bg-[#004A77] hover:bg-[#003B60] text-white cursor-pointer'
-                  : 'bg-[#F1F3F4] hover:bg-slate-200 text-[#3C4043] cursor-pointer'
-                : 'bg-[#F1F3F4] text-slate-400 cursor-not-allowed'
+                ? 'bg-purple-600 hover:bg-purple-700 text-white shadow-xs cursor-pointer'
+                : 'bg-purple-600/60 text-white/90 cursor-not-allowed'
             }`}
           >
             <ChevronLeft className="w-3.5 sm:w-4 h-3.5 sm:h-4" />
@@ -1457,18 +1645,16 @@ export const ActivityPlayerPage: React.FC<ActivityPlayerPageProps> = ({
               )
             )}
 
-            {/* Next Button (Image 4: blue pill; Image 3 & 5: subtle pill or active blue) */}
+            {/* Next Button (Red <50%, Yellow 50-79%, Green >=80%/Completed) */}
             <button
               type="button"
-              disabled={!canGoNext}
-              onClick={() => nextActivity && onNavigate(buildActivityUrl(nextActivity.id))}
-              className={`inline-flex items-center gap-1 sm:gap-1.5 px-2.5 sm:px-5 py-1.5 sm:py-2 rounded-full text-[11px] min-[375px]:text-xs sm:text-sm font-medium transition-colors shrink-0 ${
-                canGoNext
-                  ? activity.type === 'CHECK'
-                    ? 'bg-[#004A77] hover:bg-[#003B60] text-white cursor-pointer'
-                    : 'bg-[#F1F3F4] hover:bg-slate-200 text-[#3C4043] cursor-pointer'
-                  : 'bg-[#F1F3F4] text-slate-400 cursor-not-allowed'
-              }`}
+              onClick={handleNextActivity}
+              title={
+                nextActivity
+                  ? `Next: ${nextActivity.title} (${currentLessonProgressPct}% lesson progress)`
+                  : `Finish & return to course overview (${currentLessonProgressPct}% lesson progress)`
+              }
+              className={`inline-flex items-center gap-1 sm:gap-1.5 px-2.5 sm:px-5 py-1.5 sm:py-2 rounded-full text-[11px] min-[375px]:text-xs sm:text-sm font-medium transition-colors shrink-0 cursor-pointer ${nextButtonColorClass}`}
             >
               <span>Next</span>
               <ChevronRight className="w-3.5 sm:w-4 h-3.5 sm:h-4" />
