@@ -56,8 +56,6 @@ export interface ActivityCardDTO {
   completedAt: string | null;
   watchedSeconds: number;
   lastPositionSeconds: number;
-  readingProgress?: number;
-  reportedDurationSeconds?: number;
   passPercentage?: number;
   questionsCount?: number;
   badgeTitle?: string;
@@ -243,10 +241,17 @@ export interface StudioActivityDTO {
 }
 
 export const LEARNING_UPDATED_EVENT = 'ingage:learning-updated';
+export const USAGE_UPDATED_EVENT = 'ingage:usage-updated';
 
 export function notifyLearningUpdated(): void {
   if (typeof window !== 'undefined') {
     window.dispatchEvent(new CustomEvent(LEARNING_UPDATED_EVENT));
+  }
+}
+
+export function notifyUsageUpdated(): void {
+  if (typeof window !== 'undefined') {
+    window.dispatchEvent(new CustomEvent(USAGE_UPDATED_EVENT));
   }
 }
 
@@ -298,7 +303,6 @@ export async function saveLessonActivityProgress(
     watchedSeconds?: number;
     lastPositionSeconds?: number;
     durationSeconds?: number;
-    readingProgress?: number;
     completed?: boolean;
   }
 ) {
@@ -705,7 +709,7 @@ export async function recordUsageHeartbeat(payload: {
       path: payload.path,
       localDate: getLocalDateKey(),
     });
-    notifyLearningUpdated();
+    notifyUsageUpdated();
     return res.data;
   } catch {
     return null;

@@ -244,10 +244,12 @@ export const CourseOverviewPage: React.FC<CourseOverviewPageProps> = ({
       ? new URLSearchParams(window.location.search).get('path') || undefined
       : undefined;
 
-  const fetchOverview = useCallback(async () => {
+  const fetchOverview = useCallback(async (silent = false) => {
     try {
-      setLoading(true);
-      setError(null);
+      if (!silent) {
+        setLoading(true);
+        setError(null);
+      }
       const data = await getCourseOverview(courseId, queryPathSlug);
       setCourse(data);
       if (data) {
@@ -266,15 +268,19 @@ export const CourseOverviewPage: React.FC<CourseOverviewPageProps> = ({
         });
       }
     } catch (err: any) {
-      setError(err?.response?.data?.message || 'Unable to load course overview.');
+      if (!silent) {
+        setError(err?.response?.data?.message || 'Unable to load course overview.');
+      }
     } finally {
-      setLoading(false);
+      if (!silent) {
+        setLoading(false);
+      }
     }
   }, [courseId, queryPathSlug]);
 
   useEffect(() => {
-    fetchOverview();
-    const handler = () => fetchOverview();
+    fetchOverview(false);
+    const handler = () => fetchOverview(true);
     window.addEventListener(LEARNING_UPDATED_EVENT, handler);
     return () => window.removeEventListener(LEARNING_UPDATED_EVENT, handler);
   }, [fetchOverview]);

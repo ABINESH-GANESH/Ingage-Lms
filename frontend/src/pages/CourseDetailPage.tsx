@@ -105,19 +105,22 @@ export const CourseDetailPage: React.FC<CourseDetailPageProps> = ({
     const rawId = String(courseId);
     if (!rawId) return;
 
-    const loadOverview = () => {
-      setOverviewLoading(true);
+    const loadOverview = (silent = false) => {
+      if (!silent) setOverviewLoading(true);
       getCourseOverview(rawId)
         .then((res) => setCourseOverview(res))
         .catch(() => {})
-        .finally(() => setOverviewLoading(false));
+        .finally(() => {
+          if (!silent) setOverviewLoading(false);
+        });
     };
 
-    loadOverview();
+    loadOverview(false);
 
-    window.addEventListener(LEARNING_UPDATED_EVENT, loadOverview);
+    const handleSync = () => loadOverview(true);
+    window.addEventListener(LEARNING_UPDATED_EVENT, handleSync);
     return () => {
-      window.removeEventListener(LEARNING_UPDATED_EVENT, loadOverview);
+      window.removeEventListener(LEARNING_UPDATED_EVENT, handleSync);
     };
   }, [courseId, course?.id, currentUser]);
 

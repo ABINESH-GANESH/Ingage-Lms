@@ -27,6 +27,7 @@ import {
   getLearningPaths,
   LearningPathSummaryDTO,
   LEARNING_UPDATED_EVENT,
+  USAGE_UPDATED_EVENT,
   getStudentDashboardStats,
   StudentDashboardStatsDTO,
 } from '../api/learningWorkflowApi';
@@ -167,8 +168,15 @@ export function MyLearningPage({
     const handleSync = () => {
       loadAllData();
     };
+    const handleUsageSync = () => {
+      getStudentDashboardStats().then(setDashboardStats).catch(() => {});
+    };
     window.addEventListener(LEARNING_UPDATED_EVENT, handleSync);
-    return () => window.removeEventListener(LEARNING_UPDATED_EVENT, handleSync);
+    window.addEventListener(USAGE_UPDATED_EVENT, handleUsageSync);
+    return () => {
+      window.removeEventListener(LEARNING_UPDATED_EVENT, handleSync);
+      window.removeEventListener(USAGE_UPDATED_EVENT, handleUsageSync);
+    };
   }, [loadAllData]);
 
   const handleRefresh = () => {

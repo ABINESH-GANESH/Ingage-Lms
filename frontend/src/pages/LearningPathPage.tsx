@@ -176,10 +176,12 @@ export const LearningPathPage: React.FC<LearningPathPageProps> = ({ slug, onNavi
     globalShowToast(text, { type });
   };
 
-  const fetchPath = useCallback(async () => {
+  const fetchPath = useCallback(async (silent = false) => {
     try {
-      setLoading(true);
-      setError(null);
+      if (!silent) {
+        setLoading(true);
+        setError(null);
+      }
       const data = await getLearningPathBySlugOrId(slug);
       setPathData(data);
       if (data) {
@@ -196,15 +198,19 @@ export const LearningPathPage: React.FC<LearningPathPageProps> = ({ slug, onNavi
         });
       }
     } catch (err: any) {
-      setError(err?.response?.data?.message || 'Unable to load learning path details.');
+      if (!silent) {
+        setError(err?.response?.data?.message || 'Unable to load learning path details.');
+      }
     } finally {
-      setLoading(false);
+      if (!silent) {
+        setLoading(false);
+      }
     }
   }, [slug]);
 
   useEffect(() => {
-    fetchPath();
-    const handler = () => fetchPath();
+    fetchPath(false);
+    const handler = () => fetchPath(true);
     window.addEventListener(LEARNING_UPDATED_EVENT, handler);
     return () => window.removeEventListener(LEARNING_UPDATED_EVENT, handler);
   }, [fetchPath]);

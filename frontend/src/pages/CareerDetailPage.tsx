@@ -94,17 +94,17 @@ export function CareerDetailPage({
     videoType: string;
   } | null>(null);
 
-  const loadCurriculumData = React.useCallback(async () => {
+  const loadCurriculumData = React.useCallback(async (silent = false) => {
     const targetSlug = roleId || career?.slug;
     if (!targetSlug) return;
     try {
-      setCurriculumLoading(true);
+      if (!silent) setCurriculumLoading(true);
       const data = await getLearningPathBySlugOrId(targetSlug);
       setLearningPathDetail(data);
     } catch {
       // Continue cleanly
     } finally {
-      setCurriculumLoading(false);
+      if (!silent) setCurriculumLoading(false);
     }
   }, [roleId, career?.slug]);
 
@@ -121,11 +121,11 @@ export function CareerDetailPage({
   }, [roleId, currentUser, dispatch]);
 
   useEffect(() => {
-    loadCurriculumData();
+    loadCurriculumData(false);
 
     const handleSync = () => {
       dispatch(fetchCareerBySlug(roleId));
-      loadCurriculumData();
+      loadCurriculumData(true);
     };
 
     window.addEventListener(LEARNING_UPDATED_EVENT, handleSync);
