@@ -488,7 +488,7 @@ export function AiAssistantWidget({
           type="button"
           onClick={() => setIsOpen(true)}
           style={{ background: 'transparent' }}
-          className="fixed bottom-4 right-4 sm:bottom-5 sm:right-5 z-40 sm:z-50 w-11 h-12 sm:w-12 sm:h-[52px] p-0 bg-transparent border-0 outline-none hover:scale-105 active:scale-95 transition-all duration-300 drop-shadow-lg cursor-pointer select-none flex items-center justify-center group"
+          className="fixed bottom-16 right-4 sm:bottom-20 sm:right-5 z-40 sm:z-50 w-11 h-12 sm:w-12 sm:h-[52px] p-0 bg-transparent border-0 outline-none hover:scale-105 active:scale-95 transition-all duration-300 drop-shadow-lg cursor-pointer select-none flex items-center justify-center group"
           title="InGage AI Assistant"
           aria-label="Open InGage AI Assistant"
         >

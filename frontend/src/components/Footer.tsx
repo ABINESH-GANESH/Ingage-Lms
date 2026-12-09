@@ -6,6 +6,69 @@ interface FooterProps {
   onNavigate: (path: string) => void;
 }
 
+const SOCIAL_LINKS = [
+  {
+    name: 'Facebook',
+    href: 'https://www.facebook.com/Myingage/',
+    icon: (
+      <svg viewBox="0 0 24 24" className="w-5 h-5" aria-hidden="true">
+        <circle cx="12" cy="12" r="11" fill="#1877F2" />
+        <path
+          d="M15.12 13.3l.44-2.89h-2.77V8.53c0-.79.39-1.56 1.63-1.56h1.26V4.51s-1.14-.2-2.24-.2c-2.28 0-3.77 1.38-3.77 3.89v2.21H7.13v2.89h2.54v7.01a10.2 10.2 0 0 0 3.12 0V13.3h2.33z"
+          fill="#FFFFFF"
+        />
+      </svg>
+    ),
+  },
+  {
+    name: 'YouTube',
+    href: 'https://www.youtube.com/@myingage',
+    icon: (
+      <svg viewBox="0 0 24 24" className="w-5 h-5" aria-hidden="true">
+        <path
+          d="M22.54 6.42a2.78 2.78 0 0 0-1.94-2C18.88 4 12 4 12 4s-6.88 0-8.6.46a2.78 2.78 0 0 0-1.94 2A29 29 0 0 0 1 12a29 29 0 0 0 .46 5.58 2.78 2.78 0 0 0 1.94 2c1.72.46 8.6.46 8.6.46s6.88 0 8.6-.46a2.78 2.78 0 0 0 1.94-2A29 29 0 0 0 23 12a29 29 0 0 0-.46-5.58z"
+          fill="#FF0000"
+        />
+        <polygon points="9.75 15.02 15.5 12 9.75 8.98 9.75 15.02" fill="#FFFFFF" />
+      </svg>
+    ),
+  },
+  {
+    name: 'LinkedIn',
+    href: 'https://www.linkedin.com/company/ingage-technologies-pvt-ltd/posts/',
+    icon: (
+      <svg viewBox="0 0 24 24" className="w-5 h-5" aria-hidden="true">
+        <rect x="2" y="2" width="20" height="20" rx="3.5" fill="#0A66C2" />
+        <path
+          d="M7.65 18.2H5.15V9.9h2.5v8.3zM6.4 8.85a1.45 1.45 0 1 1 0-2.9 1.45 1.45 0 0 1 0 2.9zM19 18.2h-2.5v-4.05c0-.97-.02-2.21-1.35-2.21-1.35 0-1.56 1.05-1.56 2.14v4.12H11.1V9.9h2.4v1.13h.03c.33-.63 1.15-1.3 2.37-1.3 2.54 0 3.1 1.67 3.1 3.84v4.63z"
+          fill="#FFFFFF"
+        />
+      </svg>
+    ),
+  },
+  {
+    name: 'Instagram',
+    href: 'https://www.instagram.com/ingage_technologies/',
+    icon: (
+      <svg viewBox="0 0 24 24" className="w-5 h-5" aria-hidden="true">
+        <defs>
+          <linearGradient id="igFooterGrad" x1="0%" y1="100%" x2="100%" y2="0%">
+            <stop offset="0%" stopColor="#FEDA75" />
+            <stop offset="25%" stopColor="#FA7E1E" />
+            <stop offset="55%" stopColor="#D62976" />
+            <stop offset="80%" stopColor="#962FBF" />
+            <stop offset="100%" stopColor="#4F5BD5" />
+          </linearGradient>
+        </defs>
+        <rect x="2" y="2" width="20" height="20" rx="5.5" fill="url(#igFooterGrad)" />
+        <rect x="6.2" y="6.2" width="11.6" height="11.6" rx="3.4" fill="none" stroke="#FFFFFF" strokeWidth="1.65" />
+        <circle cx="12" cy="12" r="2.75" fill="none" stroke="#FFFFFF" strokeWidth="1.65" />
+        <circle cx="15.8" cy="8.2" r="0.9" fill="#FFFFFF" />
+      </svg>
+    ),
+  },
+];
+
 export function Footer({ onNavigate }: FooterProps) {
   return (
     <footer className="bg-[#172B4D] text-white pt-12 pb-8 mt-0 w-full border-t border-[#243D6B]">
@@ -139,18 +202,19 @@ export function Footer({ onNavigate }: FooterProps) {
           <div className="pt-6 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-slate-300">
             <div>© 2026 Ingage LMS. All rights reserved.</div>
             <div className="flex items-center gap-3">
-              <span className="w-8 h-8 rounded-full bg-white/10 flex items-center justify-center text-slate-200 hover:text-white hover:bg-white/20 cursor-pointer transition-colors">
-                f
-              </span>
-              <span className="w-8 h-8 rounded-full bg-white/10 flex items-center justify-center text-slate-200 hover:text-white hover:bg-white/20 cursor-pointer transition-colors">
-                𝕏
-              </span>
-              <span className="w-8 h-8 rounded-full bg-white/10 flex items-center justify-center text-slate-200 hover:text-white hover:bg-white/20 cursor-pointer transition-colors">
-                in
-              </span>
-              <span className="w-8 h-8 rounded-full bg-white/10 flex items-center justify-center text-slate-200 hover:text-white hover:bg-white/20 cursor-pointer transition-colors">
-                ✉
-              </span>
+              {SOCIAL_LINKS.map((item) => (
+                <a
+                  key={item.name}
+                  href={item.href}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  aria-label={`Follow InGage on ${item.name}`}
+                  title={item.name}
+                  className="w-9 h-9 rounded-full bg-white/95 hover:bg-white shadow-sm flex items-center justify-center transition-all duration-200 hover:scale-110 focus:outline-none focus:ring-2 focus:ring-lime-400/60"
+                >
+                  {item.icon}
+                </a>
+              ))}
             </div>
           </div>
         </ScrollReveal>

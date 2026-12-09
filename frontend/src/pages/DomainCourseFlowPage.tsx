@@ -199,6 +199,160 @@ function getInitialFlowFromUrl(isAdminMode: boolean): {
   return { step, domain, stage, department: 'All' };
 }
 
+const STAGE_VISUAL_THEME: Record<
+  'Beginner' | 'Intermediate' | 'Advanced',
+  {
+    cardBg: string;
+    cardBorder: string;
+    badgeBg: string;
+    badgeText: string;
+    titleColor: string;
+    checkColor: string;
+    dividerColor: string;
+    ctaColor: string;
+  }
+> = {
+  Beginner: {
+    cardBg: 'bg-gradient-to-br from-[#ECF8F0] via-[#F5FCF7] to-white',
+    cardBorder: 'border-[#BCE4CB] hover:border-[#3AA76D]',
+    badgeBg: 'bg-[#D6F3E0]',
+    badgeText: 'text-[#18794A]',
+    titleColor: 'text-[#19613E] group-hover:text-[#145334]',
+    checkColor: 'text-[#288456]',
+    dividerColor: 'border-emerald-200/70',
+    ctaColor: 'text-[#18794A]',
+  },
+  Intermediate: {
+    cardBg: 'bg-gradient-to-br from-[#EFF5FC] via-[#F7FAFE] to-white',
+    cardBorder: 'border-[#CEDCEF] hover:border-[#3B76C4]',
+    badgeBg: 'bg-[#DBEAFE]',
+    badgeText: 'text-[#1E4E8C]',
+    titleColor: 'text-[#172B4D] group-hover:text-[#1E4E8C]',
+    checkColor: 'text-[#2D5E94]',
+    dividerColor: 'border-slate-200/85',
+    ctaColor: 'text-[#1E3A6D]',
+  },
+  Advanced: {
+    cardBg: 'bg-gradient-to-br from-[#F7EEFE] via-[#FAF6FF] to-white',
+    cardBorder: 'border-[#DFCAF7] hover:border-[#8B5CF6]',
+    badgeBg: 'bg-[#EDE0FC]',
+    badgeText: 'text-[#6D28D9]',
+    titleColor: 'text-[#3B1E66] group-hover:text-[#5B21B6]',
+    checkColor: 'text-[#6D3AA8]',
+    dividerColor: 'border-purple-200/75',
+    ctaColor: 'text-[#5B21B6]',
+  },
+};
+
+function StageIllustration({ stageId }: { stageId: 'Beginner' | 'Intermediate' | 'Advanced' }) {
+  if (stageId === 'Beginner') {
+    return (
+      <img
+        src="/assets/stage-beginner-phone.png"
+        alt="Stage 1 Beginner"
+        className="w-24 sm:w-28 h-20 sm:h-24 object-contain shrink-0 select-none pointer-events-none drop-shadow-xs"
+      />
+    );
+  }
+
+  if (stageId === 'Intermediate') {
+    // Connected wireless keypad phone with signal arcs, globe, mail, and call badges
+    return (
+      <svg viewBox="0 0 120 92" className="w-28 h-20 shrink-0 select-none" aria-hidden="true">
+        {/* Top-right signal arcs */}
+        <path d="M84 14 A14 14 0 0 1 98 28" fill="none" stroke="#2C5282" strokeWidth="2.2" strokeLinecap="round" />
+        <path d="M84 8 A20 20 0 0 1 104 28" fill="none" stroke="#3182CE" strokeWidth="2" strokeLinecap="round" opacity="0.7" />
+        {/* Left wireless Wi-Fi bubble */}
+        <circle cx="24" cy="36" r="10" fill="#FFFFFF" stroke="#2C5282" strokeWidth="1.8" />
+        <path d="M19.5 35.5a6.5 6.5 0 0 1 9 0M21.5 38a3.8 3.8 0 0 1 5 0" fill="none" stroke="#2C5282" strokeWidth="1.6" strokeLinecap="round" />
+        <circle cx="24" cy="40.5" r="1" fill="#2C5282" />
+        {/* Left handset call icon */}
+        <circle cx="22" cy="66" r="10" fill="#EBF4FF" stroke="#2C5282" strokeWidth="1.8" />
+        <path d="M18.5 62.5c0 4.2 3.3 7.5 7.5 7.5l1.3-1.8-2.2-1.8-1.1.8c-1.1-.6-2-1.5-2.6-2.6l.8-1.1-1.8-2.2-1.9 1.2z" fill="#2C5282" />
+        {/* Right envelope */}
+        <rect x="85" y="34" width="22" height="15" rx="2.5" fill="#EBF4FF" stroke="#2C5282" strokeWidth="1.8" />
+        <path d="M86 35.5l10 7 10-7" fill="none" stroke="#2C5282" strokeWidth="1.6" strokeLinecap="round" />
+        {/* Right connected globe */}
+        <circle cx="96" cy="67" r="10" fill="#FFFFFF" stroke="#2C5282" strokeWidth="1.8" />
+        <ellipse cx="96" cy="67" rx="4.5" ry="10" fill="none" stroke="#2C5282" strokeWidth="1.3" />
+        <line x1="86.5" y1="67" x2="105.5" y2="67" stroke="#2C5282" strokeWidth="1.3" />
+        {/* Center connected mobile phone */}
+        <line x1="59" y1="11" x2="59" y2="18" stroke="#2C5282" strokeWidth="3" strokeLinecap="round" />
+        <rect x="42" y="18" width="34" height="66" rx="7" fill="#DCE8F7" stroke="#1E3A6D" strokeWidth="2.2" />
+        <rect x="46.5" y="24" width="25" height="24" rx="3" fill="#BBD6F2" stroke="#1E3A6D" strokeWidth="1.5" />
+        <path d="M54 35a7 7 0 0 1 10 0M56.2 37.8a4 4 0 0 1 5.6 0" fill="none" stroke="#1E3A6D" strokeWidth="1.6" strokeLinecap="round" />
+        <circle cx="59" cy="41" r="1.2" fill="#1E3A6D" />
+        {[0, 1, 2, 3].map((row) =>
+          [0, 1, 2].map((col) => (
+            <rect
+              key={`i-${row}-${col}`}
+              x={47.5 + col * 8}
+              y={54 + row * 6.5}
+              width="6"
+              height="4"
+              rx="1"
+              fill="#4A6FA5"
+            />
+          ))
+        )}
+      </svg>
+    );
+  }
+
+  // Stage 3: Advanced AI + 5G + Cloud modern smartphone
+  return (
+    <svg viewBox="0 0 124 92" className="w-28 h-20 shrink-0 select-none" aria-hidden="true">
+      {/* Cloud above */}
+      <path
+        d="M84 26h18a6.5 6.5 0 0 0 .8-12.9A8.5 8.5 0 0 0 86.2 12a6 6 0 0 0-7.2 6.8A6 6 0 0 0 84 26z"
+        fill="#EDE9FE"
+        stroke="#4C1D95"
+        strokeWidth="1.8"
+        strokeLinejoin="round"
+      />
+      <path d="M92 22v-6m0 0l-2.5 2.5M92 16l2.5 2.5" fill="none" stroke="#6D28D9" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" />
+      {/* Connector line cloud -> phone */}
+      <path d="M62 24V18h18" fill="none" stroke="#6D28D9" strokeWidth="1.6" strokeDasharray="2.5 2.5" />
+      {/* Left 5G signal & label */}
+      <path d="M21 53a7 7 0 0 1 10 0M23.5 55.8a3.8 3.8 0 0 1 5 0" fill="none" stroke="#5B21B6" strokeWidth="1.6" strokeLinecap="round" />
+      <text x="15" y="70" fill="#4C1D95" fontSize="10.5" fontWeight="800" fontFamily="sans-serif">
+        5G
+      </text>
+      {/* Right AI Chip */}
+      <rect x="92" y="54" width="20" height="20" rx="4" fill="#F3E8FF" stroke="#4C1D95" strokeWidth="1.8" />
+      <text x="96.5" y="67.5" fill="#4C1D95" fontSize="9.5" fontWeight="800" fontFamily="sans-serif">
+        AI
+      </text>
+      <path d="M96 51v3M102 51v3M108 51v3M96 74v3M102 74v3M108 74v3M89 60h3M89 68h3M112 60h3M112 68h3" stroke="#6D28D9" strokeWidth="1.5" strokeLinecap="round" />
+      {/* Center modern smartphone */}
+      <rect x="42" y="23" width="38" height="63" rx="7" fill="#5B21B6" stroke="#2E1065" strokeWidth="2.2" />
+      <rect x="45.5" y="27.5" width="31" height="53" rx="4.5" fill="#FFFFFF" />
+      <rect x="55" y="28.5" width="12" height="2.5" rx="1.2" fill="#2E1065" />
+      {/* Colorful app tiles grid */}
+      {[
+        ['#60A5FA', '#34D399', '#FBBF24'],
+        ['#A78BFA', '#F472B6', '#38BDF8'],
+        ['#FB7185', '#818CF8', '#2DD4BF'],
+      ].map((rowColors, r) =>
+        rowColors.map((colHex, c) => (
+          <rect
+            key={`a-${r}-${c}`}
+            x={49.5 + c * 8.2}
+            y={35.5 + r * 8.5}
+            width="6.2"
+            height="6.2"
+            rx="1.5"
+            fill={colHex}
+          />
+        ))
+      )}
+      {/* Bottom app dock & message badge */}
+      <rect x="49.5" y="64" width="23" height="11" rx="2.5" fill="#EDE9FE" />
+      <path d="M55 69.5h12" stroke="#6D28D9" strokeWidth="1.8" strokeLinecap="round" />
+    </svg>
+  );
+}
+
 export const DomainCourseFlowPage: React.FC<DomainCourseFlowPageProps> = ({
   onNavigate,
   currentUser,
@@ -1068,91 +1222,127 @@ export const DomainCourseFlowPage: React.FC<DomainCourseFlowPageProps> = ({
         {/* SECTION 2: CHOOSE STAGE                                      */}
         {/* ============================================================ */}
         {!loading && !error && currentStep === 'stage' && (
-          <div className="space-y-6 animate-in fade-in duration-200">
-            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-              <div>
-                <div className="text-xs font-bold text-[#6F9300] uppercase tracking-wider mb-1">
-                  Domain: {selectedDomain === 'All' ? 'All Domains' : selectedDomain}
+          <div className="relative rounded-3xl bg-gradient-to-br from-white via-[#F9FCFF] to-[#F3FAF7] border border-slate-200/80 p-5 sm:p-8 overflow-hidden shadow-xs animate-in fade-in duration-200">
+            {/* Subtle top-right network constellation backdrop */}
+            <svg
+              viewBox="0 0 420 180"
+              className="pointer-events-none select-none absolute top-0 right-0 w-[340px] sm:w-[440px] h-auto opacity-55"
+              aria-hidden="true"
+            >
+              <g fill="none" stroke="#CBD5E1" strokeWidth="1">
+                <path d="M40 110 Q 160 20, 290 70 T 420 35" />
+                <path d="M90 150 Q 210 60, 330 105 T 430 85" stroke="#BAE6FD" />
+                <path d="M180 20 L 245 75 L 320 42 L 385 95" strokeDasharray="3 3" />
+                <path d="M245 75 L 295 130 L 385 95" />
+              </g>
+              <g fill="#94A3B8">
+                <circle cx="180" cy="20" r="3" />
+                <circle cx="245" cy="75" r="3.5" fill="#86EFAC" />
+                <circle cx="320" cy="42" r="3" fill="#93C5FD" />
+                <circle cx="385" cy="95" r="3.5" fill="#C4B5FD" />
+                <circle cx="295" cy="130" r="2.5" />
+              </g>
+            </svg>
+
+            <div className="relative z-10 space-y-6">
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                <div>
+                  <div className="text-[11px] font-bold text-[#6F9300] uppercase tracking-wider mb-1">
+                    Domain: {selectedDomain === 'All' ? 'All Domains' : selectedDomain}
+                  </div>
+                  <h2 className="text-xl sm:text-2xl font-extrabold text-[#172B4D]">
+                    Choose Your Learning Stage
+                  </h2>
+                  <p className="text-xs sm:text-sm text-slate-600 mt-0.5">
+                    Select Stage 1 (Beginner), Stage 2 (Intermediate), or Stage 3 (Advanced) to continue.
+                  </p>
                 </div>
-                <h2 className="text-xl font-extrabold text-[#172B4D]">Choose Your Learning Stage</h2>
-                <p className="text-xs sm:text-sm text-slate-500">
-                  Select Stage 1 (Beginner), Stage 2 (Intermediate), or Stage 3 (Advanced) to continue.
-                </p>
               </div>
-            </div>
 
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-              {activeStages.map((stage) => {
-                const realIdx = (flowConfig.stages || []).findIndex((s) => s.id === stage.id);
-                const count = domainFiltered.filter((c) => matchesStage(c, stage.id)).length;
-                const isSelected = selectedStage === stage.id;
+              <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+                {activeStages.map((stage) => {
+                  const realIdx = (flowConfig.stages || []).findIndex((s) => s.id === stage.id);
+                  const count = domainFiltered.filter((c) => matchesStage(c, stage.id)).length;
+                  const isSelected = selectedStage === stage.id;
+                  const theme =
+                    STAGE_VISUAL_THEME[stage.id as 'Beginner' | 'Intermediate' | 'Advanced'] ||
+                    STAGE_VISUAL_THEME.Beginner;
 
-                return (
-                  <div
-                    key={stage.id}
-                    onClick={() => goToStep('courses', selectedDomain, stage.id, 'All')}
-                    className={`relative text-left group bg-white rounded-2xl p-6 border transition-all duration-200 hover:-translate-y-1 hover:shadow-xl cursor-pointer flex flex-col justify-between ${
-                      stage.active === false ? 'opacity-60 border-dashed' : ''
-                    } ${
-                      isSelected
-                        ? 'border-2 border-[#8DB600] ring-2 ring-[#8DB600]/20 shadow-lg'
-                        : `${stage.borderClass} shadow-xs`
-                    }`}
-                  >
-                    <div>
-                      <div className="flex items-center justify-between gap-2 mb-4">
-                        <span className={`px-3 py-1 rounded-full text-xs font-extrabold ${stage.accentBg} ${stage.accentText}`}>
-                          {stage.stageNumber}
-                        </span>
-                        <div className="flex items-center gap-1.5">
-                          <span className="text-xs font-bold text-slate-500">
-                            {count} {count === 1 ? 'Course Track' : 'Course Tracks'}
+                  return (
+                    <div
+                      key={stage.id}
+                      onClick={() => goToStep('courses', selectedDomain, stage.id, 'All')}
+                      className={`relative text-left group ${theme.cardBg} rounded-[20px] p-6 border transition-all duration-200 hover:-translate-y-1 hover:shadow-xl cursor-pointer flex flex-col justify-between ${
+                        stage.active === false ? 'opacity-60 border-dashed' : ''
+                      } ${
+                        isSelected
+                          ? 'border-2 border-[#8DB600] ring-2 ring-[#8DB600]/20 shadow-lg'
+                          : `${theme.cardBorder} shadow-[0_6px_22px_rgba(30,41,59,0.06)]`
+                      }`}
+                    >
+                      <div>
+                        <div className="flex items-center justify-between gap-2 mb-4">
+                          <span
+                            className={`px-3.5 py-1 rounded-full text-xs font-bold ${theme.badgeBg} ${theme.badgeText}`}
+                          >
+                            {stage.stageNumber}
                           </span>
-                          {isAdminMode && (
-                            <button
-                              type="button"
-                              onClick={(e) => {
-                                e.stopPropagation();
-                                setStageDraft({
-                                  ...stage,
-                                  highlightsText: (stage.highlights || []).join(', '),
-                                });
-                                setEditingStageIdx(realIdx >= 0 ? realIdx : 0);
-                              }}
-                              className="p-1.5 rounded-lg bg-indigo-50 hover:bg-indigo-100 text-indigo-700 border border-indigo-200 transition cursor-pointer"
-                              title="Edit Stage (Admin Only)"
-                            >
-                              <Edit2 className="w-3.5 h-3.5" />
-                            </button>
-                          )}
+                          <div className="flex items-center gap-1.5">
+                            <span className="text-xs font-semibold text-slate-600">
+                              {count} {count === 1 ? 'Course Track' : 'Course Tracks'}
+                            </span>
+                            {isAdminMode && (
+                              <button
+                                type="button"
+                                onClick={(e) => {
+                                  e.stopPropagation();
+                                  setStageDraft({
+                                    ...stage,
+                                    highlightsText: (stage.highlights || []).join(', '),
+                                  });
+                                  setEditingStageIdx(realIdx >= 0 ? realIdx : 0);
+                                }}
+                                className="p-1.5 rounded-lg bg-indigo-50 hover:bg-indigo-100 text-indigo-700 border border-indigo-200 transition cursor-pointer"
+                                title="Edit Stage (Admin Only)"
+                              >
+                                <Edit2 className="w-3.5 h-3.5" />
+                              </button>
+                            )}
+                          </div>
+                        </div>
+
+                        <h3 className={`text-[21px] font-extrabold tracking-tight transition-colors ${theme.titleColor}`}>
+                          {stage.title}
+                        </h3>
+
+                        <p className="text-xs sm:text-[13px] text-slate-600 mt-2.5 leading-relaxed">
+                          {stage.description}
+                        </p>
+
+                        <div className="mt-5 flex items-end justify-between gap-2">
+                          <ul className="space-y-2.5 flex-1 min-w-0">
+                            {(stage.highlights || []).map((h) => (
+                              <li key={h} className="flex items-center gap-2 text-xs font-medium text-slate-700">
+                                <CheckCircle2 className={`w-4 h-4 shrink-0 ${theme.checkColor}`} />
+                                <span className="truncate">{h}</span>
+                              </li>
+                            ))}
+                          </ul>
+
+                          <StageIllustration stageId={stage.id as 'Beginner' | 'Intermediate' | 'Advanced'} />
                         </div>
                       </div>
 
-                      <h3 className="text-xl font-black text-[#172B4D] group-hover:text-[#6F9300] transition-colors">
-                        {stage.title}
-                      </h3>
-
-                      <p className="text-xs sm:text-sm text-slate-600 mt-2 leading-relaxed">
-                        {stage.description}
-                      </p>
-
-                      <ul className="mt-4 space-y-2">
-                        {(stage.highlights || []).map((h) => (
-                          <li key={h} className="flex items-center gap-2 text-xs font-medium text-slate-700">
-                            <CheckCircle2 className="w-4 h-4 text-[#8DB600] shrink-0" />
-                            <span>{h}</span>
-                          </li>
-                        ))}
-                      </ul>
+                      <div
+                        className={`mt-6 pt-3.5 border-t ${theme.dividerColor} flex items-center justify-between text-xs font-bold ${theme.ctaColor}`}
+                      >
+                        <span>View Course Listing</span>
+                        <ArrowRight className="w-4 h-4 group-hover:translate-x-1 transition-transform" />
+                      </div>
                     </div>
-
-                    <div className="mt-6 pt-3.5 border-t border-slate-100 flex items-center justify-between text-xs font-bold text-[#172B4D] group-hover:text-[#6F9300]">
-                      <span>View Course Listing</span>
-                      <ArrowRight className="w-4 h-4 group-hover:translate-x-1 transition-transform" />
-                    </div>
-                  </div>
-                );
-              })}
+                  );
+                })}
+              </div>
             </div>
           </div>
         )}
