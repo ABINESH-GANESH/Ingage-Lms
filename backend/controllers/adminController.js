@@ -1014,13 +1014,26 @@ exports.deleteAdminCourse = async (req, res, next) => {
 
     const c = await Career.findOne(query);
     if (c) {
-      await Career.findByIdAndDelete(c._id || c.id);
+      const carId = String(c._id || c.id);
+      const careerKeys = Array.from(
+        new Set([String(id), carId, c.slug ? String(c.slug) : ''].filter(Boolean))
+      );
+      await Enrollment.deleteMany({
+        $or: [
+          { career: { $in: careerKeys } },
+          { careerPathId: { $in: careerKeys } },
+        ],
+      });
+      await Career.findByIdAndDelete(carId);
       deleted = true;
     }
 
     const co = await Course.findOne(query);
     if (co) {
       const cId = String(co._id || co.id);
+      const courseKeys = Array.from(
+        new Set([String(id), cId, co.slug ? String(co.slug) : ''].filter(Boolean))
+      );
 
       // Remove course from any Career path assignment
       const allCareers = await Career.find();
@@ -1030,7 +1043,7 @@ exports.deleteAdminCourse = async (req, res, next) => {
           const before = car.courses.length;
           car.courses = car.courses.filter((x) => {
             const itemVal = String(typeof x === 'object' ? x.courseId || x.id || x._id : x);
-            return itemVal !== String(id) && itemVal !== cId;
+            return !courseKeys.includes(itemVal);
           });
           if (car.courses.length !== before) changed = true;
         }
@@ -1038,7 +1051,7 @@ exports.deleteAdminCourse = async (req, res, next) => {
           const before = car.assignedCourses.length;
           car.assignedCourses = car.assignedCourses.filter((x) => {
             const itemVal = String(x.id || x.courseId || x._id);
-            return itemVal !== String(id) && itemVal !== cId;
+            return !courseKeys.includes(itemVal);
           });
           if (car.assignedCourses.length !== before) changed = true;
         }
@@ -1048,9 +1061,10 @@ exports.deleteAdminCourse = async (req, res, next) => {
         }
       }
 
-      // Clean up activities & progress
-      await Activity.deleteMany({ courseId: cId });
-      await ActivityProgress.deleteMany({ courseId: cId });
+      // Clean up enrollments, activities & progress for all users
+      await Enrollment.deleteMany({ course: { $in: courseKeys } });
+      await Activity.deleteMany({ courseId: { $in: courseKeys } });
+      await ActivityProgress.deleteMany({ courseId: { $in: courseKeys } });
 
       await Course.findByIdAndDelete(co._id || co.id);
       deleted = true;
@@ -1363,7 +1377,62 @@ exports.updateAdminCategory = async (req, res, next) => {
 // @access  Private (Admin)
 exports.deleteAdminCategory = async (req, res, next) => {
   try {
-    await Category.findByIdAndDelete(req.params.id);
+    const catId = String(req.params.id || '');
+    const cat = await Category.findById(catId);
+
+    if (cat) {
+      const catName = String(cat.name || '').trim();
+      const catSlug = String(cat.slug || '').trim();
+
+      // Find courses in this domain/category and cascade delete them & their enrollments
+      const allCourses = await Course.find();
+      const matchingCourses = allCourses.filter((co) => {
+        const coCat = String(co.category || '').trim();
+        const coCatName = String(co.categoryName || '').trim().toLowerCase();
+        return (
+          coCat === catId ||
+          (catName && coCatName === catName.toLowerCase()) ||
+          (catSlug && coCat.toLowerCase() === catSlug.toLowerCase())
+        );
+      });
+
+      const deletedCourseKeys = [];
+      for (const co of matchingCourses) {
+        const cId = String(co._id || co.id);
+        deletedCourseKeys.push(cId);
+        if (co.slug) deletedCourseKeys.push(String(co.slug));
+        await Course.findByIdAndDelete(cId);
+      }
+
+      if (deletedCourseKeys.length > 0) {
+        await Enrollment.deleteMany({ course: { $in: deletedCourseKeys } });
+        await Activity.deleteMany({ courseId: { $in: deletedCourseKeys } });
+        await ActivityProgress.deleteMany({ courseId: { $in: deletedCourseKeys } });
+      }
+
+      // Also remove from DomainFlowConfig if present
+      try {
+        const flowRecord = await DomainFlowConfig.findOne({ configKey: 'default' });
+        if (flowRecord && flowRecord.config && Array.isArray(flowRecord.config.domains)) {
+          const before = flowRecord.config.domains.length;
+          flowRecord.config.domains = flowRecord.config.domains.filter((d) => {
+            const dId = String(d.id || d.slug || '').toLowerCase();
+            const dName = String(d.name || d.title || '').trim().toLowerCase();
+            return (
+              dId !== catId.toLowerCase() &&
+              (!catSlug || dId !== catSlug.toLowerCase()) &&
+              (!catName || dName !== catName.toLowerCase())
+            );
+          });
+          if (flowRecord.config.domains.length !== before) {
+            flowRecord.updatedAt = new Date().toISOString();
+            await flowRecord.save();
+          }
+        }
+      } catch {}
+    }
+
+    await Category.findByIdAndDelete(catId);
     res.status(200).json({
       success: true,
       message: 'Category deleted successfully',
@@ -1993,7 +2062,17 @@ exports.deleteAdminCareer = async (req, res, next) => {
       });
     }
     if (career) {
-      await Career.findByIdAndDelete(career._id || career.id);
+      const carId = String(career._id || career.id);
+      const careerKeys = Array.from(
+        new Set([String(req.params.id), carId, career.slug ? String(career.slug) : ''].filter(Boolean))
+      );
+      await Enrollment.deleteMany({
+        $or: [
+          { career: { $in: careerKeys } },
+          { careerPathId: { $in: careerKeys } },
+        ],
+      });
+      await Career.findByIdAndDelete(carId);
     }
     res.status(200).json({ success: true, message: 'Career deleted' });
   } catch (error) {

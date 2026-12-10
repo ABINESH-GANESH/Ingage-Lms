@@ -190,7 +190,7 @@ export const EnrolledCourses: React.FC<EnrolledCoursesProps> = ({
 
                       {/* Course Title */}
                       <h3 className="font-bold text-gray-900 text-base leading-snug line-clamp-2 group-hover:text-[#6d8d00] transition-colors mb-2">
-                        {enr.courseTitle || `Course #${enr.courseId}`}
+                        {enr.courseTitle || (enr.courseId ? `Course #${enr.courseId}` : 'Course Unavailable')}
                       </h3>
 
                       {/* Last Accessed */}

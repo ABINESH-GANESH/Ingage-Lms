@@ -569,7 +569,17 @@ exports.deleteAdminCareer = async (req, res, next) => {
       });
     }
     if (career) {
-      await Career.findByIdAndDelete(career._id || career.id);
+      const carId = String(career._id || career.id);
+      const careerKeys = Array.from(
+        new Set([String(req.params.id), carId, career.slug ? String(career.slug) : ''].filter(Boolean))
+      );
+      await Enrollment.deleteMany({
+        $or: [
+          { career: { $in: careerKeys } },
+          { careerPathId: { $in: careerKeys } },
+        ],
+      });
+      await Career.findByIdAndDelete(carId);
     }
     res.status(200).json({ success: true, message: 'Career deleted' });
   } catch (error) {

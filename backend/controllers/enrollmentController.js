@@ -65,7 +65,11 @@ exports.enrollCourse = async (req, res, next) => {
 // @access  Private
 exports.getMyEnrolledCourses = async (req, res, next) => {
   try {
-    const enrollments = await Enrollment.find({ student: req.user._id })
+    res.set('Cache-Control', 'no-store');
+    const userId = String(req.user._id || req.user.id || '');
+    const enrollments = await Enrollment.find({
+      $or: [{ student: userId }, { user: userId }],
+    })
       .populate({
         path: 'course',
         select: 'title slug thumbnail categoryName level duration instructorName instructor price rating totalLessons totalActivities',
@@ -74,8 +78,17 @@ exports.getMyEnrolledCourses = async (req, res, next) => {
       .populate('certificate', 'certificateNumber verificationCode issueDate pdfUrl')
       .sort({ lastAccessedAt: -1 });
 
+    const seenCourseIds = new Set();
     const formatted = enrollments
-      .filter((e) => e.course && String(e.status || '').toUpperCase() !== 'REVOKED')
+      .filter((e) => {
+        if (!e || !e.course || typeof e.course !== 'object') return false;
+        const cId = String(e.course._id || e.course.id || '');
+        if (!cId || !e.course.title) return false;
+        if (String(e.status || '').toUpperCase() === 'REVOKED') return false;
+        if (seenCourseIds.has(cId)) return false;
+        seenCourseIds.add(cId);
+        return true;
+      })
       .map((e) => {
         const progress = Math.min(100, Math.max(0, Number(e.progressPercentage || 0)));
         const isDone = Boolean(e.completed || progress >= 100);

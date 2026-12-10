@@ -249,24 +249,29 @@ export function MyLearningPage({
     ];
   }, [learningPaths]);
 
+  const validEnrollments = useMemo(
+    () => enrollments.filter((e) => Boolean(e && e.courseId && e.courseTitle)),
+    [enrollments]
+  );
+
   // Dynamic filter counts for enrolled courses
   const counts = useMemo(() => {
-    const all = enrollments.length;
-    const inProgress = enrollments.filter(
+    const all = validEnrollments.length;
+    const inProgress = validEnrollments.filter(
       (e) => e.status === 'ACTIVE' && (e.progressPercentage || 0) < 100 && (e.progressPercentage || 0) > 0
     ).length;
-    const completed = enrollments.filter(
+    const completed = validEnrollments.filter(
       (e) => e.status === 'COMPLETED' || (e.progressPercentage !== undefined && e.progressPercentage >= 100)
     ).length;
-    const notStarted = enrollments.filter(
+    const notStarted = validEnrollments.filter(
       (e) => (e.progressPercentage || 0) === 0 && e.status !== 'COMPLETED'
     ).length;
     return { all, inProgress, completed, notStarted };
-  }, [enrollments]);
+  }, [validEnrollments]);
 
   // Combined status filter & search query filtering
   const filteredCourses = useMemo(() => {
-    return enrollments.filter((course) => {
+    return validEnrollments.filter((course) => {
       const rawProgress = typeof course.progressPercentage === 'number' ? course.progressPercentage : 0;
       const progress = Math.min(100, Math.max(0, Math.round(rawProgress)));
       const isCompleted = course.status === 'COMPLETED' || progress >= 100;

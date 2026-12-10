@@ -120,7 +120,7 @@ export const EnrolledCourseCard: React.FC<EnrolledCourseCardProps> = ({ course, 
 
           {/* Title */}
           <h3 className="font-bold text-gray-900 text-base sm:text-lg line-clamp-2 group-hover:text-lime-800 transition-colors leading-snug">
-            {course.courseTitle || `Course #${course.courseId}`}
+            {course.courseTitle || (course.courseId ? `Course #${course.courseId}` : 'Course Unavailable')}
           </h3>
 
           {/* Instructor (if provided) */}

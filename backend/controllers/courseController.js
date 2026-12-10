@@ -354,9 +354,41 @@ exports.deleteCourse = async (req, res, next) => {
       });
     }
 
-    await Course.findByIdAndDelete(req.params.id);
-    await Activity.deleteMany({ courseId: String(req.params.id) });
-    await ActivityProgress.deleteMany({ courseId: String(req.params.id) });
+    const cId = String(course._id || course.id || req.params.id);
+    const courseKeys = Array.from(
+      new Set([String(req.params.id), cId, course.slug ? String(course.slug) : ''].filter(Boolean))
+    );
+
+    // Remove course from any Career path assignment
+    const allCareers = await Career.find();
+    for (const car of allCareers) {
+      let changed = false;
+      if (Array.isArray(car.courses)) {
+        const before = car.courses.length;
+        car.courses = car.courses.filter((x) => {
+          const itemVal = String(typeof x === 'object' ? x.courseId || x.id || x._id : x);
+          return !courseKeys.includes(itemVal);
+        });
+        if (car.courses.length !== before) changed = true;
+      }
+      if (Array.isArray(car.assignedCourses)) {
+        const before = car.assignedCourses.length;
+        car.assignedCourses = car.assignedCourses.filter((x) => {
+          const itemVal = String(x.id || x.courseId || x._id);
+          return !courseKeys.includes(itemVal);
+        });
+        if (car.assignedCourses.length !== before) changed = true;
+      }
+      if (changed) {
+        car.assignedCoursesCount = Array.isArray(car.courses) ? car.courses.length : 0;
+        await car.save();
+      }
+    }
+
+    await Enrollment.deleteMany({ course: { $in: courseKeys } });
+    await Activity.deleteMany({ courseId: { $in: courseKeys } });
+    await ActivityProgress.deleteMany({ courseId: { $in: courseKeys } });
+    await Course.findByIdAndDelete(course._id || course.id || req.params.id);
 
     res.status(200).json({
       success: true,

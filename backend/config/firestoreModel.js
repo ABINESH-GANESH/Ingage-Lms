@@ -564,6 +564,8 @@ class FirestoreQuery {
             const populatedDoc = docMap.get(String(refId));
             if (populatedDoc) {
               item[path] = projectPopulated(populatedDoc, select);
+            } else {
+              item[path] = null;
             }
           }
         })
