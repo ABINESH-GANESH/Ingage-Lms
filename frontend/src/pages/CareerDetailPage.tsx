@@ -381,6 +381,7 @@ export function CareerDetailPage({
   const isEnrolledInCareer = Boolean(
     currentUser && (
       careerAccess?.enrolled ||
+      learningPathDetail?.courses?.some((c) => c.isEnrolled) ||
       currentUser.enrolledPaths?.includes(career.slug) ||
       career.courses?.some(
         (c) => c.courseAccess || c.enrollmentStatus === 'ENROLLED' || c.enrollmentStatus === 'COMPLETED'

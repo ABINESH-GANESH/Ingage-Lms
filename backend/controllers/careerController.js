@@ -461,9 +461,12 @@ exports.getCourseEnrollmentStatus = async (req, res, next) => {
       });
     }
 
+    const userId = String(req.user._id || req.user.id || '');
     const enrollment = await Enrollment.findOne({
-      student: req.user._id,
-      course: courseId,
+      $or: [
+        { student: userId, course: courseId },
+        { user: userId, course: courseId },
+      ],
     });
 
     if (!enrollment) {
@@ -580,7 +583,7 @@ exports.deleteAdminCareer = async (req, res, next) => {
 exports.getCareerAccess = async (req, res, next) => {
   try {
     const slugOrId = req.params.slugOrId;
-    const userId = req.user?._id;
+    const userId = String(req.user?._id || req.user?.id || '');
 
     const career = await findCareerBySlugOrId(slugOrId);
     if (!career) {
@@ -601,28 +604,50 @@ exports.getCareerAccess = async (req, res, next) => {
       });
     }
 
-    const careerEnrollment = await Enrollment.findOne({
-      student: userId,
-      career: career._id,
-    });
+    const cId = String(career._id || career.id);
+    const cSlug = career.slug ? String(career.slug) : '';
 
-    const isEnrolled = !!careerEnrollment;
+    const careerEnrollment = userId
+      ? await Enrollment.findOne({
+          $or: [
+            { student: userId, career: cId },
+            { user: userId, career: cId },
+            ...(cSlug ? [{ student: userId, career: cSlug }, { user: userId, career: cSlug }] : []),
+          ],
+        })
+      : null;
+
+    const isEnrolled = Boolean(
+      careerEnrollment && String(careerEnrollment.status || '').toUpperCase() !== 'REVOKED'
+    );
 
     let coursesStatus = [];
-    if (Array.isArray(career.courses)) {
-      for (const cid of career.courses) {
-        const courseId = typeof cid === 'object' ? (cid.id || cid._id) : cid;
-        const courseDoc = await Course.findById(courseId);
-        const cEnroll = await Enrollment.findOne({ student: userId, course: courseId });
-        coursesStatus.push({
-          courseId,
-          courseTitle: courseDoc ? courseDoc.title : 'Career Course',
-          isIncluded: true,
-          isRequiredForCompletion: true,
-          progress: cEnroll ? (cEnroll.progressPercentage || 0) : 0,
-          completed: cEnroll ? !!cEnroll.completed : false,
-        });
-      }
+    const careerCoursesList = [
+      ...(Array.isArray(career.courses) ? career.courses : []),
+      ...(Array.isArray(career.assignedCourses) ? career.assignedCourses : []),
+    ];
+    const seenIds = new Set();
+    for (const cid of careerCoursesList) {
+      const courseId = String(typeof cid === 'object' ? (cid.courseId || cid.id || cid._id) : cid || '');
+      if (!courseId || seenIds.has(courseId)) continue;
+      seenIds.add(courseId);
+      const courseDoc = await Course.findById(courseId);
+      const cEnroll = userId
+        ? await Enrollment.findOne({
+            $or: [
+              { student: userId, course: courseId },
+              { user: userId, course: courseId },
+            ],
+          })
+        : null;
+      coursesStatus.push({
+        courseId,
+        courseTitle: courseDoc ? courseDoc.title : 'Career Course',
+        isIncluded: true,
+        isRequiredForCompletion: true,
+        progress: cEnroll ? (cEnroll.progressPercentage || 0) : 0,
+        completed: cEnroll ? !!cEnroll.completed : false,
+      });
     }
 
     const totalRequired = coursesStatus.length;

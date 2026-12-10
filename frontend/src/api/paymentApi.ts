@@ -257,7 +257,7 @@ export const getCourseContent = async (courseId: number | string): Promise<Cours
 
 // 7. Create Career Path Payment Order
 export const createCareerPaymentOrder = async (
-  careerId: number,
+  careerId: number | string,
   couponCode?: string
 ): Promise<PaymentOrderResponse> => {
   const res = await apiClient.post<PaymentOrderResponse>('/orders/career/create', {

@@ -387,12 +387,31 @@ exports.getCategories = async (req, res, next) => {
 // @access  Public / Private (with optionalAuth)
 exports.getCourseAccess = async (req, res, next) => {
   try {
-    const courseId = req.params.id;
-    const userId = req.user?._id;
+    const courseId = String(req.params.id || '').trim();
+    const userId = req.user ? String(req.user._id || req.user.id || '') : '';
+
+    const courseDoc =
+      (await Course.findOne({
+        $or: [{ _id: courseId }, { id: courseId }, { slug: courseId }],
+      })) || (await Course.findById(courseId));
+
+    const cId = courseDoc ? String(courseDoc._id || courseDoc.id) : courseId;
+    const cSlug = courseDoc?.slug ? String(courseDoc.slug) : '';
+
+    if (courseDoc?.isFree === true) {
+      return res.status(200).json({
+        courseId: cId,
+        hasAccess: true,
+        accessType: 'FREE',
+        progressPercentage: 0,
+        completed: false,
+        certificateAvailable: false,
+      });
+    }
 
     if (!userId) {
       return res.status(200).json({
-        courseId,
+        courseId: cId,
         hasAccess: false,
         accessType: 'NONE',
         progressPercentage: 0,
@@ -401,11 +420,30 @@ exports.getCourseAccess = async (req, res, next) => {
       });
     }
 
-    // Check direct enrollment
-    const enrollment = await Enrollment.findOne({ student: userId, course: courseId });
-    if (enrollment) {
+    if (String(req.user?.role || '').toLowerCase() === 'admin') {
       return res.status(200).json({
-        courseId,
+        courseId: cId,
+        hasAccess: true,
+        accessType: 'ADMIN',
+        progressPercentage: 0,
+        completed: false,
+        certificateAvailable: false,
+      });
+    }
+
+    // Check direct enrollment across both student/user fields and id/slug keys
+    const directCandidates = [
+      { student: userId, course: cId },
+      { user: userId, course: cId },
+      ...(cSlug ? [{ student: userId, course: cSlug }, { user: userId, course: cSlug }] : []),
+      ...(courseId !== cId && courseId !== cSlug
+        ? [{ student: userId, course: courseId }, { user: userId, course: courseId }]
+        : []),
+    ];
+    const enrollment = await Enrollment.findOne({ $or: directCandidates });
+    if (enrollment && String(enrollment.status || '').toUpperCase() !== 'REVOKED') {
+      return res.status(200).json({
+        courseId: cId,
         hasAccess: true,
         accessType: 'DIRECT_COURSE',
         directEnrollmentId: enrollment._id,
@@ -417,31 +455,39 @@ exports.getCourseAccess = async (req, res, next) => {
     }
 
     // Check career path enrollment containing this course
-    const careerEnrollments = await Enrollment.find({ student: userId, isCareerPath: true });
+    const careerEnrollments = await Enrollment.find({
+      $or: [{ student: userId }, { user: userId }],
+      isCareerPath: true,
+    });
     for (const ce of careerEnrollments) {
+      if (String(ce.status || '').toUpperCase() === 'REVOKED') continue;
       const career = await Career.findById(ce.career);
-      if (career && Array.isArray(career.courses)) {
-        const includes = career.courses.some(
-          (c) => String(typeof c === 'object' ? (c.id || c._id) : c) === String(courseId)
-        );
-        if (includes) {
-          return res.status(200).json({
-            courseId,
-            hasAccess: true,
-            accessType: 'CAREER_PATH_INCLUDED',
-            careerPathId: career._id,
-            careerPathName: career.title,
-            careerPathSlug: career.slug,
-            progressPercentage: ce.progressPercentage || 0,
-            completed: !!ce.completed,
-            certificateAvailable: false,
-          });
-        }
+      if (!career) continue;
+      const allCourseRefs = [
+        ...(Array.isArray(career.courses) ? career.courses : []),
+        ...(Array.isArray(career.assignedCourses) ? career.assignedCourses : []),
+      ];
+      const includes = allCourseRefs.some((c) => {
+        const ref = String(typeof c === 'object' ? (c.courseId || c.id || c._id) : c || '');
+        return ref === cId || (cSlug && ref === cSlug) || ref === courseId;
+      });
+      if (includes) {
+        return res.status(200).json({
+          courseId: cId,
+          hasAccess: true,
+          accessType: 'CAREER_PATH_INCLUDED',
+          careerPathId: career._id,
+          careerPathName: career.title,
+          careerPathSlug: career.slug,
+          progressPercentage: ce.progressPercentage || 0,
+          completed: !!ce.completed,
+          certificateAvailable: false,
+        });
       }
     }
 
     res.status(200).json({
-      courseId,
+      courseId: cId,
       hasAccess: false,
       accessType: 'NONE',
       progressPercentage: 0,

@@ -455,22 +455,33 @@ exports.verifyPayment = async (req, res, next) => {
 
       // Automatically enroll in all courses belonging to this career path
       const careerDoc = await Career.findById(targetCareerId);
-      if (careerDoc && Array.isArray(careerDoc.courses)) {
-        for (const cid of careerDoc.courses) {
-          const courseRefId = typeof cid === 'object' ? (cid.id || cid._id) : cid;
-          if (courseRefId) {
-            const hasCourse = await Enrollment.findOne({ student: userId, course: courseRefId });
-            if (!hasCourse) {
-              const totalActivities = await Activity.countDocuments({ courseId: String(courseRefId), published: true });
-              await Enrollment.create({
-                student: userId,
-                course: courseRefId,
-                totalLessonsCount: totalActivities,
-                enrolledAt: new Date().toISOString(),
-                careerPathId: targetCareerId,
-              });
-              await Course.findByIdAndUpdate(courseRefId, { $inc: { totalEnrolled: 1 } });
-            }
+      if (careerDoc) {
+        const careerCourseRefs = [
+          ...(Array.isArray(careerDoc.courses) ? careerDoc.courses : []),
+          ...(Array.isArray(careerDoc.assignedCourses) ? careerDoc.assignedCourses : []),
+        ];
+        const enrolledSet = new Set();
+        for (const cid of careerCourseRefs) {
+          const courseRefId = String(typeof cid === 'object' ? (cid.courseId || cid.id || cid._id) : cid || '');
+          if (!courseRefId || enrolledSet.has(courseRefId)) continue;
+          enrolledSet.add(courseRefId);
+          const hasCourse = await Enrollment.findOne({
+            $or: [
+              { student: userId, course: courseRefId },
+              { user: userId, course: courseRefId },
+            ],
+          });
+          if (!hasCourse) {
+            const totalActivities = await Activity.countDocuments({ courseId: String(courseRefId), published: true });
+            await Enrollment.create({
+              student: userId,
+              course: courseRefId,
+              totalLessonsCount: totalActivities,
+              enrolledAt: new Date().toISOString(),
+              careerPathId: targetCareerId,
+              status: 'ACTIVE',
+            });
+            await Course.findByIdAndUpdate(courseRefId, { $inc: { totalEnrolled: 1 } });
           }
         }
       }

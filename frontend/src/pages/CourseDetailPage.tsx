@@ -86,20 +86,20 @@ export const CourseDetailPage: React.FC<CourseDetailPageProps> = ({
   const [courseOverview, setCourseOverview] = useState<CourseOverviewDTO | null>(null);
   const [overviewLoading, setOverviewLoading] = useState<boolean>(false);
 
-  const numericCourseId = Number(courseId);
+  const resolvedCourseKey = String(courseId || '').trim();
 
   useEffect(() => {
-    if (numericCourseId) {
-      dispatch(fetchCourseContent(numericCourseId));
+    if (resolvedCourseKey) {
+      dispatch(fetchCourseContent(resolvedCourseKey));
       if (currentUser) {
-        getCourseAccessStatus(numericCourseId)
+        getCourseAccessStatus(resolvedCourseKey)
           .then((res) => setAccessDetail(res))
           .catch((err) => console.error('Failed to fetch course access status:', err));
       } else {
         setAccessDetail(null);
       }
     }
-  }, [numericCourseId, currentUser, dispatch]);
+  }, [resolvedCourseKey, currentUser, dispatch]);
 
   useEffect(() => {
     const rawId = String(courseId);
@@ -187,14 +187,16 @@ export const CourseDetailPage: React.FC<CourseDetailPageProps> = ({
     });
   };
 
-  const hasAccess = Boolean(course?.isEnrolled || accessDetail?.hasAccess);
+  const hasAccess = Boolean(
+    course?.isEnrolled || accessDetail?.hasAccess || courseOverview?.isEnrolled
+  );
   const isCareerIncludedOnly = accessDetail?.hasAccess && accessDetail?.accessType === 'CAREER_PATH_INCLUDED';
   const careerName = accessDetail?.careerPathName || 'Career Path';
 
   const handleEnrollOrBuy = async () => {
     if (!currentUser) {
       if (onShowToast) onShowToast('Please sign in or register to enroll in this course.', 'info');
-      onOpenAuth('login', `/courses/${numericCourseId}`);
+      onOpenAuth('login', `/courses/${resolvedCourseKey}`);
       return;
     }
 
@@ -221,7 +223,8 @@ export const CourseDetailPage: React.FC<CourseDetailPageProps> = ({
       if (orderRes.free) {
         if (onShowToast) onShowToast('Congratulations! You are enrolled in this free course.', 'success');
         setPaymentState('idle');
-        dispatch(fetchCourseContent(numericCourseId));
+        dispatch(fetchCourseContent(resolvedCourseKey));
+        getCourseAccessStatus(resolvedCourseKey).then(setAccessDetail).catch(() => {});
         const successPayload = JSON.stringify({
           courseTitle: course.title,
           courseId: course.id,
@@ -282,7 +285,8 @@ export const CourseDetailPage: React.FC<CourseDetailPageProps> = ({
             if (verifyRes.success) {
               setPaymentState('idle');
               dispatch(markCourseAsEnrolled(course.id));
-              dispatch(fetchCourseContent(numericCourseId));
+              dispatch(fetchCourseContent(resolvedCourseKey));
+              getCourseAccessStatus(resolvedCourseKey).then(setAccessDetail).catch(() => {});
               dispatch(fetchMyEnrollments());
               if (onShowToast) onShowToast('Payment verified successfully! Access granted.', 'success');
               const successPayload = JSON.stringify({
@@ -334,8 +338,12 @@ export const CourseDetailPage: React.FC<CourseDetailPageProps> = ({
     }).format(p);
   };
 
-  const isCurrentCourse = course && course.id === numericCourseId;
-  const isStillLoading = !isNaN(numericCourseId) && (loading || (!isCurrentCourse && !error));
+  const isCurrentCourse = Boolean(
+    course &&
+      (String(course.id) === resolvedCourseKey ||
+        String(course.slug || '') === resolvedCourseKey)
+  );
+  const isStillLoading = Boolean(resolvedCourseKey) && (loading || (!isCurrentCourse && !error));
 
   if (isStillLoading) {
     return (
@@ -355,9 +363,9 @@ export const CourseDetailPage: React.FC<CourseDetailPageProps> = ({
         <h2 className="text-xl font-bold text-gray-900 mb-2">Course Unavailable</h2>
         <p className="text-sm text-gray-600 max-w-md mb-6">{error || 'Could not locate the requested course.'}</p>
         <div className="flex items-center gap-3">
-          {!isNaN(numericCourseId) && (
+          {resolvedCourseKey && (
             <button
-              onClick={() => dispatch(fetchCourseContent(numericCourseId))}
+              onClick={() => dispatch(fetchCourseContent(resolvedCourseKey))}
               className="px-5 py-2.5 bg-lime-600 text-white font-semibold rounded-xl hover:bg-lime-700 transition-colors cursor-pointer"
             >
               Retry
