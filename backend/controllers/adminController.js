@@ -2578,6 +2578,13 @@ exports.getAdminSystemInfo = async (req, res, next) => {
 // @access  Public / Private (Admin)
 exports.getSocialProof = async (req, res, next) => {
   try {
+    try {
+      const record = await DomainFlowConfig.findOne({ configKey: 'socialProof' });
+      if (record && record.config) {
+        return res.status(200).json({ success: true, data: record.config });
+      }
+    } catch {}
+
     const filePath = path.join(__dirname, '../data/socialProof.json');
     if (fs.existsSync(filePath)) {
       const data = JSON.parse(fs.readFileSync(filePath, 'utf8'));
@@ -2622,17 +2629,39 @@ exports.getSocialProof = async (req, res, next) => {
 // @access  Private (Admin)
 exports.updateSocialProof = async (req, res, next) => {
   try {
-    const dataDir = path.join(__dirname, '../data');
-    if (!fs.existsSync(dataDir)) {
-      fs.mkdirSync(dataDir, { recursive: true });
+    const payload = req.body || {};
+
+    try {
+      const existing = await DomainFlowConfig.findOne({ configKey: 'socialProof' });
+      if (existing) {
+        existing.config = payload;
+        existing.updatedAt = new Date().toISOString();
+        await existing.save();
+      } else {
+        await DomainFlowConfig.create({
+          configKey: 'socialProof',
+          config: payload,
+          createdAt: new Date().toISOString(),
+          updatedAt: new Date().toISOString(),
+        });
+      }
+    } catch (dbErr) {
+      console.warn('[updateSocialProof] Firestore write warning:', dbErr.message);
     }
-    const filePath = path.join(dataDir, 'socialProof.json');
-    fs.writeFileSync(filePath, JSON.stringify(req.body, null, 2), 'utf8');
+
+    try {
+      const dataDir = path.join(__dirname, '../data');
+      if (!fs.existsSync(dataDir)) {
+        fs.mkdirSync(dataDir, { recursive: true });
+      }
+      const filePath = path.join(dataDir, 'socialProof.json');
+      fs.writeFileSync(filePath, JSON.stringify(payload, null, 2), 'utf8');
+    } catch {}
 
     res.status(200).json({
       success: true,
       message: 'Social proof & hiring partners updated successfully',
-      data: req.body,
+      data: payload,
     });
   } catch (error) {
     next(error);
@@ -2644,6 +2673,13 @@ exports.updateSocialProof = async (req, res, next) => {
 // @access  Public / Private (Admin)
 exports.getMissionSection = async (req, res, next) => {
   try {
+    try {
+      const record = await DomainFlowConfig.findOne({ configKey: 'missionSection' });
+      if (record && record.config) {
+        return res.status(200).json({ success: true, data: record.config });
+      }
+    } catch {}
+
     const filePath = path.join(__dirname, '../data/missionSection.json');
     if (fs.existsSync(filePath)) {
       const data = JSON.parse(fs.readFileSync(filePath, 'utf8'));
@@ -2672,17 +2708,39 @@ exports.getMissionSection = async (req, res, next) => {
 // @access  Private (Admin)
 exports.updateMissionSection = async (req, res, next) => {
   try {
-    const dataDir = path.join(__dirname, '../data');
-    if (!fs.existsSync(dataDir)) {
-      fs.mkdirSync(dataDir, { recursive: true });
+    const payload = req.body || {};
+
+    try {
+      const existing = await DomainFlowConfig.findOne({ configKey: 'missionSection' });
+      if (existing) {
+        existing.config = payload;
+        existing.updatedAt = new Date().toISOString();
+        await existing.save();
+      } else {
+        await DomainFlowConfig.create({
+          configKey: 'missionSection',
+          config: payload,
+          createdAt: new Date().toISOString(),
+          updatedAt: new Date().toISOString(),
+        });
+      }
+    } catch (dbErr) {
+      console.warn('[updateMissionSection] Firestore write warning:', dbErr.message);
     }
-    const filePath = path.join(dataDir, 'missionSection.json');
-    fs.writeFileSync(filePath, JSON.stringify(req.body, null, 2), 'utf8');
+
+    try {
+      const dataDir = path.join(__dirname, '../data');
+      if (!fs.existsSync(dataDir)) {
+        fs.mkdirSync(dataDir, { recursive: true });
+      }
+      const filePath = path.join(dataDir, 'missionSection.json');
+      fs.writeFileSync(filePath, JSON.stringify(payload, null, 2), 'utf8');
+    } catch {}
 
     res.status(200).json({
       success: true,
       message: 'Our Mission & Foundation section updated successfully',
-      data: req.body,
+      data: payload,
     });
   } catch (error) {
     next(error);

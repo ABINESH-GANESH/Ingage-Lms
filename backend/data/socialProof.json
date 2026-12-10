@@ -7,7 +7,7 @@
   "avatarBadgeText": "+10k",
   "avatars": [
     "https://res.cloudinary.com/a3mwhtqs/image/upload/v1795177501/ingage_lms/avatars/u8pbpwkyhrz0v8cnmvyt.jpg",
-    "https://res.cloudinary.com/a3mwhtqs/image/upload/v1796715300/ingage_lms/avatars/scofoderg069i8lg31iq.jpg",
+    "/api/upload/proxy-image?url=https%3A%2F%2Fres.cloudinary.com%2Fa3mwhtqs%2Fimage%2Fupload%2Fv1796887242%2Fingage_lms%2Favatars%2Fyrgxtdknoeolenp6uisw.jpg",
     "https://res.cloudinary.com/a3mwhtqs/image/upload/v1795513688/ingage_lms/avatars/flrapyjm3xfrdtdlzz6h.jpg",
     "https://res.cloudinary.com/a3mwhtqs/image/upload/v1795513723/ingage_lms/avatars/r7zmchbxyctzmwaahc7t.jpg"
   ],
