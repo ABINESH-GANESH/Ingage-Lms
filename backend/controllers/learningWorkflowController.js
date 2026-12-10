@@ -1864,7 +1864,17 @@ exports.deleteStudioPath = async (req, res, next) => {
     const career = await findCareerDoc(pathId);
     if (!career) return res.status(404).json({ success: false, message: 'Learning Path not found' });
 
-    await Career.findByIdAndDelete(career._id || career.id);
+    const carId = String(career._id || career.id);
+    const careerKeys = Array.from(
+      new Set([String(pathId), carId, career.slug ? String(career.slug) : ''].filter(Boolean))
+    );
+    await Enrollment.deleteMany({
+      $or: [
+        { career: { $in: careerKeys } },
+        { careerPathId: { $in: careerKeys } },
+      ],
+    });
+    await Career.findByIdAndDelete(carId);
     res.status(200).json({ success: true, message: 'Learning Path deleted successfully' });
   } catch (error) {
     console.error(`[learningWorkflowController] Handler error (${req.originalUrl || req.url}):`, error.message);
@@ -2325,22 +2335,39 @@ exports.deleteStudioCourse = async (req, res, next) => {
     }
 
     const cId = String(course._id || course.id);
+    const courseKeys = Array.from(
+      new Set([String(courseId), cId, course.slug ? String(course.slug) : ''].filter(Boolean))
+    );
 
     // Remove course from all paths
     const allCareers = await Career.find();
     for (const car of allCareers) {
-      const courses = Array.isArray(car.courses)
-        ? car.courses.map((x) => String(typeof x === 'object' ? x.courseId || x.id || x._id : x))
-        : [];
-      if (courses.includes(cId)) {
-        car.courses = courses.filter((id) => id !== cId);
-        car.assignedCoursesCount = car.courses.length;
+      let changed = false;
+      if (Array.isArray(car.courses)) {
+        const courses = car.courses.map((x) => String(typeof x === 'object' ? x.courseId || x.id || x._id : x));
+        if (courses.some((id) => courseKeys.includes(id))) {
+          car.courses = courses.filter((id) => !courseKeys.includes(id));
+          car.assignedCoursesCount = car.courses.length;
+          changed = true;
+        }
+      }
+      if (Array.isArray(car.assignedCourses)) {
+        const before = car.assignedCourses.length;
+        car.assignedCourses = car.assignedCourses.filter((x) => {
+          const itemVal = String(x.id || x.courseId || x._id);
+          return !courseKeys.includes(itemVal);
+        });
+        if (car.assignedCourses.length !== before) changed = true;
+      }
+      if (changed) {
         await car.save();
       }
     }
 
-    // Clean up activities & quizzes
-    const acts = await Activity.find({ courseId: cId });
+    // Clean up enrollments, progress, activities & quizzes
+    await Enrollment.deleteMany({ course: { $in: courseKeys } });
+    await ActivityProgress.deleteMany({ courseId: { $in: courseKeys } });
+    const acts = await Activity.find({ courseId: { $in: courseKeys } });
     for (const a of acts) {
       if (a.quizId) {
         await QuizQuestion.deleteMany({ quiz: String(a.quizId) });

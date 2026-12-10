@@ -508,88 +508,7 @@ async function ensureCourseMigrated(course, aliasIds = []) {
     }
   }
 
-  // If course had no activities at all, ensure at least 1 LESSON activity exists if course has previewVideo
-  if (createdActivities.length === 0) {
-    const firstLesson = await Activity.create({
-      courseId: cId,
-      type: 'LESSON',
-      lessonFormat: course.previewVideo ? 'video' : 'notes',
-      title: `${course.title} Overview & Foundations`,
-      description: course.description || `Core foundations and practical walkthrough for ${course.title}.`,
-      displayOrder: orderCounter++,
-      duration: '15 min',
-      durationSeconds: 900,
-      points: 25,
-      videoType: course.previewVideo && course.previewVideo.includes('youtu') ? 'youtube' : 'upload',
-      videoUrl: course.previewVideo || '',
-      documentContent: `# ${course.title}\n\n${course.description || 'Welcome to this course. Complete the lesson and knowledge check to earn your course badge.'}`,
-      isRequired: true,
-      isFreePreview: true,
-      published: true,
-    });
-    createdActivities.push(firstLesson);
-  }
-
-  // Ensure standard 4-activity workflow includes CHECK, COMPLETION, and SURVEY
-  if (!hasCheck) {
-    const checkAct = await Activity.create({
-      courseId: cId,
-      type: 'CHECK',
-      title: `${course.title} Knowledge Check`,
-      description: 'Required assessment quiz. Pass with at least 70% to unlock your completion badge.',
-      displayOrder: orderCounter++,
-      duration: '10 min',
-      durationSeconds: 600,
-      points: 50,
-      passPercentage: 70,
-      isRequired: true,
-      isFreePreview: false,
-      published: true,
-    });
-    await ensureCheckQuizForActivity(course, checkAct, []);
-    createdActivities.push(checkAct);
-  }
-
-  if (!hasCompletion) {
-    const compAct = await Activity.create({
-      courseId: cId,
-      type: 'COMPLETION',
-      title: `Claim Your ${course.title} Badge`,
-      description: 'Complete all required lessons and pass the Check quiz to unlock and claim your verified badge & certificate.',
-      displayOrder: orderCounter++,
-      duration: '2 min',
-      durationSeconds: 120,
-      points: 100,
-      badgeTitle: `${course.title} Completion Badge`,
-      badgeDescription: `Awarded for completing all required activities and assessments in ${course.title}.`,
-      isRequired: false,
-      isFreePreview: false,
-      published: true,
-    });
-    createdActivities.push(compAct);
-  }
-
-  if (!hasSurvey) {
-    const surveyAct = await Activity.create({
-      courseId: cId,
-      type: 'SURVEY',
-      title: 'Course Feedback Survey',
-      description: 'Share quick feedback on your learning experience to help improve this course.',
-      displayOrder: orderCounter++,
-      duration: '3 min',
-      durationSeconds: 180,
-      points: 15,
-      isRequired: false,
-      isFreePreview: false,
-      published: true,
-      surveyQuestions: [
-        { id: 'q_rating', type: 'rating', prompt: 'How would you rate this course overall?' },
-        { id: 'q_clarity', type: 'choice', prompt: 'How clear and practical were the lessons?', options: ['Very clear', 'Clear', 'Somewhat clear', 'Needs improvement'] },
-        { id: 'q_comment', type: 'text', prompt: 'What did you find most valuable or what should we improve?' },
-      ],
-    });
-    createdActivities.push(surveyAct);
-  }
+  // Only migrate real legacy lessons/modules/phases; never auto-create placeholder lessons, quizzes, badges, or surveys.
 
   // Migrate any historical LessonProgress records to ActivityProgress
   try {
@@ -687,34 +606,7 @@ async function ensurePathMigrated(career) {
     }
   } catch {}
 
-  // If still no linked courses, create a primary Course for this Learning Path and migrate legacy phases/modules/videos into it
-  if (linkedRefs.length === 0) {
-    try {
-      const newCourse = await Course.create({
-        title: career.title || 'Career Course',
-        slug: careerSlug || `course-${careerId}`,
-        description:
-          career.description ||
-          `Comprehensive hands-on course for ${career.title || 'this career path'}, covering core foundations, verified knowledge checks, and completion credentials.`,
-        shortDescription: career.shortDescription || (career.description ? String(career.description).slice(0, 150) : ''),
-        categoryName: career.category || 'Technology',
-        category: career.category || 'Technology',
-        level: career.level || 'Intermediate',
-        duration: career.duration || '4 Weeks',
-        thumbnail: career.imageUrl || career.thumbnail || '',
-        instructorName: career.managedBy || 'INGAGE EDUTECH Faculty',
-        price: Number(career.price || 0),
-        discountPrice: Number(career.discountPrice || career.offerPrice || career.price || 0),
-        isFree: Number(career.price || 0) === 0,
-        published: career.published !== false,
-        status: career.published === false ? 'DRAFT' : 'PUBLISHED',
-        learningPathId: careerId,
-      });
-      linkedRefs.push(newCourse);
-    } catch (createErr) {
-      console.warn('Non-fatal: could not auto-create primary course for path:', createErr.message);
-    }
-  }
+  // Do not auto-create placeholder courses for empty Learning Paths; only use courses explicitly created/assigned by Admin.
 
   // Persist normalized course IDs on career if not yet stored
   const normalizedIds = linkedRefs.filter(Boolean).map((c) => String(c._id || c.id));
