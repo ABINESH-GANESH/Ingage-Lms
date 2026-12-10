@@ -6,6 +6,8 @@ const {
   updateVideoTranscript,
   getVideoCaptionsVtt,
   importVideoTranscript,
+  generateVideoTranscript,
+  generatePreviewTranscript,
 } = require('../controllers/videoTranscriptController');
 const { protect, authorize } = require('../middleware/auth');
 
@@ -39,9 +41,32 @@ const handleSubtitleFile = (req, res, next) => {
   });
 };
 
+router.post(
+  '/transcript/generate-preview',
+  protect,
+  authorize('admin', 'instructor', 'faculty'),
+  generatePreviewTranscript
+);
 router.get('/:id/transcript', getVideoTranscript);
-router.put('/:id/transcript', protect, authorize('admin'), updateVideoTranscript);
+router.put(
+  '/:id/transcript',
+  protect,
+  authorize('admin', 'instructor', 'faculty'),
+  updateVideoTranscript
+);
+router.post(
+  '/:id/transcript/generate',
+  protect,
+  authorize('admin', 'instructor', 'faculty'),
+  generateVideoTranscript
+);
 router.get('/:id/captions.vtt', getVideoCaptionsVtt);
-router.post('/:id/transcript/import', protect, authorize('admin'), handleSubtitleFile, importVideoTranscript);
+router.post(
+  '/:id/transcript/import',
+  protect,
+  authorize('admin', 'instructor', 'faculty'),
+  handleSubtitleFile,
+  importVideoTranscript
+);
 
 module.exports = router;

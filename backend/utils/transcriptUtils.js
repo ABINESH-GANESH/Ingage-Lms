@@ -1,6 +1,6 @@
 /**
- * Utilities for video transcript cues ({ start, text }), MM:SS formatting,
- * WebVTT generation, and SRT/VTT parsing.
+ * Utilities for video transcript segments ({ id, start, end, startTime, endTime, text }),
+ * MM:SS formatting, WebVTT generation, and SRT/VTT parsing.
  */
 
 function formatMmSs(totalSeconds) {
@@ -51,7 +51,8 @@ function parseTimestampToSeconds(raw) {
 }
 
 /**
- * Validate and normalize an array of cues into sorted [{ start: number, text: string }].
+ * Validate and normalize an array of cues into sorted canonical segments:
+ * [{ id, start, end, startTime, endTime, text }].
  * Throws an Error with statusCode 400 when validationStrict=true and an entry is invalid.
  */
 function normalizeTranscriptCues(input, { validationStrict = false } = {}) {
@@ -76,8 +77,24 @@ function normalizeTranscriptCues(input, { validationStrict = false } = {}) {
       continue;
     }
 
-    const rawStart = item.start !== undefined ? item.start : item.seconds !== undefined ? item.seconds : item.time;
+    const rawStart =
+      item.start !== undefined
+        ? item.start
+        : item.startTime !== undefined
+        ? item.startTime
+        : item.seconds !== undefined
+        ? item.seconds
+        : item.time;
     const startNum = typeof rawStart === 'number' ? rawStart : parseTimestampToSeconds(rawStart);
+
+    const rawEnd = item.end !== undefined ? item.end : item.endTime;
+    const endNum =
+      rawEnd !== undefined && rawEnd !== null && rawEnd !== ''
+        ? typeof rawEnd === 'number'
+          ? rawEnd
+          : parseTimestampToSeconds(rawEnd)
+        : null;
+
     const text = typeof item.text === 'string' ? item.text.trim() : '';
 
     if (startNum === null || !Number.isFinite(startNum) || startNum < 0) {
@@ -98,13 +115,40 @@ function normalizeTranscriptCues(input, { validationStrict = false } = {}) {
       continue;
     }
 
+    const cleanStart = Math.round(startNum * 1000) / 1000;
+    const cleanEnd =
+      endNum !== null && Number.isFinite(endNum) && endNum > cleanStart
+        ? Math.round(endNum * 1000) / 1000
+        : null;
+
     normalized.push({
-      start: Math.round(startNum * 1000) / 1000,
+      id: typeof item.id === 'string' && item.id.trim() ? item.id.trim() : '',
+      start: cleanStart,
+      end: cleanEnd,
       text,
     });
   }
 
-  return normalized.sort((a, b) => a.start - b.start);
+  normalized.sort((a, b) => a.start - b.start);
+
+  // Assign deterministic IDs and infer sensible endTime from next cue start when omitted
+  return normalized.map((cue, idx) => {
+    const nextStart = idx + 1 < normalized.length ? normalized[idx + 1].start : null;
+    const inferredEnd =
+      cue.end !== null
+        ? cue.end
+        : nextStart !== null && nextStart > cue.start
+        ? Math.round(nextStart * 1000) / 1000
+        : Math.round((cue.start + 5) * 1000) / 1000;
+    return {
+      id: cue.id || `segment_${idx + 1}`,
+      start: cue.start,
+      end: inferredEnd,
+      startTime: cue.start,
+      endTime: inferredEnd,
+      text: cue.text,
+    };
+  });
 }
 
 /**
@@ -189,8 +233,11 @@ function parseSubtitleContent(rawContent) {
     const timeLineIdx = lines.findIndex((l) => l.includes('-->'));
     if (timeLineIdx !== -1) {
       const timeLine = lines[timeLineIdx];
-      const startToken = timeLine.split('-->')[0].trim().split(/\s+/)[0];
+      const [rawStartSide = '', rawEndSide = ''] = timeLine.split('-->');
+      const startToken = rawStartSide.trim().split(/\s+/)[0];
+      const endToken = rawEndSide.trim().split(/\s+/)[0];
       const startSec = parseTimestampToSeconds(startToken);
+      const endSec = parseTimestampToSeconds(endToken);
       const cueText = lines
         .slice(timeLineIdx + 1)
         .join(' ')
@@ -199,7 +246,11 @@ function parseSubtitleContent(rawContent) {
         .trim();
 
       if (startSec !== null && cueText) {
-        cues.push({ start: startSec, text: cueText });
+        cues.push({
+          start: startSec,
+          ...(endSec !== null && endSec > startSec ? { end: endSec } : {}),
+          text: cueText,
+        });
       }
       continue;
     }

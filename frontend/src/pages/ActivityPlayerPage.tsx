@@ -158,36 +158,9 @@ export const ActivityPlayerPage: React.FC<ActivityPlayerPageProps> = ({
     setIsCelebrationModalOpen(true);
   }, []);
 
-  // Anti-Download, Dynamic Forensic Watermark & Anti-Screen-Record State
-  const [watermarkPos, setWatermarkPos] = useState({ top: '12%', left: '8%' });
-  const [watermarkTime, setWatermarkTime] = useState('');
+  // Anti-Download & Anti-Screen-Record State
   const [isScreenShieldActive, setIsScreenShieldActive] = useState(false);
   const [screenShieldReason, setScreenShieldReason] = useState<string | null>(null);
-
-  // Floating Watermark Timer (moves across quadrants to deter screen recording)
-  useEffect(() => {
-    const positions = [
-      { top: '10%', left: '8%' },
-      { top: '10%', left: '50%' },
-      { top: '65%', left: '50%' },
-      { top: '65%', left: '8%' },
-      { top: '38%', left: '26%' },
-    ];
-    let idx = 0;
-    const updateTime = () => {
-      const now = new Date();
-      setWatermarkTime(now.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' }));
-    };
-    updateTime();
-
-    const timer = setInterval(() => {
-      idx = (idx + 1) % positions.length;
-      setWatermarkPos(positions[idx]);
-      updateTime();
-    }, 6000);
-
-    return () => clearInterval(timer);
-  }, []);
 
   // Screen-Capture, Window Blur & DevTools Interception Shield
   useEffect(() => {
@@ -1257,9 +1230,14 @@ export const ActivityPlayerPage: React.FC<ActivityPlayerPageProps> = ({
                 : undefined
             }
             title={activity.title}
+            courseTitle={activity.course?.title}
+            durationLabel={activity.duration}
             youtubeId={ytId}
             initialPositionSeconds={activity.lastPositionSeconds || 0}
             externalVideoRef={videoRef}
+            initialCues={activity.transcript}
+            transcriptStatus={activity.transcriptStatus}
+            transcriptError={activity.transcriptError}
             onTimeUpdate={handleVideoProgressUpdate}
             onVideoEnded={() => {
               if (!activity.completed) {
@@ -1269,25 +1247,6 @@ export const ActivityPlayerPage: React.FC<ActivityPlayerPageProps> = ({
             onPreventContextMenu={(e) => e.preventDefault()}
             videoOverlay={
               <>
-                {/* Dynamic Floating Forensic Watermark (Deters phone filming & external screen recording) */}
-                <div
-                  className="absolute pointer-events-none select-none transition-all duration-1000 ease-in-out z-20"
-                  style={{
-                    top: watermarkPos.top,
-                    left: watermarkPos.left,
-                    opacity: 0.38,
-                  }}
-                >
-                  <div className="px-2.5 py-1 rounded-md bg-black/55 backdrop-blur-xs text-white text-[10px] sm:text-xs font-mono font-medium tracking-wide shadow-md flex items-center gap-1.5 border border-white/10">
-                    <ShieldCheck className="w-3 h-3 text-emerald-400 shrink-0" />
-                    <span className="truncate max-w-[120px] sm:max-w-none">{user?.name || user?.email || 'Verified Learner'}</span>
-                    <span>•</span>
-                    <span>ID: {user?.id || (user as any)?._id || 'ING-STU'}</span>
-                    <span>•</span>
-                    <span>{watermarkTime}</span>
-                  </div>
-                </div>
-
                 {/* Privacy Shield on Window Blur / Screen Capture Attempt */}
                 {isScreenShieldActive && (
                   <div className="absolute inset-0 bg-slate-950/95 backdrop-blur-md flex flex-col items-center justify-center p-6 text-center text-white z-30 select-none">

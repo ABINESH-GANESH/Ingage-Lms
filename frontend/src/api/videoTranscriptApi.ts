@@ -1,9 +1,23 @@
 import axios from 'axios';
 import { API_BASE_URL } from '../utils/apiBase';
 
+export type TranscriptStatus = 'pending' | 'processing' | 'completed' | 'failed';
+
 export interface TranscriptCue {
+  id?: string;
   start: number;
+  end?: number;
+  startTime?: number;
+  endTime?: number;
   text: string;
+}
+
+export interface VideoTranscriptMetaResponse {
+  videoId: string;
+  transcriptStatus: TranscriptStatus;
+  transcriptError?: string;
+  transcriptUpdatedAt?: string | null;
+  transcript: TranscriptCue[];
 }
 
 export function getTranscriptApiBase(): string {
@@ -55,7 +69,7 @@ export function parseTimeToSeconds(raw: string | number): number | null {
 }
 
 /**
- * Binary search for the last cue whose start <= currentTime.
+ * Binary search for the active transcript segment at `currentTime`.
  * Assumes `cues` is sorted ascending by `start`.
  */
 export function findActiveCueIndex(cues: TranscriptCue[], currentTime: number): number {
@@ -85,15 +99,52 @@ export function normalizeCuesClient(rawList: any[]): TranscriptCue[] {
 
   for (const item of rawList) {
     if (!item || typeof item !== 'object') continue;
-    const rawStart = item.start ?? item.seconds ?? item.time;
+    const rawStart = item.start ?? item.startTime ?? item.seconds ?? item.time;
     const startNum = typeof rawStart === 'number' ? rawStart : parseTimeToSeconds(rawStart);
+    const rawEnd = item.end ?? item.endTime;
+    const endNum =
+      rawEnd !== undefined && rawEnd !== null && rawEnd !== ''
+        ? typeof rawEnd === 'number'
+          ? rawEnd
+          : parseTimeToSeconds(rawEnd)
+        : null;
     const text = typeof item.text === 'string' ? item.text.trim() : '';
+
     if (startNum !== null && Number.isFinite(startNum) && startNum >= 0 && text) {
-      parsed.push({ start: Math.round(startNum * 1000) / 1000, text });
+      const cleanStart = Math.round(startNum * 1000) / 1000;
+      const cleanEnd =
+        endNum !== null && Number.isFinite(endNum) && endNum > cleanStart
+          ? Math.round(endNum * 1000) / 1000
+          : undefined;
+      parsed.push({
+        id: typeof item.id === 'string' && item.id.trim() ? item.id.trim() : undefined,
+        start: cleanStart,
+        startTime: cleanStart,
+        ...(cleanEnd !== undefined ? { end: cleanEnd, endTime: cleanEnd } : {}),
+        text,
+      });
     }
   }
 
-  return parsed.sort((a, b) => a.start - b.start);
+  parsed.sort((a, b) => a.start - b.start);
+
+  return parsed.map((cue, idx) => {
+    const nextStart = idx + 1 < parsed.length ? parsed[idx + 1].start : undefined;
+    const resolvedEnd =
+      cue.end !== undefined
+        ? cue.end
+        : nextStart !== undefined && nextStart > cue.start
+        ? nextStart
+        : Math.round((cue.start + 5) * 1000) / 1000;
+    return {
+      id: cue.id || `segment_${idx + 1}`,
+      start: cue.start,
+      end: resolvedEnd,
+      startTime: cue.start,
+      endTime: resolvedEnd,
+      text: cue.text,
+    };
+  });
 }
 
 /**
@@ -125,8 +176,11 @@ export function parseSubtitleTextClient(rawContent: string): TranscriptCue[] {
 
     const timeIdx = lines.findIndex((l) => l.includes('-->'));
     if (timeIdx !== -1) {
-      const startToken = lines[timeIdx].split('-->')[0].trim().split(/\s+/)[0];
+      const [rawStartSide = '', rawEndSide = ''] = lines[timeIdx].split('-->');
+      const startToken = rawStartSide.trim().split(/\s+/)[0];
+      const endToken = rawEndSide.trim().split(/\s+/)[0];
       const startSec = parseTimeToSeconds(startToken);
+      const endSec = parseTimeToSeconds(endToken);
       const cueText = lines
         .slice(timeIdx + 1)
         .join(' ')
@@ -134,7 +188,11 @@ export function parseSubtitleTextClient(rawContent: string): TranscriptCue[] {
         .replace(/\s+/g, ' ')
         .trim();
       if (startSec !== null && cueText) {
-        cues.push({ start: startSec, text: cueText });
+        cues.push({
+          start: startSec,
+          ...(endSec !== null && endSec > startSec ? { end: endSec } : {}),
+          text: cueText,
+        });
       }
       continue;
     }
@@ -151,7 +209,7 @@ export function parseSubtitleTextClient(rawContent: string): TranscriptCue[] {
     }
   }
 
-  return cues.sort((a, b) => a.start - b.start);
+  return normalizeCuesClient(cues);
 }
 
 export function getVideoCaptionsVttUrl(videoId: string): string {
@@ -167,6 +225,31 @@ export async function fetchVideoTranscript(videoId: string, signal?: AbortSignal
   const payload = res.data;
   const raw = Array.isArray(payload) ? payload : payload?.transcript || payload?.cues || [];
   return normalizeCuesClient(raw);
+}
+
+export async function fetchVideoTranscriptMeta(
+  videoId: string,
+  signal?: AbortSignal
+): Promise<VideoTranscriptMetaResponse> {
+  const res = await axios.get(
+    `${getTranscriptApiBase()}/videos/${encodeURIComponent(videoId)}/transcript?includeMeta=1`,
+    {
+      signal,
+      withCredentials: true,
+      headers: getAuthHeaders(),
+    }
+  );
+  const payload = res.data || {};
+  const raw = Array.isArray(payload) ? payload : payload?.transcript || payload?.cues || [];
+  const transcript = normalizeCuesClient(raw);
+  return {
+    videoId: payload.videoId || videoId,
+    transcriptStatus:
+      payload.transcriptStatus || (transcript.length > 0 ? 'completed' : 'pending'),
+    transcriptError: payload.transcriptError || '',
+    transcriptUpdatedAt: payload.transcriptUpdatedAt || null,
+    transcript,
+  };
 }
 
 export async function saveVideoTranscript(videoId: string, cues: TranscriptCue[]): Promise<TranscriptCue[]> {
@@ -185,6 +268,41 @@ export async function saveVideoTranscript(videoId: string, cues: TranscriptCue[]
   const payload = res.data;
   const saved = Array.isArray(payload) ? payload : payload?.transcript || payload?.cues || sorted;
   return normalizeCuesClient(saved);
+}
+
+export async function generateVideoTranscript(
+  videoId?: string | null,
+  options?: { videoUrl?: string; videoType?: string }
+): Promise<{
+  transcript: TranscriptCue[];
+  transcriptStatus: TranscriptStatus;
+  transcriptUpdatedAt?: string | null;
+}> {
+  const endpoint = videoId
+    ? `${getTranscriptApiBase()}/videos/${encodeURIComponent(videoId)}/transcript/generate`
+    : `${getTranscriptApiBase()}/videos/transcript/generate-preview`;
+
+  const res = await axios.post(
+    endpoint,
+    {
+      videoUrl: options?.videoUrl,
+      videoType: options?.videoType,
+    },
+    {
+      withCredentials: true,
+      headers: {
+        'Content-Type': 'application/json',
+        ...getAuthHeaders(),
+      },
+    }
+  );
+  const payload = res.data || {};
+  const transcript = normalizeCuesClient(payload.transcript || []);
+  return {
+    transcript,
+    transcriptStatus: payload.transcriptStatus || 'completed',
+    transcriptUpdatedAt: payload.transcriptUpdatedAt || null,
+  };
 }
 
 export async function importVideoTranscriptFile(videoId: string, file: File): Promise<TranscriptCue[]> {

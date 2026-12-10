@@ -27,6 +27,7 @@ const {
   toLegacyTranscripts,
   extractCuesFromActivity,
 } = require('../utils/transcriptUtils');
+const { generateAndSaveTranscriptForActivity } = require('../services/transcriptService');
 
 const isStaffRole = (user) => {
   if (!user || !user.role) return false;
@@ -360,6 +361,12 @@ async function buildCourseOverviewPayload(course, user, parentPath = null) {
       documentContent: act.type === 'LESSON' && (isStaff || !isLocked) ? act.documentContent || '' : undefined,
       transcript: syncedCues,
       transcripts: syncedCues && syncedCues.length > 0 ? toLegacyTranscripts(syncedCues) : undefined,
+      transcriptStatus:
+        act.type === 'LESSON'
+          ? act.transcriptStatus || (syncedCues && syncedCues.length > 0 ? 'completed' : 'pending')
+          : undefined,
+      transcriptError: act.type === 'LESSON' ? act.transcriptError || '' : undefined,
+      transcriptUpdatedAt: act.type === 'LESSON' ? act.transcriptUpdatedAt || act.updatedAt || null : undefined,
       passPercentage: act.type === 'CHECK' ? Number(act.passPercentage || 70) : undefined,
       questionsCount: act.type === 'CHECK' ? Number(act.questionsCount || 0) : undefined,
       badgeTitle: act.type === 'COMPLETION' ? act.badgeTitle || `${course.title} Badge` : undefined,
@@ -1080,6 +1087,10 @@ exports.getActivityById = async (req, res, next) => {
       const syncedCues = extractCuesFromActivity(activity);
       payload.transcript = syncedCues;
       payload.transcripts = syncedCues.length > 0 ? toLegacyTranscripts(syncedCues) : [];
+      payload.transcriptStatus =
+        activity.transcriptStatus || (syncedCues.length > 0 ? 'completed' : 'pending');
+      payload.transcriptError = activity.transcriptError || '';
+      payload.transcriptUpdatedAt = activity.transcriptUpdatedAt || activity.updatedAt || null;
     } else if (activity.type === 'CHECK') {
       const quiz = await ensureCheckQuizForActivity(course, activity);
       const questions = await QuizQuestion.find({ quiz: String(quiz._id) })
@@ -2549,6 +2560,14 @@ exports.createStudioActivity = async (req, res, next) => {
       : [];
     const normalizedCues = normalizeTranscriptCues(rawCueInput);
 
+    const nowIso = new Date().toISOString();
+    const initialStatus =
+      normalizedCues.length > 0
+        ? 'completed'
+        : normalizedType === 'LESSON' && lessonFormat === 'video' && videoUrl && req.body.autoGenerateTranscript !== false
+        ? 'processing'
+        : 'pending';
+
     const activity = await Activity.create({
       courseId: cId,
       type: normalizedType,
@@ -2575,11 +2594,20 @@ exports.createStudioActivity = async (req, res, next) => {
       documentContent,
       transcript: normalizedCues,
       transcripts: toLegacyTranscripts(normalizedCues),
+      transcriptStatus: initialStatus,
+      transcriptError: '',
+      transcriptUpdatedAt: nowIso,
       passPercentage: Number(passPercentage) || 70,
       badgeTitle: badgeTitle || `${course.title} Completion Badge`,
       badgeDescription: badgeDescription || `Awarded for completing all required activities in ${course.title}.`,
       surveyQuestions: Array.isArray(surveyQuestions) ? surveyQuestions : [],
     });
+
+    if (initialStatus === 'processing') {
+      void generateAndSaveTranscriptForActivity(activity, { videoUrl, videoType }).catch((err) => {
+        console.warn(`[Transcript Auto-Gen] Activity ${activity._id} skipped/failed:`, err.message);
+      });
+    }
 
     if (normalizedType === 'CHECK') {
       await saveQuizQuestionsForCheck(course, activity, quizQuestions, passPercentage);
@@ -2632,6 +2660,7 @@ exports.updateStudioActivity = async (req, res, next) => {
       'surveyQuestions',
     ];
 
+    const previousVideoUrl = String(activity.videoUrl || '').trim();
     updatable.forEach((field) => {
       if (req.body[field] !== undefined) {
         activity[field] = req.body[field];
@@ -2643,13 +2672,41 @@ exports.updateStudioActivity = async (req, res, next) => {
       const normalizedCues = normalizeTranscriptCues(Array.isArray(rawCues) ? rawCues : []);
       activity.transcript = normalizedCues;
       activity.transcripts = toLegacyTranscripts(normalizedCues);
+      activity.transcriptStatus = normalizedCues.length > 0 ? 'completed' : 'pending';
+      activity.transcriptError = '';
+      activity.transcriptUpdatedAt = new Date().toISOString();
+    }
+
+    const nextVideoUrl = String(activity.videoUrl || '').trim();
+    const shouldAutoGenerate =
+      activity.type === 'LESSON' &&
+      (activity.lessonFormat || 'video') === 'video' &&
+      Boolean(nextVideoUrl) &&
+      req.body.autoGenerateTranscript !== false &&
+      ((nextVideoUrl !== previousVideoUrl && (!Array.isArray(activity.transcript) || activity.transcript.length === 0)) ||
+        req.body.autoGenerateTranscript === true);
+
+    if (shouldAutoGenerate) {
+      activity.transcriptStatus = 'processing';
+      activity.transcriptError = '';
+      activity.transcriptUpdatedAt = new Date().toISOString();
     }
 
     if (req.body.isRequired !== undefined) {
       activity.isRequired = activity.type === 'CHECK' ? true : activity.type === 'COMPLETION' ? false : Boolean(req.body.isRequired);
     }
 
+    activity.updatedAt = new Date().toISOString();
     await activity.save();
+
+    if (shouldAutoGenerate) {
+      void generateAndSaveTranscriptForActivity(activity, {
+        videoUrl: nextVideoUrl,
+        videoType: activity.videoType || 'youtube',
+      }).catch((err) => {
+        console.warn(`[Transcript Auto-Gen] Activity ${activity._id} skipped/failed:`, err.message);
+      });
+    }
 
     if (activity.type === 'CHECK' && Array.isArray(req.body.quizQuestions)) {
       await saveQuizQuestionsForCheck(

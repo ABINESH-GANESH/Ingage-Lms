@@ -60,7 +60,14 @@ import { uploadMediaFile } from '../api/adminApi';
 import { uploadCourseVideo, uploadCourseDocument } from '../services/cloudinaryService';
 import { generateQuizFromContent } from '../api/aiApi';
 import { AdminTranscriptEditor } from '../components/learning/AdminTranscriptEditor';
-import { formatCueTime, normalizeCuesClient, parseSubtitleTextClient } from '../api/videoTranscriptApi';
+import {
+  TranscriptCue,
+  TranscriptStatus,
+  formatCueTime,
+  generateVideoTranscript,
+  normalizeCuesClient,
+  parseSubtitleTextClient,
+} from '../api/videoTranscriptApi';
 import { useAppSelector } from '../store/hooks';
 import { CHAMFER_OCTAGON_CLIP, ChamferCornerBrackets } from '../components/scifi-grid/OctagonCard';
 import { useToast } from '../components/toast/useToast.js';
@@ -204,6 +211,9 @@ export const CourseOverviewPage: React.FC<CourseOverviewPageProps> = ({
     published: boolean;
     transcripts: TranscriptSegmentDTO[];
     transcriptsRawText: string;
+    transcriptCues?: TranscriptCue[];
+    transcriptStatus?: TranscriptStatus;
+    transcriptError?: string;
   }>({
     type: 'LESSON',
     title: '',
@@ -222,6 +232,9 @@ export const CourseOverviewPage: React.FC<CourseOverviewPageProps> = ({
     published: true,
     transcripts: [],
     transcriptsRawText: '',
+    transcriptCues: [],
+    transcriptStatus: 'pending',
+    transcriptError: '',
   });
 
   const thumbnailInputRef = useRef<HTMLInputElement | null>(null);
@@ -454,7 +467,31 @@ export const CourseOverviewPage: React.FC<CourseOverviewPageProps> = ({
         ...prev,
         videoUrl: finalUrl,
       }));
-      showToast('Video uploaded successfully from device!');
+      showToast('Video uploaded successfully! Generating transcript automatically...');
+      if ((activityForm.transcripts || []).length === 0) {
+        setActivityForm((prev) => ({ ...prev, transcriptStatus: 'processing', transcriptError: '' }));
+        void generateVideoTranscript(editingActivityId, { videoUrl: finalUrl, videoType: 'upload' })
+          .then((gen) => {
+            const legacy = gen.transcript.map((c) => ({
+              time: formatCueTime(c.start),
+              seconds: c.start,
+              text: c.text,
+            }));
+            setActivityForm((prev) => ({
+              ...prev,
+              transcriptCues: gen.transcript,
+              transcripts: legacy,
+              transcriptsRawText: legacy.map((l) => `${l.time} ${l.text}`).join('\n'),
+              transcriptStatus: 'completed',
+              transcriptError: '',
+            }));
+            showToast(`Auto-generated ${gen.transcript.length} transcript segments!`);
+          })
+          .catch((genErr: any) => {
+            const msg = genErr?.response?.data?.message || genErr?.message || 'Auto-transcription skipped.';
+            setActivityForm((prev) => ({ ...prev, transcriptStatus: 'failed', transcriptError: msg }));
+          });
+      }
     } catch (err: any) {
       // Fallback to uploadMediaFile
       try {
@@ -598,6 +635,9 @@ export const CourseOverviewPage: React.FC<CourseOverviewPageProps> = ({
       published: true,
       transcripts: [],
       transcriptsRawText: '',
+      transcriptCues: [],
+      transcriptStatus: 'pending',
+      transcriptError: '',
     });
     setActivityModalOpen(true);
   };
@@ -643,6 +683,10 @@ export const CourseOverviewPage: React.FC<CourseOverviewPageProps> = ({
       published: (act as any).published !== false,
       transcripts: existingTranscripts,
       transcriptsRawText,
+      transcriptCues: rawCues,
+      transcriptStatus:
+        (act as any).transcriptStatus || (rawCues.length > 0 ? 'completed' : 'pending'),
+      transcriptError: (act as any).transcriptError || '',
     });
     setActivityModalOpen(true);
   };
@@ -653,7 +697,11 @@ export const CourseOverviewPage: React.FC<CourseOverviewPageProps> = ({
 
     try {
       setSavingActivity(true);
-      const normalizedCues = normalizeCuesClient(activityForm.transcripts);
+      const normalizedCues = normalizeCuesClient(
+        activityForm.transcriptCues && activityForm.transcriptCues.length > 0
+          ? activityForm.transcriptCues
+          : activityForm.transcripts
+      );
       const payload: Partial<StudioActivityDTO> = {
         type: activityForm.type,
         title: activityForm.title,
@@ -1909,10 +1957,18 @@ export const CourseOverviewPage: React.FC<CourseOverviewPageProps> = ({
                       <div className="pt-3 border-t border-blue-200/60 space-y-2.5">
                         <AdminTranscriptEditor
                           videoId={editingActivityId}
-                          cues={(activityForm.transcripts || []).map((t) => ({
-                            start: Number(t.seconds || 0),
-                            text: String(t.text || ''),
-                          }))}
+                          videoUrl={activityForm.videoUrl}
+                          videoType={activityForm.videoUrl?.includes('youtu') ? 'youtube' : 'upload'}
+                          cues={
+                            activityForm.transcriptCues && activityForm.transcriptCues.length > 0
+                              ? activityForm.transcriptCues
+                              : (activityForm.transcripts || []).map((t) => ({
+                                  start: Number(t.seconds || 0),
+                                  text: String(t.text || ''),
+                                }))
+                          }
+                          transcriptStatus={activityForm.transcriptStatus}
+                          transcriptError={activityForm.transcriptError}
                           onChange={(cues) => {
                             const legacy = cues.map((c) => ({
                               time: formatCueTime(c.start),
@@ -1921,87 +1977,20 @@ export const CourseOverviewPage: React.FC<CourseOverviewPageProps> = ({
                             }));
                             setActivityForm((prev) => ({
                               ...prev,
+                              transcriptCues: cues,
                               transcripts: legacy,
                               transcriptsRawText: legacy.map((l) => `${l.time} ${l.text}`).join('\n'),
                             }));
                           }}
+                          onStatusChange={(st, errMsg) =>
+                            setActivityForm((prev) => ({
+                              ...prev,
+                              transcriptStatus: st,
+                              transcriptError: errMsg || '',
+                            }))
+                          }
                           onNotify={(msg, type) => showToast(msg, type === 'error' ? 'error' : 'success')}
                         />
-                      </div>
-
-                      {/* Dedicated Voice Transcript & Timeline Editor */}
-                      <div className="pt-3 border-t border-blue-200/60 space-y-2">
-                        <div className="flex items-center justify-between flex-wrap gap-2">
-                          <label className="font-semibold text-slate-800 text-xs sm:text-sm flex items-center gap-1.5">
-                            <FileText className="w-4 h-4 text-indigo-600" />
-                            <span>Voice Transcript & Timeline</span>
-                            {activityForm.transcripts.length > 0 && (
-                              <span className="px-2 py-0.5 rounded-full bg-indigo-100 text-indigo-700 text-[10px] font-semibold">
-                                {activityForm.transcripts.length} cues
-                              </span>
-                            )}
-                          </label>
-
-                          <div className="flex items-center gap-2">
-                            {/* Hidden SRT/VTT file input */}
-                            <input
-                              ref={srtFileInputRef}
-                              type="file"
-                              accept=".vtt,.srt,.txt"
-                              className="hidden"
-                              onChange={handleSrtFileUpload}
-                            />
-                            <button
-                              type="button"
-                              onClick={() => srtFileInputRef.current?.click()}
-                              className="text-[11px] text-indigo-600 hover:text-indigo-800 font-medium flex items-center gap-1 hover:underline cursor-pointer"
-                            >
-                              <FileUp className="w-3 h-3" /> Upload .SRT / .VTT
-                            </button>
-
-                            <button
-                              type="button"
-                              onClick={handleAutoGenerateTimeline}
-                              className="text-[11px] text-purple-600 hover:text-purple-800 font-medium flex items-center gap-1 hover:underline cursor-pointer"
-                            >
-                              <Sparkles className="w-3 h-3" /> Auto-Generate Timeline
-                            </button>
-                          </div>
-                        </div>
-
-                        <p className="text-[11px] text-slate-500">
-                          Add spoken voice transcripts with timestamps (e.g. <code className="bg-white px-1 py-0.5 rounded border text-slate-700">00:00 Introduction to lesson</code>). These appear synchronized on the right side of the video player with click-to-seek timeline!
-                        </p>
-
-                        <textarea
-                          rows={4}
-                          value={activityForm.transcriptsRawText}
-                          onChange={(e) => handleTranscriptsTextChange(e.target.value)}
-                          placeholder={`00:00 Welcome to this lesson\n00:15 Overview of core concepts\n01:30 Step-by-step implementation\n03:45 Summary and next steps`}
-                          className="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white text-xs font-mono text-slate-700 focus:outline-none focus:ring-2 focus:ring-indigo-500"
-                        />
-
-                        {/* Live Preview of parsed transcript segments */}
-                        {activityForm.transcripts.length > 0 && (
-                          <div className="max-h-24 overflow-y-auto p-2 rounded-xl bg-white border border-slate-200 space-y-1">
-                            <div className="text-[10px] font-semibold uppercase tracking-wider text-slate-400">
-                              Timeline Preview ({activityForm.transcripts.length} segments):
-                            </div>
-                            {activityForm.transcripts.slice(0, 4).map((cue, idx) => (
-                              <div key={idx} className="flex items-center gap-2 text-xs text-slate-600">
-                                <span className="px-1.5 py-0.2 rounded bg-blue-100 text-blue-800 font-mono text-[10px] font-bold shrink-0">
-                                  {cue.time}
-                                </span>
-                                <span className="truncate">{cue.text}</span>
-                              </div>
-                            ))}
-                            {activityForm.transcripts.length > 4 && (
-                              <div className="text-[10px] text-slate-400 italic">
-                                + {activityForm.transcripts.length - 4} more timeline cues
-                              </div>
-                            )}
-                          </div>
-                        )}
                       </div>
                     </div>
                   )}

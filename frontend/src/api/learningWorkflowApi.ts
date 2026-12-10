@@ -172,8 +172,11 @@ export interface ActivityDetailDTO extends ActivityCardDTO {
   videoUrl?: string;
   documentUrl?: string;
   documentContent?: string;
-  transcript?: { start: number; text: string }[];
+  transcript?: { id?: string; start: number; end?: number; startTime?: number; endTime?: number; text: string }[];
   transcripts?: TranscriptSegmentDTO[];
+  transcriptStatus?: 'pending' | 'processing' | 'completed' | 'failed';
+  transcriptError?: string;
+  transcriptUpdatedAt?: string | null;
   quiz?: {
     id: string;
     title: string;
@@ -230,8 +233,11 @@ export interface StudioActivityDTO {
   videoUrl?: string;
   documentUrl?: string;
   documentContent?: string;
-  transcript?: { start: number; text: string }[];
+  transcript?: { id?: string; start: number; end?: number; startTime?: number; endTime?: number; text: string }[];
   transcripts?: TranscriptSegmentDTO[];
+  transcriptStatus?: 'pending' | 'processing' | 'completed' | 'failed';
+  transcriptError?: string;
+  transcriptUpdatedAt?: string | null;
   passPercentage?: number;
   quizQuestions?: StudioQuizQuestionPayload[];
   badgeTitle?: string;

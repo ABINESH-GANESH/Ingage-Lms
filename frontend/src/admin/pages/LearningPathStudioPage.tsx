@@ -62,7 +62,10 @@ import {
 import { uploadMediaFile } from '../../api/adminApi';
 import { generateQuizFromContent } from '../../api/aiApi';
 import { AdminTranscriptEditor } from '../../components/learning/AdminTranscriptEditor';
-import { normalizeCuesClient } from '../../api/videoTranscriptApi';
+import {
+  generateVideoTranscript,
+  normalizeCuesClient,
+} from '../../api/videoTranscriptApi';
 import { FourPetalGlyph, GoogleSkillsFloralBadge } from '../../pages/LearningPathPage';
 
 interface LearningPathStudioPageProps {
@@ -652,6 +655,30 @@ export const LearningPathStudioPage: React.FC<LearningPathStudioPageProps> = ({
       );
       if (category === 'video') {
         setFormState((prev) => ({ ...prev, videoType: 'upload', videoUrl: res.url }));
+        if (!Array.isArray(formState.transcript) || formState.transcript.length === 0) {
+          setFormState((prev) => ({ ...prev, transcriptStatus: 'processing', transcriptError: '' }));
+          void generateVideoTranscript(editingActivityId, {
+            videoUrl: res.url,
+            videoType: 'upload',
+          })
+            .then((gen) => {
+              setFormState((prev) => ({
+                ...prev,
+                transcript: gen.transcript,
+                transcriptStatus: 'completed',
+                transcriptError: '',
+              }));
+              notify(`Auto-generated ${gen.transcript.length} transcript segments!`, 'success');
+            })
+            .catch((genErr: any) => {
+              const msg = genErr?.response?.data?.message || genErr?.message || 'Auto-transcription skipped.';
+              setFormState((prev) => ({
+                ...prev,
+                transcriptStatus: 'failed',
+                transcriptError: msg,
+              }));
+            });
+        }
       } else if (category === 'document') {
         setFormState((prev) => ({ ...prev, documentUrl: res.url, lessonFormat: 'pdf' }));
       } else {
@@ -2168,8 +2195,19 @@ export const LearningPathStudioPage: React.FC<LearningPathStudioPageProps> = ({
                   {/* Admin Synced Video Transcript Editor */}
                   <AdminTranscriptEditor
                     videoId={editingActivityId}
+                    videoUrl={formState.videoUrl}
+                    videoType={formState.videoType}
                     cues={Array.isArray(formState.transcript) ? formState.transcript : []}
+                    transcriptStatus={formState.transcriptStatus}
+                    transcriptError={formState.transcriptError}
                     onChange={(cues) => setFormState({ ...formState, transcript: cues })}
+                    onStatusChange={(st, errMsg) =>
+                      setFormState((prev) => ({
+                        ...prev,
+                        transcriptStatus: st,
+                        transcriptError: errMsg || '',
+                      }))
+                    }
                     onNotify={notify}
                   />
                 </div>

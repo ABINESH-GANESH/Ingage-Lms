@@ -6,7 +6,6 @@ const Enrollment = require('../models/Enrollment');
 const Review = require('../models/Review');
 const Career = require('../models/Career');
 const { ensureCourseMigrated } = require('../services/learningMigrationService');
-const { evaluateModuleActivityCompletion } = require('./learningWorkflowController');
 
 // @desc    Get all courses with search, filters, sorting & pagination
 // @route   GET /api/courses
@@ -537,9 +536,6 @@ exports.getCourseContent = async (req, res, next) => {
       },
     ];
 
-    const completedIdSet = new Set(completedIds);
-    const evalSummary = evaluateModuleActivityCompletion(publishedActivities, completedIdSet);
-
     res.status(200).json({
       id: course._id,
       title: course.title,
@@ -553,8 +549,8 @@ exports.getCourseContent = async (req, res, next) => {
       finalPrice: course.discountPrice || course.price,
       isEnrolled,
       progressPercentage:
-        publishedActivities.length > 0
-          ? evalSummary.progressPercentage
+        activityItems.length > 0
+          ? Math.min(100, Math.round((completedIds.length / activityItems.length) * 100))
           : enrollment?.progressPercentage || 0,
       completedLessonIds: completedIds,
       sections,

@@ -1,8 +1,18 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { AlertCircle, Loader2, RefreshCw, Search } from 'lucide-react';
+import {
+  AlertCircle,
+  BookOpen,
+  Clock,
+  Gauge,
+  Loader2,
+  RefreshCw,
+  Search,
+  Sparkles,
+} from 'lucide-react';
 import {
   TranscriptCue,
-  fetchVideoTranscript,
+  TranscriptStatus,
+  fetchVideoTranscriptMeta,
   findActiveCueIndex,
   formatCueTime,
   getVideoCaptionsVttUrl,
@@ -13,10 +23,14 @@ export interface VideoWithTranscriptProps {
   videoId: string;
   videoUrl?: string;
   title?: string;
+  courseTitle?: string;
+  durationLabel?: string;
   youtubeId?: string | null;
   initialPositionSeconds?: number;
   externalVideoRef?: React.RefObject<HTMLVideoElement | null>;
   initialCues?: TranscriptCue[];
+  transcriptStatus?: TranscriptStatus;
+  transcriptError?: string;
   onTimeUpdate?: (currentTime: number, duration: number) => void;
   onVideoEnded?: () => void;
   onPreventContextMenu?: (e: React.MouseEvent) => void;
@@ -24,6 +38,8 @@ export interface VideoWithTranscriptProps {
   fallbackVisual?: React.ReactNode;
   belowVideo?: React.ReactNode;
 }
+
+const PLAYBACK_SPEEDS = [0.75, 1, 1.25, 1.5, 2];
 
 function isCrossOriginUrl(targetUrl: string): boolean {
   if (!targetUrl || typeof window === 'undefined') return false;
@@ -35,14 +51,36 @@ function isCrossOriginUrl(targetUrl: string): boolean {
   }
 }
 
+function renderHighlightedText(text: string, query: string) {
+  const cleanQuery = query.trim();
+  if (!cleanQuery) return text;
+
+  const escaped = cleanQuery.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  const parts = text.split(new RegExp(`(${escaped})`, 'gi'));
+
+  return parts.map((part, i) =>
+    part.toLowerCase() === cleanQuery.toLowerCase() ? (
+      <mark key={i} className="bg-lime-200/80 text-[#172B4D] rounded px-0.5 font-semibold">
+        {part}
+      </mark>
+    ) : (
+      <React.Fragment key={i}>{part}</React.Fragment>
+    )
+  );
+}
+
 export const VideoWithTranscript: React.FC<VideoWithTranscriptProps> = ({
   videoId,
   videoUrl,
   title = 'Lesson Video',
+  courseTitle,
+  durationLabel,
   youtubeId,
   initialPositionSeconds = 0,
   externalVideoRef,
   initialCues,
+  transcriptStatus: initialStatus,
+  transcriptError: initialTranscriptError,
   onTimeUpdate,
   onVideoEnded,
   onPreventContextMenu,
@@ -66,32 +104,45 @@ export const VideoWithTranscript: React.FC<VideoWithTranscriptProps> = ({
   const [cues, setCues] = useState<TranscriptCue[]>(() =>
     initialCues ? normalizeCuesClient(initialCues) : []
   );
+  const [status, setStatus] = useState<TranscriptStatus>(
+    initialStatus || (initialCues && initialCues.length > 0 ? 'completed' : 'pending')
+  );
+  const [statusError, setStatusError] = useState<string>(initialTranscriptError || '');
   const [loading, setLoading] = useState<boolean>(true);
   const [error, setError] = useState<string | null>(null);
   const [searchQuery, setSearchQuery] = useState<string>('');
-  const [currentTime, setCurrentTime] = useState<number>(0);
+  const [currentTime, setCurrentTime] = useState<number>(initialPositionSeconds || 0);
+  const [playbackRate, setPlaybackRate] = useState<number>(1);
 
   const loadTranscript = useCallback(
-    async (signal?: AbortSignal) => {
+    async (signal?: AbortSignal, silent = false) => {
       if (!videoId) {
         setCues(initialCues ? normalizeCuesClient(initialCues) : []);
         setLoading(false);
         return;
       }
 
-      setLoading(true);
-      setError(null);
+      if (!silent) {
+        setLoading(true);
+        setError(null);
+      }
       try {
-        const fetched = await fetchVideoTranscript(videoId, signal);
-        setCues(fetched);
+        const meta = await fetchVideoTranscriptMeta(videoId, signal);
+        setCues(meta.transcript);
+        setStatus(meta.transcriptStatus);
+        setStatusError(meta.transcriptError || '');
       } catch (err: any) {
         if (err?.name === 'CanceledError' || err?.code === 'ERR_CANCELED') return;
-        setError(err?.response?.data?.message || 'Unable to load transcript.');
-        if (initialCues && initialCues.length > 0) {
-          setCues(normalizeCuesClient(initialCues));
+        if (!silent) {
+          setError(err?.response?.data?.message || 'Unable to load transcript.');
+          if (initialCues && initialCues.length > 0) {
+            setCues(normalizeCuesClient(initialCues));
+          }
         }
       } finally {
-        setLoading(false);
+        if (!silent) {
+          setLoading(false);
+        }
       }
     },
     [videoId, initialCues]
@@ -99,16 +150,42 @@ export const VideoWithTranscript: React.FC<VideoWithTranscriptProps> = ({
 
   useEffect(() => {
     const controller = new AbortController();
-    setCurrentTime(0);
+    setCurrentTime(initialPositionSeconds || 0);
     setSearchQuery('');
     cueItemRefs.current = {};
     youtubeDurationRef.current = 0;
     youtubeEndedSentRef.current = false;
-    loadTranscript(controller.signal);
+    loadTranscript(controller.signal, false);
     return () => controller.abort();
-  }, [loadTranscript]);
+  }, [loadTranscript, initialPositionSeconds]);
 
-  // Listen to YouTube IFrame API postMessage updates so watch % and transcript cues work on YouTube lessons too
+  // Poll cleanly while backend speech-to-text processing is running
+  useEffect(() => {
+    if (status !== 'processing' || !videoId) return;
+    const poll = window.setInterval(() => {
+      void loadTranscript(undefined, true);
+    }, 4500);
+    return () => window.clearInterval(poll);
+  }, [status, videoId, loadTranscript]);
+
+  // Keep HTML5 <video> playbackRate synced
+  useEffect(() => {
+    if (videoRef.current) {
+      videoRef.current.playbackRate = playbackRate;
+    }
+    if (youtubeId && youtubeIframeRef.current?.contentWindow) {
+      try {
+        youtubeIframeRef.current.contentWindow.postMessage(
+          JSON.stringify({ event: 'command', func: 'setPlaybackRate', args: [playbackRate] }),
+          '*'
+        );
+      } catch {
+        // ignore
+      }
+    }
+  }, [playbackRate, youtubeId, videoRef]);
+
+  // Listen to YouTube IFrame API postMessage updates so playback time, seek, and transcript sync work cleanly
   useEffect(() => {
     if (!youtubeId) return;
 
@@ -156,7 +233,7 @@ export const VideoWithTranscript: React.FC<VideoWithTranscriptProps> = ({
       } catch {
         // ignore
       }
-    }, 1000);
+    }, 500);
 
     return () => {
       window.removeEventListener('message', handleYtMessage);
@@ -205,6 +282,7 @@ export const VideoWithTranscript: React.FC<VideoWithTranscriptProps> = ({
 
   const handleLoadedMetadata = () => {
     if (videoRef.current) {
+      videoRef.current.playbackRate = playbackRate;
       const dur = videoRef.current.duration || 0;
       let nextPos = videoRef.current.currentTime || 0;
       if (initialPositionSeconds > 3 && (dur === 0 || initialPositionSeconds < dur - 5)) {
@@ -249,12 +327,36 @@ export const VideoWithTranscript: React.FC<VideoWithTranscriptProps> = ({
 
   const captionsUrl = videoId ? getVideoCaptionsVttUrl(videoId) : '';
   const needsCrossOrigin = Boolean(videoUrl && isCrossOriginUrl(videoUrl));
+  const ytStartParam =
+    initialPositionSeconds > 3 ? `&start=${Math.floor(initialPositionSeconds)}` : '';
 
   return (
     <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-8 items-start pt-2">
-      {/* Left Column: Video or Fallback Slide */}
-      <div className="lg:col-span-7 space-y-4">
-        <div className="rounded-2xl overflow-hidden border border-[#E0E2E5] bg-white shadow-xs">
+      {/* Left Section: Video Player + Lesson & Course Information + Speed Controls */}
+      <div className="lg:col-span-7 space-y-3.5">
+        <div className="rounded-2xl overflow-hidden border border-[#172B4D]/12 bg-white shadow-xs">
+          {/* Lesson & Course Header Bar */}
+          <div className="px-4 py-3 bg-[#F5F7FA] border-b border-[#172B4D]/10 flex flex-wrap items-center justify-between gap-2">
+            <div className="min-w-0">
+              {courseTitle && (
+                <div className="inline-flex items-center gap-1.5 text-[11px] font-bold text-[#143B7D] uppercase tracking-wider mb-0.5">
+                  <BookOpen className="w-3.5 h-3.5 text-[#8DB600] shrink-0" />
+                  <span className="truncate">{courseTitle}</span>
+                </div>
+              )}
+              <h1 className="text-sm sm:text-base font-bold text-[#172B4D] truncate leading-snug">
+                {title}
+              </h1>
+            </div>
+
+            {durationLabel && (
+              <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-white border border-[#172B4D]/12 text-[11px] font-semibold text-slate-600 shrink-0">
+                <Clock className="w-3 h-3 text-[#8DB600]" />
+                {durationLabel}
+              </span>
+            )}
+          </div>
+
           {videoUrl ? (
             <div
               className="aspect-video relative bg-black protected-video-player select-none overflow-hidden"
@@ -263,7 +365,7 @@ export const VideoWithTranscript: React.FC<VideoWithTranscriptProps> = ({
               {youtubeId ? (
                 <iframe
                   ref={youtubeIframeRef}
-                  src={`https://www.youtube.com/embed/${youtubeId}?rel=0&enablejsapi=1`}
+                  src={`https://www.youtube.com/embed/${youtubeId}?rel=0&enablejsapi=1${ytStartParam}`}
                   onLoad={() => {
                     try {
                       youtubeIframeRef.current?.contentWindow?.postMessage(
@@ -286,13 +388,15 @@ export const VideoWithTranscript: React.FC<VideoWithTranscriptProps> = ({
                     src={videoUrl}
                     crossOrigin={needsCrossOrigin ? 'anonymous' : undefined}
                     controls
-                    controlsList="nodownload noplaybackrate noremoteplayback"
+                    controlsList="nodownload noremoteplayback"
                     disablePictureInPicture
                     disableRemotePlayback
                     onContextMenu={onPreventContextMenu}
                     onLoadedMetadata={handleLoadedMetadata}
                     onTimeUpdate={syncPlaybackTime}
                     onSeeked={syncPlaybackTime}
+                    onPause={syncPlaybackTime}
+                    onPlay={syncPlaybackTime}
                     onEnded={onVideoEnded}
                     className="w-full h-full object-contain select-none"
                   >
@@ -313,55 +417,98 @@ export const VideoWithTranscript: React.FC<VideoWithTranscriptProps> = ({
           ) : (
             fallbackVisual
           )}
+
+          {/* Playback Speed & Timestamp Controls Footer */}
+          {videoUrl && (
+            <div className="px-4 py-2 bg-white border-t border-[#172B4D]/10 flex flex-wrap items-center justify-between gap-2 text-xs">
+              <div className="inline-flex items-center gap-1.5 text-slate-500 font-medium tabular-nums">
+                <span>Position:</span>
+                <span className="font-mono font-semibold text-[#172B4D]">
+                  {formatCueTime(currentTime)}
+                </span>
+              </div>
+
+              <div className="flex items-center gap-1.5 flex-wrap">
+                <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-slate-500 mr-0.5">
+                  <Gauge className="w-3.5 h-3.5 text-[#143B7D]" />
+                  Speed
+                </span>
+                {PLAYBACK_SPEEDS.map((spd) => (
+                  <button
+                    key={spd}
+                    type="button"
+                    onClick={() => setPlaybackRate(spd)}
+                    className={`px-2 py-0.5 rounded-full text-[11px] font-semibold transition-colors cursor-pointer ${
+                      playbackRate === spd
+                        ? 'bg-[#172B4D] text-white'
+                        : 'bg-[#F5F7FA] text-[#172B4D]/80 hover:bg-slate-200'
+                    }`}
+                  >
+                    {spd}x
+                  </button>
+                ))}
+              </div>
+            </div>
+          )}
         </div>
 
         {belowVideo}
       </div>
 
-      {/* Right Column (or Below on Mobile): Synced Transcript Panel */}
+      {/* Right Section (Stacks Below on Mobile/Tablet): Transcript Panel */}
       <div className="lg:col-span-5 space-y-3">
-        <div className="flex items-center justify-between gap-2 pb-1">
+        <div className="flex items-center justify-between gap-2 pb-0.5">
           <div className="flex items-center gap-2 flex-wrap">
-            <h2 className="text-lg font-medium text-[#1F1F1F]">Transcript</h2>
-            <span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 text-[10px] font-semibold border border-emerald-200">
-              <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" />
-              Synced Timeline
-            </span>
+            <h2 className="text-lg font-bold text-[#172B4D]">Transcript</h2>
+            {status === 'processing' ? (
+              <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-blue-50 text-[#143B7D] text-[10px] font-semibold border border-blue-200">
+                <Loader2 className="w-3 h-3 animate-spin" />
+                Generating Transcript...
+              </span>
+            ) : (
+              <span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full bg-lime-50 text-[#5B7A00] text-[10px] font-semibold border border-lime-200">
+                <span className="w-1.5 h-1.5 rounded-full bg-[#8DB600] animate-pulse" />
+                Synced Timeline
+              </span>
+            )}
           </div>
-          <span className="text-xs text-[#5F6368] font-mono shrink-0">
-            {cues.length} {cues.length === 1 ? 'cue' : 'cues'}
+          <span className="text-xs text-slate-500 font-mono shrink-0">
+            {searchQuery.trim()
+              ? `${filteredCues.length} / ${cues.length}`
+              : `${cues.length} ${cues.length === 1 ? 'segment' : 'segments'}`}
           </span>
         </div>
 
         {/* Search input */}
         <div className="relative">
-          <Search className="w-3.5 h-3.5 text-[#5F6368] absolute left-3 top-2.5" />
+          <Search className="w-3.5 h-3.5 text-slate-500 absolute left-3 top-2.5" />
           <input
             type="text"
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
-            placeholder="Search spoken voice transcripts..."
-            className="w-full pl-8 pr-12 py-1.5 rounded-xl border border-[#E0E2E5] bg-white text-xs text-[#1F1F1F] placeholder:text-[#5F6368] focus:outline-none focus:border-[#1A73E8]"
+            placeholder="Search spoken words or timestamps..."
+            aria-label="Search video transcript"
+            className="w-full pl-8 pr-12 py-1.5 rounded-xl border border-[#172B4D]/14 bg-white text-xs text-[#172B4D] placeholder:text-slate-400 focus:outline-none focus:border-[#143B7D] focus:ring-2 focus:ring-[#143B7D]/15"
           />
           {searchQuery && (
             <button
               type="button"
               onClick={() => setSearchQuery('')}
-              className="absolute right-2.5 top-1.5 text-[11px] text-slate-400 hover:text-slate-600 font-medium cursor-pointer"
+              className="absolute right-2.5 top-1.5 text-[11px] text-slate-400 hover:text-[#172B4D] font-semibold cursor-pointer"
             >
               Clear
             </button>
           )}
         </div>
 
-        {/* Scrollable Transcript List Container */}
+        {/* Independently Scrollable Transcript List Container */}
         <div
           ref={transcriptContainerRef}
-          className="divide-y divide-[#F1F3F4] text-sm max-h-[360px] sm:max-h-[460px] lg:max-h-[500px] overflow-y-auto rounded-xl border border-[#E0E2E5]/80 bg-white shadow-xs"
+          className="divide-y divide-slate-100 text-sm max-h-[380px] sm:max-h-[460px] lg:max-h-[520px] overflow-y-auto rounded-2xl border border-[#172B4D]/12 bg-white shadow-xs custom-scrollbar"
         >
           {loading ? (
-            <div className="p-8 flex flex-col items-center justify-center gap-2 text-xs text-[#5F6368]">
-              <Loader2 className="w-5 h-5 animate-spin text-[#1A73E8]" />
+            <div className="p-8 flex flex-col items-center justify-center gap-2 text-xs text-slate-500">
+              <Loader2 className="w-5 h-5 animate-spin text-[#143B7D]" />
               <span>Loading transcript...</span>
             </div>
           ) : error ? (
@@ -373,18 +520,34 @@ export const VideoWithTranscript: React.FC<VideoWithTranscriptProps> = ({
               <button
                 type="button"
                 onClick={() => loadTranscript()}
-                className="inline-flex items-center gap-1.5 px-3 py-1 rounded-lg border border-slate-200 text-xs font-medium text-[#1F1F1F] hover:bg-slate-50 cursor-pointer"
+                className="inline-flex items-center gap-1.5 px-3 py-1 rounded-lg border border-slate-200 text-xs font-medium text-[#172B4D] hover:bg-slate-50 cursor-pointer"
               >
                 <RefreshCw className="w-3 h-3" />
                 Retry
               </button>
             </div>
+          ) : status === 'processing' && cues.length === 0 ? (
+            <div className="p-8 text-center space-y-2 text-xs text-slate-600">
+              <Sparkles className="w-5 h-5 text-[#8DB600] mx-auto animate-pulse" />
+              <div className="font-semibold text-[#172B4D]">
+                Generating interactive transcript...
+              </div>
+              <p className="text-slate-500">
+                Speech-to-text processing is running in the background. It will appear here automatically.
+              </p>
+            </div>
+          ) : status === 'failed' && cues.length === 0 ? (
+            <div className="p-6 text-center space-y-2 text-xs text-slate-500">
+              <AlertCircle className="w-5 h-5 text-amber-500 mx-auto" />
+              <div className="font-semibold text-[#172B4D]">Transcript unavailable</div>
+              <p>{statusError || 'Automatic transcript generation could not complete for this video.'}</p>
+            </div>
           ) : cues.length === 0 ? (
-            <div className="p-8 text-center text-xs text-[#5F6368]">
-              No transcript cues available for this video yet.
+            <div className="p-8 text-center text-xs text-slate-500">
+              No transcript available for this video lesson yet.
             </div>
           ) : filteredCues.length === 0 ? (
-            <div className="p-8 text-center text-xs text-[#5F6368]">
+            <div className="p-8 text-center text-xs text-slate-500">
               No spoken lines matching "{searchQuery}"
             </div>
           ) : (
@@ -392,34 +555,34 @@ export const VideoWithTranscript: React.FC<VideoWithTranscriptProps> = ({
               const isCurrent = originalIndex === activeCueIndex;
               return (
                 <button
-                  key={`${originalIndex}-${cue.start}`}
+                  key={cue.id || `${originalIndex}-${cue.start}`}
                   type="button"
                   ref={(el) => {
                     cueItemRefs.current[originalIndex] = el;
                   }}
                   onClick={() => handleCueClick(cue.start)}
                   aria-current={isCurrent ? 'true' : undefined}
-                  className={`w-full text-left flex items-start gap-3.5 py-3 px-3 transition-colors cursor-pointer group ${
+                  className={`w-full text-left flex items-start gap-3 py-3 px-3.5 transition-colors cursor-pointer group focus:outline-none focus-visible:ring-2 focus-visible:ring-[#143B7D]/40 ${
                     isCurrent
-                      ? 'border-l-4 border-[#1A73E8] bg-blue-50/90'
-                      : 'border-l-4 border-transparent hover:bg-slate-50'
+                      ? 'border-l-4 border-[#143B7D] bg-[#EEF4FF]/90'
+                      : 'border-l-4 border-transparent hover:bg-[#F5F7FA]'
                   }`}
                 >
                   <span
-                    className={`text-xs tabular-nums shrink-0 pt-0.5 font-medium px-1.5 py-0.5 rounded transition-colors ${
+                    className={`text-xs font-mono tabular-nums shrink-0 mt-0.5 px-2 py-0.5 rounded-md transition-colors ${
                       isCurrent
-                        ? 'bg-[#1A73E8] text-white font-semibold shadow-xs'
-                        : 'text-[#1A73E8] bg-blue-50 group-hover:bg-blue-100'
+                        ? 'bg-[#143B7D] text-white font-semibold shadow-2xs'
+                        : 'text-[#143B7D] bg-blue-50/80 group-hover:bg-blue-100'
                     }`}
                   >
                     {formatCueTime(cue.start)}
                   </span>
                   <span
                     className={`text-sm leading-relaxed break-words ${
-                      isCurrent ? 'text-[#1F1F1F] font-bold' : 'text-[#3C4043] font-normal'
+                      isCurrent ? 'text-[#172B4D] font-semibold' : 'text-slate-600 font-normal'
                     }`}
                   >
-                    {cue.text}
+                    {renderHighlightedText(cue.text, searchQuery)}
                   </span>
                 </button>
               );

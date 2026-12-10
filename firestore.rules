@@ -2,6 +2,53 @@ rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
 
+    // ===============================================================
+    // Assumed Data Model (New & Hardened Video Lesson / Transcript Collections)
+    // ===============================================================
+    //
+    // Collection: courses/{courseId}/lessons/{lessonId}
+    // Fields:
+    //   - title: string (required, 1..300 chars)
+    //   - courseId: string (optional, immutable, must match parent courseId)
+    //   - description: string (optional, <= 10000 chars)
+    //   - displayOrder / order: number (optional, 0..100000)
+    //   - duration: string (optional, <= 64 chars)
+    //   - durationSeconds: number (optional, 0..86400)
+    //   - points: number (optional, 0..100000)
+    //   - isRequired, isFreePreview, isPreview, published: bool (optional)
+    //   - lessonFormat, type, videoType: string (optional, enum-constrained)
+    //   - videoUrl, youtubeUrl, documentUrl, attachmentUrl: string (optional, <= 2048 chars, valid URL/path)
+    //   - documentContent, content: string (optional, <= 200000 chars)
+    //   - transcript, transcripts: list (optional, <= 5000 cues)
+    //   - transcriptStatus: string (optional, 'none'|'pending'|'processing'|'completed'|'failed')
+    //   - transcriptError: string (optional, <= 1000 chars)
+    //   - transcriptUpdatedAt, createdAt, updatedAt: timestamp|string|null (optional, createdAt immutable)
+    //
+    // Collection: activities/{activityId}
+    // Fields:
+    //   - courseId: string (required, 1..128 chars, immutable for non-admins)
+    //   - type: string (required, 'LESSON'|'CHECK'|'COMPLETION'|'SURVEY')
+    //   - title: string (required, 1..300 chars)
+    //   - description, duration, durationSeconds, points, displayOrder, isRequired, isFreePreview, published
+    //   - lessonFormat, videoType, videoUrl, documentUrl, documentContent
+    //   - transcript, transcripts, transcriptStatus, transcriptError, transcriptUpdatedAt
+    //   - passPercentage, quizId, questionsCount, badgeTitle, badgeDescription, surveyQuestions, legacyRefId
+    //   - createdAt, updatedAt: timestamp|string|null (optional, createdAt immutable)
+    //
+    // Collection: activityProgress/{progressId}
+    // Fields:
+    //   - userId: string (required, 1..128 chars, immutable for non-admins)
+    //   - courseId: string (required, 1..128 chars, immutable for non-admins)
+    //   - activityId: string (required, 1..128 chars, immutable for non-admins)
+    //   - activityType: string (optional, 'LESSON'|'CHECK'|'COMPLETION'|'SURVEY')
+    //   - status: string (optional, 'NOT_STARTED'|'IN_PROGRESS'|'COMPLETED')
+    //   - watchedSeconds, lastPositionSeconds: number (optional, 0..864000)
+    //   - completed: bool (optional)
+    //   - completedAt, createdAt, updatedAt: timestamp|string|null (optional, createdAt immutable)
+    //   - pointsEarned: number (optional, 0..100000)
+    //
+    // ===============================================================
+
     // Helper functions
     function isAuthenticated() {
       return request.auth != null;
@@ -41,6 +88,179 @@ service cloud.firestore {
       );
     }
 
+    function isCourseInstructor(courseId) {
+      return isInstructor() &&
+        exists(/databases/$(database)/documents/courses/$(courseId)) &&
+        get(/databases/$(database)/documents/courses/$(courseId)).data.instructor == request.auth.uid;
+    }
+
+    function isPublishedData(data) {
+      return !('published' in data) || data.published != false;
+    }
+
+    function isValidOptionalString(data, field, maxLen) {
+      return !(field in data) || (data[field] is string && data[field].size() <= maxLen);
+    }
+
+    function isValidOptionalBool(data, field) {
+      return !(field in data) || data[field] is bool;
+    }
+
+    function isValidOptionalNumber(data, field, minVal, maxVal) {
+      return !(field in data) || (data[field] is number && data[field] >= minVal && data[field] <= maxVal);
+    }
+
+    function isValidOptionalList(data, field, maxSize) {
+      return !(field in data) || (data[field] is list && data[field].size() <= maxSize);
+    }
+
+    function isValidOptionalUrl(data, field, maxLen) {
+      return !(field in data) || (
+        data[field] is string &&
+        data[field].size() <= maxLen &&
+        (data[field].size() == 0 || data[field].matches('^https?://.*') || data[field].matches('^/.*'))
+      );
+    }
+
+    function isValidOptionalDateField(data, field) {
+      return !(field in data) ||
+        data[field] == null ||
+        data[field] is timestamp ||
+        (data[field] is string && data[field].size() <= 64);
+    }
+
+    function isValidLesson(data, courseId) {
+      return data.keys().hasOnly([
+          '_id', 'id', 'courseId', 'title', 'description',
+          'displayOrder', 'order', 'duration', 'durationSeconds', 'points',
+          'isRequired', 'isFreePreview', 'isPreview', 'published',
+          'lessonFormat', 'type', 'videoType', 'videoUrl', 'youtubeUrl',
+          'documentUrl', 'documentContent', 'content', 'attachmentUrl',
+          'transcript', 'transcripts', 'transcriptStatus', 'transcriptError',
+          'transcriptUpdatedAt', 'createdAt', 'updatedAt'
+        ]) &&
+        data.keys().hasAll(['title']) &&
+        data.title is string && data.title.size() >= 1 && data.title.size() <= 300 &&
+        (!('courseId' in data) || (data.courseId is string && data.courseId == courseId)) &&
+        isValidOptionalString(data, '_id', 128) &&
+        isValidOptionalString(data, 'id', 128) &&
+        isValidOptionalString(data, 'description', 10000) &&
+        isValidOptionalNumber(data, 'displayOrder', 0, 100000) &&
+        isValidOptionalNumber(data, 'order', 0, 100000) &&
+        isValidOptionalString(data, 'duration', 64) &&
+        isValidOptionalNumber(data, 'durationSeconds', 0, 86400) &&
+        isValidOptionalNumber(data, 'points', 0, 100000) &&
+        isValidOptionalBool(data, 'isRequired') &&
+        isValidOptionalBool(data, 'isFreePreview') &&
+        isValidOptionalBool(data, 'isPreview') &&
+        isValidOptionalBool(data, 'published') &&
+        (!('lessonFormat' in data) || (data.lessonFormat is string && data.lessonFormat in ['video', 'pdf', 'notes', 'document', 'text', 'quiz', ''])) &&
+        (!('type' in data) || (data.type is string && data.type in ['LESSON', 'video', 'document', 'pdf', 'text', 'notes'])) &&
+        (!('videoType' in data) || (data.videoType is string && data.videoType in ['youtube', 'upload', 'vimeo', 'external', ''])) &&
+        isValidOptionalUrl(data, 'videoUrl', 2048) &&
+        isValidOptionalUrl(data, 'youtubeUrl', 2048) &&
+        isValidOptionalUrl(data, 'documentUrl', 2048) &&
+        isValidOptionalUrl(data, 'attachmentUrl', 2048) &&
+        isValidOptionalString(data, 'documentContent', 200000) &&
+        isValidOptionalString(data, 'content', 200000) &&
+        isValidOptionalList(data, 'transcript', 5000) &&
+        isValidOptionalList(data, 'transcripts', 5000) &&
+        (!('transcriptStatus' in data) || (data.transcriptStatus is string && data.transcriptStatus in ['none', 'pending', 'processing', 'completed', 'failed'])) &&
+        isValidOptionalString(data, 'transcriptError', 1000) &&
+        isValidOptionalDateField(data, 'transcriptUpdatedAt') &&
+        isValidOptionalDateField(data, 'createdAt') &&
+        isValidOptionalDateField(data, 'updatedAt');
+    }
+
+    function areLessonImmutableFieldsUnchanged() {
+      return (!('courseId' in resource.data) || ('courseId' in request.resource.data && request.resource.data.courseId == resource.data.courseId)) &&
+        (!('createdAt' in resource.data) || ('createdAt' in request.resource.data && request.resource.data.createdAt == resource.data.createdAt));
+    }
+
+    function isValidActivity(data) {
+      return data.keys().hasOnly([
+          '_id', 'id', 'courseId', 'type', 'title', 'description',
+          'displayOrder', 'duration', 'durationSeconds', 'points',
+          'isRequired', 'isFreePreview', 'published',
+          'lessonFormat', 'videoType', 'videoUrl',
+          'documentUrl', 'documentContent',
+          'transcript', 'transcripts', 'transcriptStatus',
+          'transcriptError', 'transcriptUpdatedAt',
+          'passPercentage', 'quizId', 'questionsCount',
+          'badgeTitle', 'badgeDescription', 'surveyQuestions',
+          'legacyRefId', 'createdAt', 'updatedAt'
+        ]) &&
+        data.keys().hasAll(['courseId', 'type', 'title']) &&
+        data.courseId is string && data.courseId.size() >= 1 && data.courseId.size() <= 128 &&
+        data.type is string && data.type in ['LESSON', 'CHECK', 'COMPLETION', 'SURVEY'] &&
+        data.title is string && data.title.size() >= 1 && data.title.size() <= 300 &&
+        isValidOptionalString(data, '_id', 128) &&
+        isValidOptionalString(data, 'id', 128) &&
+        isValidOptionalString(data, 'description', 10000) &&
+        isValidOptionalNumber(data, 'displayOrder', 0, 100000) &&
+        isValidOptionalString(data, 'duration', 64) &&
+        isValidOptionalNumber(data, 'durationSeconds', 0, 86400) &&
+        isValidOptionalNumber(data, 'points', 0, 100000) &&
+        isValidOptionalBool(data, 'isRequired') &&
+        isValidOptionalBool(data, 'isFreePreview') &&
+        isValidOptionalBool(data, 'published') &&
+        (!('lessonFormat' in data) || (data.lessonFormat is string && data.lessonFormat in ['video', 'pdf', 'notes', 'document', 'text', ''])) &&
+        (!('videoType' in data) || (data.videoType is string && data.videoType in ['youtube', 'upload', 'vimeo', 'external', ''])) &&
+        isValidOptionalUrl(data, 'videoUrl', 2048) &&
+        isValidOptionalUrl(data, 'documentUrl', 2048) &&
+        isValidOptionalString(data, 'documentContent', 200000) &&
+        isValidOptionalList(data, 'transcript', 5000) &&
+        isValidOptionalList(data, 'transcripts', 5000) &&
+        (!('transcriptStatus' in data) || (data.transcriptStatus is string && data.transcriptStatus in ['none', 'pending', 'processing', 'completed', 'failed'])) &&
+        isValidOptionalString(data, 'transcriptError', 1000) &&
+        isValidOptionalDateField(data, 'transcriptUpdatedAt') &&
+        isValidOptionalNumber(data, 'passPercentage', 0, 100) &&
+        isValidOptionalString(data, 'quizId', 128) &&
+        isValidOptionalNumber(data, 'questionsCount', 0, 1000) &&
+        isValidOptionalString(data, 'badgeTitle', 300) &&
+        isValidOptionalString(data, 'badgeDescription', 2000) &&
+        isValidOptionalList(data, 'surveyQuestions', 100) &&
+        isValidOptionalString(data, 'legacyRefId', 128) &&
+        isValidOptionalDateField(data, 'createdAt') &&
+        isValidOptionalDateField(data, 'updatedAt');
+    }
+
+    function areActivityImmutableFieldsUnchanged() {
+      return (isAdmin() || request.resource.data.courseId == resource.data.courseId) &&
+        (!('createdAt' in resource.data) || ('createdAt' in request.resource.data && request.resource.data.createdAt == resource.data.createdAt));
+    }
+
+    function isValidActivityProgress(data) {
+      return data.keys().hasOnly([
+          '_id', 'id', 'userId', 'courseId', 'activityId',
+          'activityType', 'status', 'watchedSeconds',
+          'lastPositionSeconds', 'completed', 'completedAt',
+          'pointsEarned', 'createdAt', 'updatedAt'
+        ]) &&
+        data.keys().hasAll(['userId', 'courseId', 'activityId']) &&
+        isValidOptionalString(data, '_id', 128) &&
+        isValidOptionalString(data, 'id', 128) &&
+        data.userId is string && data.userId.size() >= 1 && data.userId.size() <= 128 &&
+        data.courseId is string && data.courseId.size() >= 1 && data.courseId.size() <= 128 &&
+        data.activityId is string && data.activityId.size() >= 1 && data.activityId.size() <= 128 &&
+        (!('activityType' in data) || (data.activityType is string && data.activityType in ['LESSON', 'CHECK', 'COMPLETION', 'SURVEY'])) &&
+        (!('status' in data) || (data.status is string && data.status in ['NOT_STARTED', 'IN_PROGRESS', 'COMPLETED'])) &&
+        isValidOptionalNumber(data, 'watchedSeconds', 0, 864000) &&
+        isValidOptionalNumber(data, 'lastPositionSeconds', 0, 864000) &&
+        isValidOptionalBool(data, 'completed') &&
+        isValidOptionalDateField(data, 'completedAt') &&
+        isValidOptionalNumber(data, 'pointsEarned', 0, 100000) &&
+        isValidOptionalDateField(data, 'createdAt') &&
+        isValidOptionalDateField(data, 'updatedAt');
+    }
+
+    function areActivityProgressImmutableFieldsUnchanged() {
+      return request.resource.data.userId == resource.data.userId &&
+        request.resource.data.courseId == resource.data.courseId &&
+        request.resource.data.activityId == resource.data.activityId &&
+        (!('createdAt' in resource.data) || ('createdAt' in request.resource.data && request.resource.data.createdAt == resource.data.createdAt));
+    }
+
     // 1. Users Collection
     match /users/{userId} {
       allow read: if isOwner(userId) || isInspector() || isAdmin();
@@ -60,6 +280,20 @@ service cloud.firestore {
       allow create: if isInstructor() || isAdmin();
       allow update, delete: if (isInstructor() && resource.data.instructor == request.auth.uid) || isAdmin();
       // Inspectors have read-only access for curriculum audit
+
+      // 3a. Nested Lessons & Smart Transcripts Subcollection
+      match /lessons/{lessonId} {
+        allow read: if isPublishedData(resource.data)
+          || isAdmin()
+          || isInspector()
+          || isCourseInstructor(courseId);
+        allow create: if (isAdmin() || isCourseInstructor(courseId))
+          && isValidLesson(request.resource.data, courseId);
+        allow update: if (isAdmin() || isCourseInstructor(courseId))
+          && isValidLesson(request.resource.data, courseId)
+          && areLessonImmutableFieldsUnchanged();
+        allow delete: if isAdmin() || isCourseInstructor(courseId);
+      }
     }
 
     // 4. Inspection Tasks
@@ -100,6 +334,34 @@ service cloud.firestore {
     match /enrollments/{enrollmentId} {
       allow read: if (isAuthenticated() && resource.data.student == request.auth.uid) || isInspector() || isAdmin();
       allow create, update: if (isAuthenticated() && request.resource.data.student == request.auth.uid) || isAdmin();
+      allow delete: if isAdmin();
+    }
+
+    // 10. Course Activities, Video Lessons & Smart Transcripts
+    match /activities/{activityId} {
+      allow read: if isPublishedData(resource.data)
+        || isAdmin()
+        || isInspector()
+        || isInstructor();
+      allow create: if (isAdmin() || isInstructor())
+        && isValidActivity(request.resource.data);
+      allow update: if (isAdmin() || isInstructor())
+        && isValidActivity(request.resource.data)
+        && areActivityImmutableFieldsUnchanged();
+      allow delete: if isAdmin() || isInstructor();
+    }
+
+    // 11. Per-User Activity & Video Lesson Progress
+    match /activityProgress/{progressId} {
+      allow read: if (isAuthenticated() && resource.data.userId == request.auth.uid)
+        || isInspector()
+        || isAdmin();
+      allow create: if ((isAuthenticated() && request.resource.data.userId == request.auth.uid) || isAdmin())
+        && isValidActivityProgress(request.resource.data);
+      allow update: if (
+          (isAuthenticated() && resource.data.userId == request.auth.uid && areActivityProgressImmutableFieldsUnchanged()) ||
+          isAdmin()
+        ) && isValidActivityProgress(request.resource.data);
       allow delete: if isAdmin();
     }
   }
