@@ -2185,69 +2185,7 @@ exports.createStudioCourse = async (req, res, next) => {
       }
     }
 
-    // Auto-seed full 4-activity workflow so the new course is ready immediately
-    await Activity.create({
-      courseId: cId,
-      type: 'LESSON',
-      title: `${cleanTitle} Overview`,
-      description: `Welcome to ${cleanTitle}. Review the foundational topics.`,
-      displayOrder: 1,
-      duration: '10 min',
-      durationSeconds: 600,
-      points: 25,
-      isRequired: true,
-      published: true,
-      lessonFormat: 'notes',
-      documentContent: `Welcome to ${cleanTitle}. This course provides hands-on practical learning.`,
-    });
-
-    const checkAct = await Activity.create({
-      courseId: cId,
-      type: 'CHECK',
-      title: `${cleanTitle} Knowledge Check`,
-      description: `Complete this required quiz to validate your understanding of ${cleanTitle}.`,
-      displayOrder: 2,
-      duration: '10 min',
-      durationSeconds: 600,
-      points: 50,
-      passPercentage: 70,
-      isRequired: true,
-      published: true,
-    });
-    await ensureCheckQuizForActivity(course, checkAct, []);
-
-    await Activity.create({
-      courseId: cId,
-      type: 'COMPLETION',
-      title: `${cleanTitle} Completion & Badge`,
-      badgeTitle: `${cleanTitle} Completion Badge`,
-      badgeDescription: `Awarded for completing all activities in ${cleanTitle}.`,
-      displayOrder: 3,
-      duration: '2 min',
-      durationSeconds: 120,
-      points: 100,
-      isRequired: false,
-      published: true,
-    });
-
-    await Activity.create({
-      courseId: cId,
-      type: 'SURVEY',
-      title: 'Course Feedback Survey',
-      description: 'Share quick feedback on your learning experience to help improve this course.',
-      displayOrder: 4,
-      duration: '3 min',
-      durationSeconds: 180,
-      points: 15,
-      isRequired: false,
-      published: true,
-      surveyQuestions: [
-        { id: 'q_rating', type: 'rating', prompt: 'How would you rate this course overall?' },
-        { id: 'q_clarity', type: 'choice', prompt: 'How clear and practical were the lessons?', options: ['Very clear', 'Clear', 'Somewhat clear', 'Needs improvement'] },
-        { id: 'q_comment', type: 'text', prompt: 'What did you find most valuable or what should we improve?' },
-      ],
-    });
-
+    // Start new courses with 0 activities; Admin adds lessons/activities explicitly.
     await syncCourseMetrics(cId);
 
     res.status(201).json({
