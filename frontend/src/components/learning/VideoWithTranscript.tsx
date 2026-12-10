@@ -258,7 +258,7 @@ export const VideoWithTranscript: React.FC<VideoWithTranscriptProps> = ({
     [cues, currentTime]
   );
 
-  // Scroll only inside the transcript container so the outer page never jumps
+  // Continuously scroll up inside the transcript container whenever the active timeline segment changes
   useEffect(() => {
     if (activeCueIndex < 0) return;
     const container = transcriptContainerRef.current;
@@ -267,17 +267,16 @@ export const VideoWithTranscript: React.FC<VideoWithTranscriptProps> = ({
 
     const containerRect = container.getBoundingClientRect();
     const itemRect = item.getBoundingClientRect();
-    const isAbove = itemRect.top < containerRect.top + 8;
-    const isBelow = itemRect.bottom > containerRect.bottom - 8;
+    const offsetTop = itemRect.top - containerRect.top + container.scrollTop;
+    // Keep the active line in the upper-third of the transcript panel (like Google Cloud Skills Boost)
+    const targetTop = Math.max(0, offsetTop - container.clientHeight * 0.28);
 
-    if (isAbove || isBelow) {
-      const offsetTop = itemRect.top - containerRect.top + container.scrollTop;
-      const targetTop = offsetTop - container.clientHeight / 2 + item.clientHeight / 2;
-      container.scrollTo({
-        top: Math.max(0, targetTop),
-        behavior: 'smooth',
-      });
-    }
+    if (Math.abs(container.scrollTop - targetTop) < 4) return;
+
+    container.scrollTo({
+      top: targetTop,
+      behavior: 'smooth',
+    });
   }, [activeCueIndex]);
 
   const handleLoadedMetadata = () => {
@@ -456,7 +455,7 @@ export const VideoWithTranscript: React.FC<VideoWithTranscriptProps> = ({
       </div>
 
       {/* Right Section (Stacks Below on Mobile/Tablet): Transcript Panel */}
-      <div className="lg:col-span-5 space-y-3">
+      <div className="lg:col-span-5 space-y-3 lg:sticky lg:top-20">
         <div className="flex items-center justify-between gap-2 pb-0.5">
           <div className="flex items-center gap-2 flex-wrap">
             <h2 className="text-lg font-bold text-[#172B4D]">Transcript</h2>
@@ -504,7 +503,7 @@ export const VideoWithTranscript: React.FC<VideoWithTranscriptProps> = ({
         {/* Independently Scrollable Transcript List Container */}
         <div
           ref={transcriptContainerRef}
-          className="divide-y divide-slate-100 text-sm max-h-[380px] sm:max-h-[460px] lg:max-h-[520px] overflow-y-auto rounded-2xl border border-[#172B4D]/12 bg-white shadow-xs custom-scrollbar"
+          className="divide-y divide-slate-100 text-sm max-h-[360px] sm:max-h-[420px] lg:max-h-[calc(100vh-230px)] min-h-[260px] overflow-y-auto rounded-2xl border border-[#172B4D]/12 bg-white shadow-xs custom-scrollbar pb-14"
         >
           {loading ? (
             <div className="p-8 flex flex-col items-center justify-center gap-2 text-xs text-slate-500">
