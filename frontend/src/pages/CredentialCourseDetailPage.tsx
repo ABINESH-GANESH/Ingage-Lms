@@ -214,7 +214,7 @@ export function CredentialCourseDetailPage({
 
   if (loading) {
     return (
-      <div className="min-h-screen bg-[#fafaf9] py-16 px-4 max-w-5xl mx-auto space-y-6 animate-pulse">
+      <div className="min-h-screen bg-[#F5F7FA] py-16 px-4 max-w-5xl mx-auto space-y-6 animate-pulse">
         <div className="h-6 bg-gray-200 rounded w-1/4" />
         <div className="h-12 bg-gray-200 rounded w-3/4" />
         <div className="h-40 bg-gray-200 rounded-3xl" />
@@ -225,7 +225,7 @@ export function CredentialCourseDetailPage({
 
   if (error || !course) {
     return (
-      <div className="min-h-screen bg-[#fafaf9] py-20 px-4 max-w-md mx-auto text-center">
+      <div className="min-h-screen bg-[#F5F7FA] py-20 px-4 max-w-md mx-auto text-center">
         <Award className="w-12 h-12 text-red-400 mx-auto mb-3" />
         <h2 className="text-xl font-bold text-gray-900 mb-2">Course Not Found</h2>
         <p className="text-xs text-gray-500 mb-6">{error || 'This Google credential course is not available.'}</p>
@@ -243,7 +243,7 @@ export function CredentialCourseDetailPage({
   const isCompleted = course.userStatus === 'COMPLETED' || course.userStatus === 'CREDENTIAL_EARNED';
 
   return (
-    <div className="min-h-screen bg-[#fafaf9] text-gray-900 pb-20 font-sans">
+    <div className="min-h-screen bg-[#F5F7FA] text-[#172B4D] pb-20 font-sans">
       {/* Breadcrumb Navigation */}
       <div className="bg-white border-b border-gray-100 py-3 px-4 sm:px-8">
         <div className="max-w-7xl mx-auto flex items-center justify-between">

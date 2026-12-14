@@ -148,7 +148,7 @@ export function CredentialEdgePage({ onNavigate, currentUser: propUser, onOpenAu
   };
 
   return (
-    <div className="min-h-screen bg-[#fafaf9] text-gray-900 flex flex-col font-sans">
+    <div className="min-h-screen bg-[#F5F7FA] text-[#172B4D] flex flex-col font-sans">
       {/* Track Indicator Header Strip */}
       <div className="bg-gradient-to-r from-emerald-800 via-teal-900 to-slate-900 text-white text-xs sm:text-sm py-2.5 px-4 sm:px-8 flex items-center justify-between font-medium">
         <div className="flex items-center gap-2">

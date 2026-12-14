@@ -347,7 +347,7 @@ export const CourseDetailPage: React.FC<CourseDetailPageProps> = ({
 
   if (isStillLoading) {
     return (
-      <div className="min-h-screen bg-[#FBFBFA] flex flex-col items-center justify-center p-8 space-y-4">
+      <div className="min-h-screen bg-[#F5F7FA] text-[#172B4D] flex flex-col items-center justify-center p-8 space-y-4">
         <RefreshCw className="w-8 h-8 text-lime-600 animate-spin" />
         <p className="text-sm font-semibold text-gray-600">Loading course syllabus and curriculum...</p>
       </div>
@@ -356,7 +356,7 @@ export const CourseDetailPage: React.FC<CourseDetailPageProps> = ({
 
   if (error || !course) {
     return (
-      <div className="min-h-screen bg-[#FBFBFA] flex flex-col items-center justify-center p-8 text-center">
+      <div className="min-h-screen bg-[#F5F7FA] text-[#172B4D] flex flex-col items-center justify-center p-8 text-center">
         <div className="w-12 h-12 bg-red-50 text-red-600 rounded-full flex items-center justify-center mb-4">
           <AlertCircle className="w-6 h-6" />
         </div>
@@ -387,7 +387,7 @@ export const CourseDetailPage: React.FC<CourseDetailPageProps> = ({
   const currentPayable = appliedCoupon ? appliedCoupon.finalAmount : basePrice;
 
   return (
-    <div className="min-h-screen bg-[#FBFBFA] pb-24">
+    <div className="min-h-screen bg-[#F5F7FA] text-[#172B4D] pb-24">
       {/* Top Breadcrumb Bar (Google Cloud Console Design) */}
       <Breadcrumb
         domain={{ label: course.category || 'Software Engineering', path: `/courses?category=${encodeURIComponent(course.category || '')}` }}

@@ -24,7 +24,7 @@ export const PaymentFailedPage: React.FC<PaymentFailedPageProps> = ({ onNavigate
   }
 
   return (
-    <div className="min-h-screen bg-[#FBFBFA] flex items-center justify-center p-4 sm:p-6 lg:p-8">
+    <div className="min-h-screen bg-[#F5F7FA] text-[#172B4D] flex items-center justify-center p-4 sm:p-6 lg:p-8">
       <div className="max-w-md w-full bg-white rounded-3xl border border-gray-200 shadow-xl overflow-hidden animate-in fade-in zoom-in-95 duration-300">
         {/* Top Banner */}
         <div className="bg-linear-to-r from-red-600 to-rose-700 p-8 text-center text-white relative">

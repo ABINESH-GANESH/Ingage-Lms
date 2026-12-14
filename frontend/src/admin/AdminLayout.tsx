@@ -36,7 +36,7 @@ export const AdminLayout: React.FC<AdminLayoutProps> = ({
   };
 
   return (
-    <div className="min-h-screen bg-slate-50 text-slate-900 flex font-sans selection:bg-green-100 selection:text-green-900">
+    <div className="min-h-screen bg-[#F5F7FA] text-[#172B4D] flex font-sans selection:bg-[#F4FBE8] selection:text-[#172B4D]">
       {/* Deep Green InGage Admin Sidebar */}
       <AdminSidebar
         currentPath={currentPath}
@@ -77,20 +77,20 @@ export const AdminLayout: React.FC<AdminLayoutProps> = ({
             <div className="flex items-center gap-1 sm:gap-2 text-xs sm:text-sm font-sans select-none min-w-0">
               <button
                 onClick={() => onNavigate('/admin')}
-                className="text-slate-700 hover:text-blue-600 transition-colors p-1 -m-1 rounded-md hover:bg-slate-200/50 cursor-pointer flex items-center justify-center shrink-0"
+                className="text-[#172B4D]/80 hover:text-[#143B7D] transition-colors p-1 -m-1 rounded-md hover:bg-slate-100 cursor-pointer flex items-center justify-center shrink-0"
                 title="Admin Dashboard"
               >
-                <Home className="w-3.5 h-3.5 sm:w-4 sm:h-4 fill-slate-700 text-slate-700 hover:fill-blue-600 hover:text-blue-600 transition-colors" />
+                <Home className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-[#143B7D] transition-colors" />
               </button>
               <ChevronRight className="w-3.5 h-3.5 text-slate-400 shrink-0 hidden min-[360px]:inline-block" />
               <button
                 onClick={() => onNavigate('/admin')}
-                className="text-slate-600 hover:text-blue-600 font-medium transition-colors cursor-pointer hidden min-[360px]:inline-block shrink-0"
+                className="text-slate-600 hover:text-[#143B7D] font-medium transition-colors cursor-pointer hidden min-[360px]:inline-block shrink-0"
               >
                 Admin
               </button>
               <ChevronRight className="w-3.5 h-3.5 text-slate-400 shrink-0" />
-              <span className="text-slate-900 font-semibold truncate max-w-[100px] min-[375px]:max-w-[140px] sm:max-w-xs">
+              <span className="text-[#172B4D] font-semibold truncate max-w-[100px] min-[375px]:max-w-[140px] sm:max-w-xs">
                 {formatBreadcrumb(currentPath)}
               </span>
             </div>
@@ -101,21 +101,21 @@ export const AdminLayout: React.FC<AdminLayoutProps> = ({
             {/* Quick Switch to Learner Site */}
             <button
               onClick={() => onNavigate('/')}
-              className="hidden lg:flex items-center gap-2 px-3 py-1.5 rounded-xl bg-slate-50 hover:bg-green-50 text-slate-600 hover:text-green-700 border border-slate-200 hover:border-green-200 text-xs font-semibold transition-all cursor-pointer"
+              className="hidden lg:flex items-center gap-2 px-3 py-1.5 rounded-xl bg-slate-50 hover:bg-[#F4FBE8] text-[#172B4D] hover:text-[#5B7A00] border border-slate-200 hover:border-[#8DB600]/40 text-xs font-semibold transition-all cursor-pointer"
               title="Switch to Learner Portal"
             >
-              <ExternalLink className="w-3.5 h-3.5 text-green-600" />
+              <ExternalLink className="w-3.5 h-3.5 text-[#8DB600]" />
               <span>Learner View</span>
             </button>
 
-            {/* Notification Bell with Green Badge */}
+            {/* Notification Bell */}
             <button
               onClick={() => onNavigate('/admin/activity')}
-              className="relative p-2.5 rounded-xl text-slate-500 hover:text-slate-900 hover:bg-slate-100 transition cursor-pointer"
+              className="relative p-2.5 rounded-xl text-slate-500 hover:text-[#172B4D] hover:bg-slate-100 transition cursor-pointer"
               title="Recent Notifications"
             >
               <Bell className="w-4 h-4" />
-              <span className="absolute top-2 right-2 w-2 h-2 rounded-full bg-green-600 ring-2 ring-white animate-pulse" />
+              <span className="absolute top-2 right-2 w-2 h-2 rounded-full bg-[#8DB600] ring-2 ring-white" />
             </button>
 
             <div className="h-6 w-px bg-slate-200 hidden sm:block" />
@@ -128,7 +128,7 @@ export const AdminLayout: React.FC<AdminLayoutProps> = ({
                 className="flex items-center gap-2.5 rounded-xl px-2 py-1 hover:bg-slate-100 transition-colors cursor-pointer text-left"
                 title="Open My Learning & Profile"
               >
-                <div className="w-9 h-9 rounded-xl bg-green-600 text-white flex items-center justify-center font-bold text-sm shadow-sm shadow-green-950/20 overflow-hidden">
+                <div className="w-9 h-9 rounded-xl bg-[#143B7D] text-white flex items-center justify-center font-bold text-sm shadow-xs overflow-hidden">
                   {currentUser?.avatarUrl || currentUser?.avatar || currentUser?.profileImage ? (
                     <img
                       src={currentUser.avatarUrl || currentUser.avatar || currentUser.profileImage}
@@ -140,10 +140,10 @@ export const AdminLayout: React.FC<AdminLayoutProps> = ({
                   )}
                 </div>
                 <div className="hidden md:flex flex-col text-left">
-                  <span className="text-xs font-bold text-slate-900 leading-tight">
+                  <span className="text-xs font-bold text-[#172B4D] leading-tight">
                     {currentUser?.name || 'Admin'}
                   </span>
-                  <span className="text-[11px] text-green-700 font-medium">
+                  <span className="text-[11px] text-[#5B7A00] font-semibold">
                     {currentUser?.role === 'ADMIN' ? 'Administrator' : currentUser?.role || 'Administrator'}
                   </span>
                 </div>
@@ -162,7 +162,7 @@ export const AdminLayout: React.FC<AdminLayoutProps> = ({
         </header>
 
         {/* Dynamic Admin Page Container */}
-        <main className="flex-1 bg-slate-50 p-4 sm:p-6 lg:p-8 pb-16 sm:pb-20">
+        <main className="flex-1 bg-[#F5F7FA] p-4 sm:p-6 lg:p-8 pb-16 sm:pb-20">
           <div className="max-w-[1600px] mx-auto">{children}</div>
         </main>
       </div>

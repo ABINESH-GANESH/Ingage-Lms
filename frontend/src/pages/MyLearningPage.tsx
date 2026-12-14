@@ -328,7 +328,7 @@ export function MyLearningPage({
       className={`w-full ${
         isAdminPortal
           ? 'bg-gradient-to-br from-[#F0F2FA] via-[#F5F7FF] to-[#EEF2FF] rounded-3xl p-4 sm:p-6 border border-slate-200/80 shadow-xs'
-          : 'min-h-screen bg-[#F0F2FA] pb-20'
+          : 'min-h-screen bg-[#F5F7FA] text-[#172B4D] pb-20'
       } text-[#1E293B] font-sans selection:bg-purple-500 selection:text-white`}
     >
       {!isAdminPortal && (

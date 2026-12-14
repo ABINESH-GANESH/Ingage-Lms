@@ -821,7 +821,7 @@ export const CourseOverviewPage: React.FC<CourseOverviewPageProps> = ({
 
   if (loading) {
     return (
-      <div className="min-h-screen bg-[#F8FAFD] py-10 px-4 sm:px-6 lg:px-8">
+      <div className="min-h-screen bg-[#F5F7FA] py-10 px-4 sm:px-6 lg:px-8">
         <div className="max-w-5xl mx-auto space-y-6 animate-pulse">
           <div className="h-5 w-64 bg-slate-200 rounded" />
           <div className="h-52 bg-[#001D3D]/90 rounded-[28px]" />
@@ -837,7 +837,7 @@ export const CourseOverviewPage: React.FC<CourseOverviewPageProps> = ({
 
   if (error || !course) {
     return (
-      <div className="min-h-screen bg-[#F8FAFD] flex items-center justify-center px-4">
+      <div className="min-h-screen bg-[#F5F7FA] flex items-center justify-center px-4">
         <div className="max-w-md w-full bg-white rounded-[24px] border border-slate-200 p-8 text-center shadow-xs">
           <h2 className="text-xl font-medium text-[#1F1F1F] mb-2">Course Not Found</h2>
           <p className="text-sm text-[#5F6368] mb-6">{error || 'Unable to load this course.'}</p>
@@ -857,7 +857,7 @@ export const CourseOverviewPage: React.FC<CourseOverviewPageProps> = ({
   const showAdminControls = isAdmin && !isPreviewingAsStudent;
 
   return (
-    <div className="min-h-screen bg-[#F8FAFD] text-[#1F1F1F] pb-24">
+    <div className="min-h-screen bg-[#F5F7FA] text-[#172B4D] pb-24">
       {/* ── ADMIN STUDIO CONTROL STRIP (Admin Portal Only) ── */}
       {showAdminControls && (
         <aside aria-label="Admin Studio Controls" className="bg-[#172B4D] text-white px-4 sm:px-6 py-2.5 text-xs border-b border-slate-700 sticky top-0 z-40 shadow-sm">

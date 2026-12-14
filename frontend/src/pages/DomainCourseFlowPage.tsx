@@ -790,7 +790,7 @@ export const DomainCourseFlowPage: React.FC<DomainCourseFlowPageProps> = ({
   const activeStepMeta = flowConfig.steps[currentStep];
 
   return (
-    <div className="min-h-screen bg-[#F8FAFC] text-[#172B4D] pb-16">
+    <div className="min-h-screen bg-[#F5F7FA] text-[#172B4D] pb-16">
       {/* ADMIN-ONLY STUDIO BAR (Shown ONLY inside Admin Portal) */}
       {isAdminMode && (
         <div className="bg-slate-900 text-white border-b border-slate-800 px-4 sm:px-6 py-2.5">

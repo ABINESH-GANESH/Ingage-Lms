@@ -39,18 +39,18 @@ export const InstructorSidebar: React.FC<InstructorSidebarProps> = ({
   };
 
   const sidebarBody = (
-    <div className="w-64 h-full bg-[#142B4A] text-white flex flex-col">
+    <div className="w-64 h-full bg-[#0F2347] text-white flex flex-col">
       {/* Brand Header */}
-      <div className="p-5 sm:p-6 border-b border-slate-700/60 flex items-center justify-between gap-3 shrink-0">
+      <div className="p-5 sm:p-6 border-b border-white/10 flex items-center justify-between gap-3 shrink-0">
         <div className="flex items-center space-x-3 min-w-0">
-          <div className="w-10 h-10 rounded-xl bg-gradient-to-tr from-blue-600 to-cyan-400 flex items-center justify-center text-white shadow-lg shadow-blue-500/20 shrink-0">
-            <GraduationCap className="w-6 h-6" />
+          <div className="w-10 h-10 rounded-xl bg-[#8DB600] flex items-center justify-center text-white shadow-xs shrink-0">
+            <GraduationCap className="w-5 h-5" />
           </div>
           <div className="min-w-0">
-            <h1 className="font-bold text-base tracking-tight text-white font-['Plus_Jakarta_Sans'] truncate">
+            <h1 className="font-bold text-base tracking-tight text-white truncate">
               INGAGE EDUTECH
             </h1>
-            <span className="inline-block text-xs font-semibold px-2 py-0.5 rounded-full bg-blue-500/20 text-cyan-300 border border-cyan-500/30">
+            <span className="inline-block text-[11px] font-semibold px-2 py-0.5 rounded-full bg-white/10 text-[#C5E86C] border border-white/15">
               Instructor Studio
             </span>
           </div>
@@ -81,8 +81,8 @@ export const InstructorSidebar: React.FC<InstructorSidebarProps> = ({
               onClick={() => handleNav(item.path)}
               className={`w-full flex items-center space-x-3 px-3.5 py-2.5 rounded-xl text-sm font-medium transition-all cursor-pointer ${
                 isActive
-                  ? 'bg-blue-600 text-white shadow-md shadow-blue-600/30'
-                  : 'text-slate-300 hover:bg-slate-800/80 hover:text-white'
+                  ? 'bg-[#143B7D] text-white shadow-xs border border-white/15'
+                  : 'text-slate-300 hover:bg-white/10 hover:text-white'
               }`}
             >
               <Icon className={`w-5 h-5 shrink-0 ${isActive ? 'text-white' : 'text-slate-400'}`} />

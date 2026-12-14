@@ -214,7 +214,7 @@ export function VerifyOtpPage({ initialEmail, onNavigate, onOpenAuth, onShowToas
   };
 
   return (
-    <div className="min-h-screen bg-linear-to-b from-gray-50 via-white to-gray-50 flex items-center justify-center p-4 sm:p-6 lg:p-8">
+    <div className="min-h-screen bg-[#F5F7FA] text-[#172B4D] flex items-center justify-center p-4 sm:p-6 lg:p-8">
       <div className="max-w-md w-full">
         {/* Card */}
         <div className="bg-white rounded-3xl shadow-xl border border-gray-100 p-6 sm:p-8 relative overflow-hidden">

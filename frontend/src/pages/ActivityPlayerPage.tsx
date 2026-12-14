@@ -867,7 +867,7 @@ export const ActivityPlayerPage: React.FC<ActivityPlayerPageProps> = ({
 
   if (loading) {
     return (
-      <div className="min-h-screen bg-white flex items-center justify-center p-8">
+      <div className="min-h-screen bg-[#F5F7FA] flex items-center justify-center p-8">
         <div className="text-center space-y-3">
           <div className="w-8 h-8 border-4 border-[#004A77]/20 border-t-[#004A77] rounded-full animate-spin mx-auto" />
           <p className="text-sm font-normal text-[#5F6368]">Loading activity workspace...</p>
@@ -878,7 +878,7 @@ export const ActivityPlayerPage: React.FC<ActivityPlayerPageProps> = ({
 
   if (lockState) {
     return (
-      <div className="min-h-screen bg-[#F8FAFD] flex items-center justify-center px-4 py-12">
+      <div className="min-h-screen bg-[#F5F7FA] flex items-center justify-center px-4 py-12">
         <div className="max-w-lg w-full bg-white rounded-[24px] border border-[#E0E2E5] p-8 shadow-xs text-center space-y-5">
           <div className="w-14 h-14 rounded-full bg-[#EEF2F7] text-[#1F1F1F] flex items-center justify-center mx-auto">
             <Lock className="w-6 h-6" />
@@ -911,7 +911,7 @@ export const ActivityPlayerPage: React.FC<ActivityPlayerPageProps> = ({
 
   if (error || !activity) {
     return (
-      <div className="min-h-screen bg-[#F8FAFD] flex items-center justify-center px-4">
+      <div className="min-h-screen bg-[#F5F7FA] flex items-center justify-center px-4">
         <div className="max-w-md w-full bg-white rounded-[24px] border border-[#E0E2E5] p-8 text-center shadow-xs">
           <h2 className="text-lg font-medium text-[#1F1F1F] mb-2">Activity Error</h2>
           <p className="text-sm text-[#5F6368] mb-6">{error || 'Activity could not be loaded.'}</p>
@@ -973,7 +973,7 @@ export const ActivityPlayerPage: React.FC<ActivityPlayerPageProps> = ({
       : 'bg-red-600 hover:bg-red-700 text-white shadow-xs';
 
   return (
-    <div className="min-h-screen bg-white text-[#1F1F1F] flex flex-col">
+    <div className="min-h-screen bg-[#F5F7FA] text-[#172B4D] flex flex-col">
       {/* 1. Slim Top Google-Skills Breadcrumb Bar */}
       <header className="bg-white border-b border-[#E0E2E5]/70">
         <div className="max-w-[1400px] mx-auto px-3 sm:px-6 min-h-12 py-2 flex flex-wrap sm:flex-nowrap items-center justify-between gap-2 sm:gap-4">

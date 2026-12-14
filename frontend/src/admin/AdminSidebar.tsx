@@ -246,21 +246,21 @@ export const AdminSidebar: React.FC<AdminSidebarProps> = ({
   };
 
   const sidebarContent = (
-    <div className="flex h-full flex-col border-r border-emerald-900/60 bg-[#08281a] text-slate-200 select-none">
+    <div className="flex h-full flex-col border-r border-white/10 bg-[#0F2347] text-slate-200 select-none">
 
       {/* =========================================================
           BRAND HEADER
       ========================================================= */}
-      <div className="flex h-16 shrink-0 items-center gap-3 border-b border-emerald-900/50 px-4">
+      <div className="flex h-16 shrink-0 items-center gap-3 border-b border-white/10 px-4">
 
         {/* Logo */}
         <div
           className="
             grid h-10 w-10 shrink-0 place-items-center
             rounded-xl
-            bg-green-600
+            bg-[#8DB600]
             text-white
-            shadow-lg shadow-green-950/40
+            shadow-xs
           "
         >
           <GraduationCap className="h-5 w-5" />
@@ -273,22 +273,22 @@ export const AdminSidebar: React.FC<AdminSidebarProps> = ({
             <div className="flex items-center gap-2">
 
               <span className="truncate text-xl font-bold tracking-tight text-white">
-                in<span className="text-lime-400">gage</span>
+                in<span className="text-[#8DB600]">gage</span>
               </span>
 
               <span
                 className="
                   shrink-0
                   rounded-md
-                  border border-green-400/30
-                  bg-green-500/15
+                  border border-[#8DB600]/35
+                  bg-[#8DB600]/15
                   px-1.5
                   py-0.5
                   text-[10px]
                   font-semibold
                   uppercase
                   tracking-wider
-                  text-green-300
+                  text-[#C5E86C]
                 "
               >
                 Admin
@@ -296,7 +296,7 @@ export const AdminSidebar: React.FC<AdminSidebarProps> = ({
 
             </div>
 
-            <p className="mt-0.5 text-xs font-normal text-emerald-200/70">
+            <p className="mt-0.5 text-xs font-normal text-slate-300/80">
               LMS Admin Panel
             </p>
 
@@ -353,7 +353,7 @@ export const AdminSidebar: React.FC<AdminSidebarProps> = ({
                     font-semibold
                     uppercase
                     tracking-wider
-                    text-emerald-400/80
+                    text-slate-400
                   "
                 >
                   {group.title}
@@ -387,14 +387,14 @@ export const AdminSidebar: React.FC<AdminSidebarProps> = ({
 
                       ${active
                         ? `
-                            bg-green-600
+                            bg-[#143B7D]
                             text-white
-                            shadow-md
-                            shadow-green-950/30
+                            shadow-xs
+                            border border-white/15
                           `
                         : `
-                            text-emerald-100/75
-                            hover:bg-white/[0.07]
+                            text-slate-300
+                            hover:bg-white/10
                             hover:text-white
                           `
                       }
@@ -413,8 +413,8 @@ export const AdminSidebar: React.FC<AdminSidebarProps> = ({
                         duration-200
 
                         ${active
-                          ? 'text-white'
-                          : 'text-emerald-300/70 group-hover:text-green-300'
+                          ? 'text-[#C5E86C]'
+                          : 'text-slate-400 group-hover:text-white'
                         }
                       `}
                     />
@@ -435,40 +435,25 @@ export const AdminSidebar: React.FC<AdminSidebarProps> = ({
 
         </div>
 
-        {/* New Course Promo Banner (Image 2 style) */}
+        {/* Quick Course Shortcuts */}
         {!collapsed && (
-          <div className="mx-3 my-3 p-3.5 rounded-2xl bg-gradient-to-br from-emerald-900/60 to-purple-950/60 border border-emerald-500/20 text-white relative overflow-hidden shadow-sm">
+          <div className="mx-3 my-3 p-3.5 rounded-xl bg-white/[0.06] border border-white/10 text-white">
             <div className="flex items-center justify-between mb-1.5">
               <span className="text-xs font-bold text-white flex items-center gap-1.5">
-                <Sparkles className="w-3.5 h-3.5 text-amber-300" />
-                <span>New Course</span>
+                <Sparkles className="w-3.5 h-3.5 text-[#8DB600]" />
+                <span>Course Studio</span>
               </span>
-              <button
-                type="button"
-                className="text-white/60 hover:text-white text-xs cursor-pointer"
-                title="Dismiss"
-              >
-                ×
-              </button>
             </div>
-            <p className="text-[11px] text-emerald-200/80 leading-snug mb-3">
-              Check out the new dashboard view. Pages now load faster.
+            <p className="text-[11px] text-slate-300 leading-snug mb-3">
+              Manage domains, learning paths, and course transcripts.
             </p>
-            <div className="flex items-center gap-2">
-              <button
-                type="button"
-                onClick={() => onNavigate('/admin/courses')}
-                className="px-2.5 py-1 rounded-lg bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold text-[10px] transition cursor-pointer"
-              >
-                What's new?
-              </button>
-              <button
-                type="button"
-                className="px-2 py-1 rounded-lg bg-white/10 hover:bg-white/15 text-white text-[10px] transition cursor-pointer"
-              >
-                Dismiss
-              </button>
-            </div>
+            <button
+              type="button"
+              onClick={() => onNavigate('/admin/courses')}
+              className="w-full px-2.5 py-1.5 rounded-lg bg-[#8DB600] hover:bg-[#7CA800] text-white font-semibold text-xs transition cursor-pointer"
+            >
+              Open Courses
+            </button>
           </div>
         )}
       </nav>
@@ -481,8 +466,8 @@ export const AdminSidebar: React.FC<AdminSidebarProps> = ({
           shrink-0
           space-y-1
           border-t
-          border-emerald-900/50
-          bg-[#062015]
+          border-white/10
+          bg-[#0B1A36]
           p-2.5
         "
       >
@@ -502,7 +487,7 @@ export const AdminSidebar: React.FC<AdminSidebarProps> = ({
             py-2.5
             text-sm
             font-medium
-            text-emerald-200/75
+            text-slate-300
             transition-colors
 
             hover:bg-rose-500/15

@@ -20,7 +20,7 @@ export const InstructorLayout: React.FC<InstructorLayoutProps> = ({
   const [mobileOpen, setMobileOpen] = useState(false);
 
   return (
-    <div className="flex min-h-dvh bg-[#F8FAFC]">
+    <div className="flex min-h-dvh bg-[#F5F7FA] text-[#172B4D]">
       <InstructorSidebar
         currentPath={currentPath}
         onNavigate={onNavigate}
@@ -40,10 +40,10 @@ export const InstructorLayout: React.FC<InstructorLayoutProps> = ({
             >
               <Menu className="w-5 h-5" />
             </button>
-            <h2 className="text-base sm:text-lg font-bold text-slate-800 font-['Plus_Jakarta_Sans'] truncate">
+            <h2 className="text-base sm:text-lg font-bold text-[#172B4D] truncate">
               Instructor Dashboard
             </h2>
-            <span className="hidden sm:inline-block text-xs font-medium px-2.5 py-0.5 rounded-full bg-blue-50 text-blue-700 border border-blue-200 shrink-0">
+            <span className="hidden sm:inline-block text-xs font-semibold px-2.5 py-0.5 rounded-full bg-[#EEF4FF] text-[#143B7D] border border-[#143B7D]/20 shrink-0">
               Active Faculty
             </span>
           </div>

@@ -54,17 +54,17 @@ export function InspectorLayout({
   };
 
   return (
-    <div className="min-h-dvh bg-[#F4F6F9] text-slate-800 flex flex-col md:flex-row font-sans">
+    <div className="min-h-dvh bg-[#F5F7FA] text-[#172B4D] flex flex-col md:flex-row font-sans">
       {/* Mobile Header Bar */}
       <div className="md:hidden bg-white border-b border-slate-200 px-4 py-3 flex items-center justify-between sticky top-0 z-30">
         <div className="flex items-center gap-2.5 min-w-0">
-          <div className="w-8 h-8 rounded-lg bg-emerald-100 border border-emerald-200 flex items-center justify-center text-[#167C40] shrink-0">
+          <div className="w-8 h-8 rounded-lg bg-[#EEF4FF] border border-[#143B7D]/20 flex items-center justify-center text-[#143B7D] shrink-0">
             <ClipboardCheck className="w-5 h-5" />
           </div>
           <div className="min-w-0">
-            <div className="text-sm font-bold text-slate-900 tracking-tight truncate">Ofsted Insights</div>
-            <div className="text-[10px] font-mono text-emerald-600 uppercase tracking-widest font-semibold truncate">
-              Renewed EIF 2026
+            <div className="text-sm font-bold text-[#172B4D] tracking-tight truncate">Quality & Audit</div>
+            <div className="text-[10px] font-mono text-[#5B7A00] uppercase tracking-widest font-semibold truncate">
+              INGAGE EIF 2026
             </div>
           </div>
         </div>
@@ -93,23 +93,23 @@ export function InspectorLayout({
           }`}
       >
         <div className="space-y-6">
-          {/* Logo Brand matching Image 3 */}
+          {/* Logo Brand */}
           <div className="hidden md:flex items-center gap-3 px-2 pt-2 pb-1">
-            <div className="w-9 h-9 rounded-xl bg-purple-100 border border-purple-200 flex items-center justify-center text-purple-700 shadow-xs">
+            <div className="w-9 h-9 rounded-xl bg-[#EEF4FF] border border-[#143B7D]/20 flex items-center justify-center text-[#143B7D] shadow-2xs">
               <ClipboardCheck className="w-5 h-5" />
             </div>
             <div>
-              <div className="text-sm font-black text-slate-900 tracking-tight leading-tight">
-                Ofsted Insights
+              <div className="text-sm font-bold text-[#172B4D] tracking-tight leading-tight">
+                Quality & Audit
               </div>
-              <div className="text-[10px] font-sans font-medium text-slate-500">
-                Renewed EIF 2026
+              <div className="text-[10px] font-mono font-semibold text-[#5B7A00]">
+                INGAGE EIF 2026
               </div>
             </div>
           </div>
 
           {/* Inspector Badge Card */}
-          <div className="bg-slate-50 border border-slate-200/80 rounded-xl p-3 flex items-center gap-3">
+          <div className="bg-[#F5F7FA] border border-slate-200 rounded-xl p-3 flex items-center gap-3">
             <UserAvatar
               name={currentUser?.name || 'Inspector'}
               email={currentUser?.email}
@@ -118,17 +118,17 @@ export function InspectorLayout({
               alt="Inspector"
             />
             <div className="min-w-0 flex-1">
-              <div className="text-xs font-bold text-slate-800 truncate">
+              <div className="text-xs font-bold text-[#172B4D] truncate">
                 {currentUser?.name || 'Authorized Inspector'}
               </div>
-              <div className="text-[10px] font-medium text-emerald-600 flex items-center gap-1">
-                <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" />
+              <div className="text-[10px] font-semibold text-[#5B7A00] flex items-center gap-1">
+                <span className="w-1.5 h-1.5 rounded-full bg-[#8DB600]" />
                 Active Auditor
               </div>
             </div>
           </div>
 
-          {/* Navigation Links matching Image 3 */}
+          {/* Navigation Links */}
           <nav className="space-y-1">
             {navItems.map((item) => {
               const Icon = item.icon;
@@ -140,11 +140,11 @@ export function InspectorLayout({
                   key={item.path}
                   onClick={() => handleNav(item.path)}
                   className={`w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-xs font-medium transition-all cursor-pointer ${isActive
-                    ? 'bg-blue-50 text-[#1E70EB] font-bold border border-blue-100 shadow-xs'
-                    : 'text-slate-600 hover:text-slate-900 hover:bg-slate-50'
+                    ? 'bg-[#EEF4FF] text-[#143B7D] font-bold border border-[#143B7D]/20 shadow-2xs'
+                    : 'text-slate-600 hover:text-[#172B4D] hover:bg-slate-100'
                     }`}
                 >
-                  <Icon className={`w-4 h-4 ${isActive ? 'text-[#1E70EB]' : 'text-slate-400'}`} />
+                  <Icon className={`w-4 h-4 ${isActive ? 'text-[#143B7D]' : 'text-slate-400'}`} />
                   <span>{item.label}</span>
                 </button>
               );
@@ -153,10 +153,10 @@ export function InspectorLayout({
         </div>
 
         {/* Bottom Actions */}
-        <div className="pt-4 border-t border-slate-100 space-y-2">
+        <div className="pt-4 border-t border-slate-200 space-y-2">
           <button
             onClick={() => handleNav('/inspector/reports?action=new')}
-            className="w-full flex items-center justify-center gap-2 px-3 py-2.5 rounded-xl text-xs font-semibold bg-[#167C40] hover:bg-[#126433] text-white shadow-xs transition-all cursor-pointer"
+            className="w-full flex items-center justify-center gap-2 px-3 py-2.5 rounded-xl text-xs font-semibold bg-[#143B7D] hover:bg-[#0D2854] text-white shadow-xs transition-all cursor-pointer"
           >
             <PlusCircle className="w-4 h-4" />
             <span>+ New Report</span>

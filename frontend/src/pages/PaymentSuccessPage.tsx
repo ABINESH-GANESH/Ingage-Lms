@@ -112,7 +112,7 @@ export const PaymentSuccessPage: React.FC<PaymentSuccessPageProps> = ({
   };
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-[#ECF4F4] via-[#F3F8F8] to-[#E6F1F0] flex items-center justify-center p-4 sm:p-6">
+    <div className="min-h-screen bg-[#F5F7FA] text-[#172B4D] flex items-center justify-center p-4 sm:p-6">
       <div className="max-w-[540px] w-full bg-white rounded-[24px] border border-slate-200/80 shadow-[0_24px_65px_-15px_rgba(15,23,42,0.16)] p-6 sm:p-8 relative overflow-hidden animate-in fade-in zoom-in-95 duration-300">
         {/* Soft Mint Ambient Highlights */}
         <div

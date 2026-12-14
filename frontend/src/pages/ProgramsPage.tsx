@@ -137,7 +137,7 @@ export const ProgramsPage: React.FC<ProgramsPageProps> = ({ onNavigate, onShowTo
   ];
 
   return (
-    <div className="min-h-screen bg-[#F8FAFC] py-12 px-4 sm:px-6 lg:px-8">
+    <div className="min-h-screen bg-[#F5F7FA] text-[#172B4D] py-12 px-4 sm:px-6 lg:px-8">
       <div className="max-w-7xl mx-auto space-y-12">
         {/* Header Hero */}
         <ScrollReveal variant="blur-clear" duration={750} className="text-center max-w-3xl mx-auto space-y-4">

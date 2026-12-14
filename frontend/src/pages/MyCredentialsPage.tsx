@@ -116,7 +116,7 @@ export function MyCredentialsPage({
 
   if (!currentUser) {
     return (
-      <div className="min-h-screen bg-[#fafaf9] py-20 px-4 text-center max-w-md mx-auto">
+      <div className="min-h-screen bg-[#F5F7FA] py-20 px-4 text-center max-w-md mx-auto">
         <Award className="w-14 h-14 text-lime-600 mx-auto mb-4" />
         <h2 className="text-2xl font-bold text-gray-900 mb-2">My Credentials</h2>
         <p className="text-sm text-gray-600 mb-6">
@@ -133,7 +133,7 @@ export function MyCredentialsPage({
   }
 
   return (
-    <div className="min-h-screen bg-[#fafaf9] text-gray-900 pb-20 font-sans">
+    <div className="min-h-screen bg-[#F5F7FA] text-[#172B4D] pb-20 font-sans">
       {/* Top Banner */}
       <div className="bg-white border-b border-gray-200 py-8 sm:py-10 px-4 sm:px-8">
         <div className="max-w-7xl mx-auto">
