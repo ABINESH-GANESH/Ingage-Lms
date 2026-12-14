@@ -29,6 +29,7 @@ export interface CareerDto {
   active: boolean;
   displayOrder: number;
   jobOpenings: string;
+  placementRate?: string;
   modulesCount: number;
   certificationName?: string;
   skills: string[];
@@ -62,6 +63,14 @@ export interface CareerProjectDto {
   difficulty: string;
   technologies: string;
   displayOrder: number;
+  imageUrl?: string;
+  category?: string;
+  labType?: string;
+  projectUrl?: string;
+  url?: string;
+  demoUrl?: string;
+  githubUrl?: string;
+  link?: string;
 }
 
 export interface CareerCourseDto {
@@ -134,6 +143,7 @@ export interface CareerDetailDto {
   active: boolean;
   displayOrder: number;
   jobOpenings: string;
+  placementRate?: string;
   modulesCount: number;
   certificationName?: string;
   skills: CareerSkillDto[];

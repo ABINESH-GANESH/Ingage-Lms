@@ -80,6 +80,8 @@ export function EditCareerModal({
     salaryMin: 600000,
     salaryMax: 1200000,
     jobOpenings: '15+',
+    placementRate: '85%',
+    jobOpportunitiesText: '',
     description: '',
     featured: false,
     popular: false,
@@ -132,6 +134,13 @@ export function EditCareerModal({
         salaryMin: career.salaryMin ?? 600000,
         salaryMax: career.salaryMax ?? 1200000,
         jobOpenings: career.jobOpenings || '15+',
+        placementRate: career.placementRate || '85%',
+        jobOpportunitiesText: Array.isArray(career.jobOpportunities)
+          ? career.jobOpportunities
+              .map((o: any) => (typeof o === 'string' ? o : o?.title || ''))
+              .filter(Boolean)
+              .join(', ')
+          : '',
         description: career.description || '',
         featured: Boolean(career.featured),
         popular: Boolean(career.popular),
@@ -157,6 +166,8 @@ export function EditCareerModal({
         salaryMin: 600000,
         salaryMax: 1200000,
         jobOpenings: '15+',
+        placementRate: '85%',
+        jobOpportunitiesText: '',
         description: '',
         featured: false,
         popular: false,
@@ -181,8 +192,20 @@ export function EditCareerModal({
     setSaving(true);
 
     try {
+      const parsedRoles = form.jobOpportunitiesText
+        .split(/[,\n]+/)
+        .map((role) => role.trim())
+        .filter(Boolean);
+
+      const { jobOpportunitiesText: _ignoredRolesText, ...restForm } = form;
       const payload: Record<string, any> = {
-        ...form,
+        ...restForm,
+        placementRate: form.placementRate.trim() || '85%',
+        jobOpportunities: parsedRoles.map((title, idx) => ({
+          id: idx + 1,
+          title,
+          displayOrder: idx + 1,
+        })),
         departments: form.departments,
         department: form.departments.join(', '),
         slug: finalSlug,
@@ -473,6 +496,34 @@ export function EditCareerModal({
                   value={form.salaryMax}
                   onChange={(e) => setForm((prev) => ({ ...prev, salaryMax: Number(e.target.value) }))}
                   placeholder="1200000"
+                  className="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-slate-900 focus:outline-none focus:ring-2 focus:ring-green-500/20 focus:border-green-600 transition"
+                />
+              </div>
+            </div>
+
+            {/* Target Career Opportunities */}
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+              <div>
+                <label className="block text-xs font-semibold text-slate-700 mb-1">
+                  Placement Rate
+                </label>
+                <input
+                  type="text"
+                  value={form.placementRate}
+                  onChange={(e) => setForm((prev) => ({ ...prev, placementRate: e.target.value }))}
+                  placeholder="e.g. 85%"
+                  className="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-slate-900 focus:outline-none focus:ring-2 focus:ring-green-500/20 focus:border-green-600 transition"
+                />
+              </div>
+              <div className="sm:col-span-2">
+                <label className="block text-xs font-semibold text-slate-700 mb-1">
+                  Target Job Roles (comma-separated)
+                </label>
+                <input
+                  type="text"
+                  value={form.jobOpportunitiesText}
+                  onChange={(e) => setForm((prev) => ({ ...prev, jobOpportunitiesText: e.target.value }))}
+                  placeholder="e.g. DevOps Engineer, Cloud Architect, SRE"
                   className="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-slate-900 focus:outline-none focus:ring-2 focus:ring-green-500/20 focus:border-green-600 transition"
                 />
               </div>

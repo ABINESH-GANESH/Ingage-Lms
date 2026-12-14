@@ -48,6 +48,11 @@ import {
   LEARNING_UPDATED_EVENT,
 } from '../api/learningWorkflowApi';
 import { ScrollReveal } from '../components/ScrollReveal';
+import { KeyResponsibilities } from '../components/career/KeyResponsibilities';
+import { PortfolioProjects } from '../components/career/PortfolioProjects';
+import { TargetCareerOpportunities } from '../components/career/TargetCareerOpportunities';
+import { TopHiringCompanies } from '../components/career/TopHiringCompanies';
+import { SkillsMarquee } from '../components/career/SkillsMarquee';
 
 function getYouTubeEmbedUrl(url: string): string | null {
   if (!url) return null;
@@ -399,19 +404,6 @@ export function CareerDetailPage({
       (career.courses && career.courses.length > 0 && career.courses.every((c) => c.completed || c.enrollmentStatus === 'COMPLETED'))
     )
   );
-
-  // What You'll Learn / Responsibilities
-  const whatYoullLearn =
-    career.responsibilities && career.responsibilities.length > 0
-      ? career.responsibilities.map((r) => r.responsibility)
-      : [
-          'Master core fundamentals and advanced industry concepts',
-          'Build real-world projects for your professional portfolio',
-          'Learn industry best practices and architectural standards',
-          'Gain hands-on experience with modern frameworks and toolsets',
-          'Prepare for career transitions and technical interview loops',
-          'Connect with industry mentors and peer study circles'
-        ];
 
   // Job Opportunities roles
   const jobOpportunities =
@@ -826,24 +818,11 @@ export function CareerDetailPage({
           {/* Left Column (8 cols): Content */}
           <div className="lg:col-span-8 space-y-12">
             {/* Skills You'll Gain */}
-            <ScrollReveal variant="fade-up" duration={700}>
-              <div className="flex items-center gap-2.5 mb-4">
-                <div className="w-6 h-6 rounded-full border-2 border-lime-600 flex items-center justify-center">
-                  <div className="w-2.5 h-2.5 rounded-full bg-lime-600"></div>
-                </div>
-                <h2 className="text-2xl font-bold text-gray-900">Skills You'll Gain</h2>
-              </div>
-              <div className="flex flex-wrap gap-2.5">
-                {skillsList.map((skill, idx) => (
-                  <span
-                    key={`skill-${idx}-${skill}`}
-                    className="px-4 py-2 rounded-lg text-sm font-medium bg-gray-100 text-gray-800 hover:bg-gray-200 transition-colors"
-                  >
-                    {skill}
-                  </span>
-                ))}
-              </div>
-            </ScrollReveal>
+            <SkillsMarquee
+              skills={skillsList}
+              careerTitle={career.title}
+              careerCategory={career.category}
+            />
 
             {/* Learning Path / Roadmaps */}
             <div id="curriculum" className="scroll-mt-28">
@@ -858,14 +837,6 @@ export function CareerDetailPage({
                       {learningPathDetail.totalCourses} Courses • {learningPathDetail.totalActivities} Activities
                     </span>
                   )}
-                  <button
-                    id="curriculum-continue-learning-btn"
-                    onClick={() => onNavigate(`/paths/${career.slug || roleId}`)}
-                    className="inline-flex items-center gap-1.5 px-4 py-1.5 rounded-full bg-lime-600 hover:bg-lime-700 text-white font-bold text-xs shadow-xs transition-colors cursor-pointer"
-                  >
-                    <span>Open Learning Path</span>
-                    <ArrowRight className="w-3.5 h-3.5" />
-                  </button>
                 </div>
               </div>
               <p className="text-sm text-gray-600 mb-6">
@@ -979,57 +950,31 @@ export function CareerDetailPage({
             </div>
 
             {/* Core Responsibilities / What You'll Learn */}
-            <div>
-              <div className="flex items-center gap-2.5 mb-2">
-                <Target className="w-6 h-6 text-lime-600" />
-                <h2 className="text-2xl font-bold text-gray-900">Key Responsibilities & Outcomes</h2>
-              </div>
-              <p className="text-sm text-gray-600 mb-6">
-                What you will practice and deliver as a working {career.title}:
-              </p>
+            <KeyResponsibilities
+              careerTitle={career.title}
+              careerSlug={career.slug || roleId}
+              apiResponsibilities={career.responsibilities}
+              apiSkills={career.skills}
+              modulesCount={
+                learningPathDetail?.totalModulesCount ??
+                learningPathDetail?.totalCourses ??
+                (modulesList.length > 0 ? modulesList.length : career.modulesCount)
+              }
+              labsCount={
+                learningPathDetail?.totalActivities ??
+                (modulesList.reduce((acc, m) => acc + (m.lessonsCount || 0), 0) || undefined)
+              }
+              projectsCount={career.projects?.length || undefined}
+              certificateIncluded={Boolean(career.certificationName ?? true)}
+              moduleLabels={modulesList.map((_, idx) => `Module ${idx + 1}`)}
+              onStartLearningPath={() => onNavigate(`/paths/${career.slug || roleId}`)}
+            />
 
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                {whatYoullLearn.map((item, idx) => (
-                  <div key={`learn-${idx}-${item.slice(0, 15)}`} className="flex items-start gap-3 p-3.5 rounded-xl bg-gray-50 border border-gray-100">
-                    <CheckCircle2 className="w-5 h-5 text-lime-600 shrink-0 mt-0.5" />
-                    <span className="text-sm text-gray-800 leading-relaxed">{item}</span>
-                  </div>
-                ))}
-              </div>
-            </div>
-
-            {/* Hands-on Projects (if any) */}
-            {career.projects && career.projects.length > 0 && (
-              <div>
-                <div className="flex items-center gap-2.5 mb-2">
-                  <Layers className="w-6 h-6 text-lime-600" />
-                  <h2 className="text-2xl font-bold text-gray-900">Portfolio Projects</h2>
-                </div>
-                <p className="text-sm text-gray-600 mb-6">
-                  Build and defend real-world projects that showcase your skills to hiring managers:
-                </p>
-
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                  {career.projects.map((proj, idx) => (
-                    <div key={proj.id || (proj as any)._id || `proj-${idx}-${proj.title || ''}`} className="p-5 bg-white border border-gray-200 rounded-2xl shadow-2xs">
-                      <div className="flex items-center justify-between gap-2 mb-2">
-                        <span className="text-xs font-semibold px-2 py-0.5 rounded-md bg-blue-50 text-blue-700">
-                          {proj.difficulty}
-                        </span>
-                        <span className="text-xs text-gray-400 font-medium">Cap Project</span>
-                      </div>
-                      <h4 className="font-bold text-gray-900 text-base mb-1">{proj.title}</h4>
-                      <p className="text-xs text-gray-600 line-clamp-2 mb-3">{proj.description}</p>
-                      {proj.technologies && (
-                        <div className="text-[11px] font-mono text-gray-500 bg-gray-50 px-2 py-1 rounded-md inline-block">
-                          {proj.technologies}
-                        </div>
-                      )}
-                    </div>
-                  ))}
-                </div>
-              </div>
-            )}
+            {/* Hands-on Projects */}
+            <PortfolioProjects
+              apiProjects={career.projects}
+              onSelectProject={(href) => onNavigate(href)}
+            />
 
             {/* Recommended Courses (if linked) */}
             {career.courses && career.courses.length > 0 && (
@@ -1207,153 +1152,17 @@ export function CareerDetailPage({
               </div>
             )}
 
-            {/* Section 11: Career Compass Pathway Roadmap */}
-            <ScrollReveal variant="fade-up" duration={700}>
-              <div id="career-compass-curriculum-section" className="p-6 sm:p-8 bg-gradient-to-br from-lime-50/50 via-white to-gray-50/30 rounded-3xl border border-lime-200/70 shadow-2xs">
-                <div className="flex items-center gap-2.5 mb-2">
-                  <div className="w-8 h-8 rounded-xl bg-lime-600 text-white flex items-center justify-center shrink-0 shadow-2xs">
-                    <Layers className="w-4 h-4" />
-                  </div>
-                  <div>
-                    <span className="text-[10px] font-extrabold text-lime-700 uppercase tracking-wider block">
-                      Career Compass Pathway
-                    </span>
-                    <h2 className="text-xl sm:text-2xl font-bold text-gray-900">
-                      Structured Curriculum & Roadmap
-                    </h2>
-                  </div>
-                </div>
-                <p className="text-xs sm:text-sm text-gray-600 mb-6 leading-relaxed">
-                  Step-by-step phases and interactive learning modules designed to take you from foundational concepts to job-ready execution:
-                </p>
-
-                <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mb-6">
-                  <ScrollReveal variant="scale-up" staggerIndex={0} staggerStep={90} duration={650}>
-                    <div className="h-full p-4 rounded-2xl bg-white border border-gray-200/80 shadow-xs">
-                      <span className="text-[10px] font-bold uppercase text-lime-700 block mb-1">Phase 1</span>
-                      <h4 className="font-bold text-gray-900 text-sm mb-1">Foundations & Tooling</h4>
-                      <p className="text-xs text-gray-500 leading-relaxed">
-                        Core principles, development environment setup, and essential syntax.
-                      </p>
-                    </div>
-                  </ScrollReveal>
-                  <ScrollReveal variant="scale-up" staggerIndex={1} staggerStep={90} duration={650}>
-                    <div className="h-full p-4 rounded-2xl bg-white border border-gray-200/80 shadow-xs">
-                      <span className="text-[10px] font-bold uppercase text-lime-700 block mb-1">Phase 2</span>
-                      <h4 className="font-bold text-gray-900 text-sm mb-1">Deep Dive Engineering</h4>
-                      <p className="text-xs text-gray-500 leading-relaxed">
-                        Advanced architecture, system design, and practical production implementation.
-                      </p>
-                    </div>
-                  </ScrollReveal>
-                  <ScrollReveal variant="scale-up" staggerIndex={2} staggerStep={90} duration={650}>
-                    <div className="h-full p-4 rounded-2xl bg-white border border-gray-200/80 shadow-xs">
-                      <span className="text-[10px] font-bold uppercase text-lime-700 block mb-1">Phase 3</span>
-                      <h4 className="font-bold text-gray-900 text-sm mb-1">Capstone & Placement</h4>
-                      <p className="text-xs text-gray-500 leading-relaxed">
-                        End-to-end industry project deployment, portfolio reviews, and interview readiness.
-                      </p>
-                    </div>
-                  </ScrollReveal>
-                </div>
-
-                <div className="pt-2 flex flex-col sm:flex-row items-center justify-between gap-4">
-                  <div className="text-xs text-gray-500">
-                    <span className="font-semibold text-gray-800">Admin-Managed Curriculum:</span> Modules, video sessions, and assessments are synchronized in real-time.
-                  </div>
-                  <button
-                    onClick={() => onNavigate(`/paths/${career.slug || career.id}`)}
-                    className="px-5 py-2.5 bg-lime-600 hover:bg-lime-700 text-white font-bold text-xs rounded-xl shadow-xs transition-colors shrink-0 cursor-pointer flex items-center gap-1.5"
-                  >
-                    <span>Open Full Learning Path & Courses</span>
-                    <ChevronRight className="w-4 h-4" />
-                  </button>
-                </div>
-              </div>
-            </ScrollReveal>
 
             {/* Career Opportunities Grid */}
-            <div>
-              <ScrollReveal variant="fade-up" duration={700}>
-                <div className="flex items-center gap-2.5 mb-2">
-                  <Briefcase className="w-6 h-6 text-lime-600" />
-                  <h2 className="text-2xl font-bold text-gray-900">Target Career Opportunities</h2>
-                </div>
-                <p className="text-sm text-gray-600 mb-6">
-                  Upon completion, you'll be qualified for these in-demand roles:
-                </p>
-              </ScrollReveal>
-
-              {/* 2x2 Grid of Roles */}
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 mb-6">
-                {jobOpportunities.map((title, idx) => (
-                  <ScrollReveal key={`job-${idx}-${title}`} variant="scale-up" staggerIndex={idx % 4} staggerStep={80} duration={650}>
-                    <div className="p-4 bg-white border border-gray-200 rounded-2xl flex items-center gap-3.5 hover:border-gray-300 transition-colors">
-                      <div className="w-10 h-10 rounded-xl bg-lime-50 text-lime-700 flex items-center justify-center shrink-0">
-                        <Briefcase className="w-5 h-5" />
-                      </div>
-                      <span className="font-bold text-gray-900 text-sm">{title}</span>
-                    </div>
-                  </ScrollReveal>
-                ))}
-              </div>
-
-              {/* 3 Metric Cards */}
-              <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-                <ScrollReveal variant="scale-up" staggerIndex={0} staggerStep={90} duration={650}>
-                  <div className="p-5 rounded-2xl bg-[#EAF8E6]/60 border border-emerald-100">
-                    <div className="flex items-center gap-2 mb-2 text-emerald-700">
-                      <BarChart3 className="w-5 h-5" />
-                    </div>
-                    <div className="text-2xl font-extrabold text-gray-900">{career.jobOpenings}</div>
-                    <div className="text-xs text-gray-500 font-medium mt-1">Open Positions</div>
-                  </div>
-                </ScrollReveal>
-
-                <ScrollReveal variant="scale-up" staggerIndex={1} staggerStep={90} duration={650}>
-                  <div className="p-5 rounded-2xl bg-blue-50/60 border border-blue-100">
-                    <div className="flex items-center gap-2 mb-2 text-[#143B7D]">
-                      <TrendingUp className="w-5 h-5" />
-                    </div>
-                    <div className="text-2xl font-extrabold text-gray-900">{career.salary?.formatted || 'Competitive'}</div>
-                    <div className="text-xs text-gray-500 font-medium mt-1">Median Salary</div>
-                  </div>
-                </ScrollReveal>
-
-                <ScrollReveal variant="scale-up" staggerIndex={2} staggerStep={90} duration={650}>
-                  <div className="p-5 rounded-2xl bg-lime-50/60 border border-lime-100">
-                    <div className="flex items-center gap-2 mb-2 text-[#8DB600]">
-                      <Users className="w-5 h-5" />
-                    </div>
-                    <div className="text-2xl font-extrabold text-gray-900">85%</div>
-                    <div className="text-xs text-gray-500 font-medium mt-1">Placement Rate</div>
-                  </div>
-                </ScrollReveal>
-              </div>
-            </div>
+            <TargetCareerOpportunities
+              jobOpportunities={jobOpportunities}
+              jobOpenings={career.jobOpenings}
+              medianSalary={career.salary?.formatted || 'Competitive'}
+              placementRate={career.placementRate || '85%'}
+            />
 
             {/* Top Hiring Companies */}
-            <div>
-              <ScrollReveal variant="fade-up" duration={700}>
-                <div className="flex items-center gap-2.5 mb-2">
-                  <Award className="w-6 h-6 text-lime-600" />
-                  <h2 className="text-2xl font-bold text-gray-900">Top Hiring Companies</h2>
-                </div>
-                <p className="text-sm text-gray-600 mb-6">
-                  Our graduates are working at leading companies worldwide
-                </p>
-              </ScrollReveal>
-
-              <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
-                {['Amazon', 'Infosys', 'TCS', 'Wipro'].map((company, idx) => (
-                  <ScrollReveal key={`company-${company}-${idx}`} variant="scale-up" staggerIndex={idx} staggerStep={80} duration={650}>
-                    <div className="p-5 rounded-xl bg-white border border-gray-200 text-center font-bold text-gray-800 shadow-2xs hover:border-lime-500 transition-colors flex items-center justify-center min-h-[72px]">
-                      <span>{company}</span>
-                    </div>
-                  </ScrollReveal>
-                ))}
-              </div>
-            </div>
+            <TopHiringCompanies />
           </div>
 
           {/* Right Column (4 cols): Sticky Sidebar */}

@@ -377,6 +377,7 @@ exports.getCareerBySlugOrId = async (req, res, next) => {
       active: career.active !== false,
       displayOrder: career.displayOrder || 1,
       jobOpenings: String(career.jobOpenings || '250+'),
+      placementRate: String(career.placementRate || '85%'),
       modulesCount: career.modulesCount || 12,
       certificationName: career.certificationName || `${career.title} Certified Specialist`,
       skills: career.skills || [

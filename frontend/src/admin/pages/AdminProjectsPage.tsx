@@ -75,6 +75,7 @@ export const AdminProjectsPage: React.FC<AdminProjectsPageProps> = ({
     skillsCount: 5,
     learnersCount: 1000,
     imageUrl: '',
+    projectUrl: '',
     prerequisites: '',
     techStack: '',
     whatYouWillBuild: '',
@@ -209,6 +210,7 @@ export const AdminProjectsPage: React.FC<AdminProjectsPageProps> = ({
       skillsCount: p.skillsCount || 5,
       learnersCount: p.learnersCount || 1000,
       imageUrl: p.imageUrl || '',
+      projectUrl: p.projectUrl || '',
       prerequisites: p.prerequisites || '',
       techStack: Array.isArray(p.techStack) ? p.techStack.join(', ') : '',
       whatYouWillBuild: Array.isArray(p.whatYouWillBuild) ? p.whatYouWillBuild.join('\n') : '',
@@ -765,6 +767,17 @@ export const AdminProjectsPage: React.FC<AdminProjectsPageProps> = ({
                   placeholder="https://images.unsplash.com/photo-..."
                   value={form.imageUrl}
                   onChange={(e) => setForm({ ...form, imageUrl: e.target.value })}
+                  className="w-full p-2.5 bg-slate-50 border border-slate-200 rounded-xl text-slate-900 focus:outline-none focus:border-green-600"
+                />
+              </div>
+
+              <div>
+                <label className="block font-semibold text-slate-700 mb-1">Project URL (Optional)</label>
+                <input
+                  type="url"
+                  placeholder="https://github.com/... or https://demo.example.com"
+                  value={form.projectUrl}
+                  onChange={(e) => setForm({ ...form, projectUrl: e.target.value })}
                   className="w-full p-2.5 bg-slate-50 border border-slate-200 rounded-xl text-slate-900 focus:outline-none focus:border-green-600"
                 />
               </div>
