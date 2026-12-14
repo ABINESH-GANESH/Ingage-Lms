@@ -394,9 +394,9 @@ export function Header({ currentPath, onNavigate, currentUser: propUser, onOpenA
                 onNavigate('/');
               }
             }}
-            className={`px-5 py-1.5 text-sm font-semibold rounded-full transition-all cursor-pointer ${currentPath === '/'
-              ? 'bg-lime-50 text-[#172B4D] font-bold border border-lime-200/80 shadow-2xs'
-              : 'text-[#172B4D]/80 hover:text-[#172B4D] hover:bg-[#F5F7FA]'
+            className={`px-3.5 py-1.5 text-sm font-semibold transition-colors cursor-pointer ${currentPath === '/'
+              ? 'text-[#143B7D] font-bold'
+              : 'text-[#172B4D]/80 hover:text-[#143B7D]'
               }`}
           >
             Home
@@ -412,9 +412,9 @@ export function Header({ currentPath, onNavigate, currentUser: propUser, onOpenA
             <button
               id="nav-courses-btn"
               onClick={(e) => handleNavAnchorClick(e, 'courses-section', '/courses')}
-              className={`flex items-center gap-1.5 px-4 py-1.5 text-sm font-semibold rounded-full transition-all cursor-pointer ${currentPath === '/courses' || currentPath.startsWith('/courses/') || coursesMenuOpen
-                ? 'bg-lime-50 text-[#172B4D] font-bold border border-lime-200/80 shadow-2xs'
-                : 'text-[#172B4D]/80 hover:text-[#172B4D] hover:bg-[#F5F7FA]'
+              className={`flex items-center gap-1.5 px-3.5 py-1.5 text-sm font-semibold transition-colors cursor-pointer ${currentPath === '/courses' || currentPath.startsWith('/courses/') || coursesMenuOpen
+                ? 'text-[#143B7D] font-bold'
+                : 'text-[#172B4D]/80 hover:text-[#143B7D]'
                 }`}
             >
               <BookOpen className="w-3.5 h-3.5 text-[#8DB600]" />
@@ -479,7 +479,10 @@ export function Header({ currentPath, onNavigate, currentUser: propUser, onOpenA
           <button
             id="nav-about-btn"
             onClick={() => onNavigate('/about')}
-            className="px-4 py-1.5 text-sm font-semibold rounded-full text-[#172B4D]/80 hover:text-[#172B4D] hover:bg-[#F5F7FA] transition-colors cursor-pointer"
+            className={`px-3.5 py-1.5 text-sm font-semibold transition-colors cursor-pointer ${currentPath === '/about'
+              ? 'text-[#143B7D] font-bold'
+              : 'text-[#172B4D]/80 hover:text-[#143B7D]'
+              }`}
           >
             <span>About Us</span>
           </button>
@@ -488,7 +491,10 @@ export function Header({ currentPath, onNavigate, currentUser: propUser, onOpenA
           <button
             id="nav-contact-btn"
             onClick={() => onNavigate('/contact')}
-            className="px-4 py-1.5 text-sm font-semibold rounded-full text-[#172B4D]/80 hover:text-[#172B4D] hover:bg-[#F5F7FA] transition-colors cursor-pointer"
+            className={`px-3.5 py-1.5 text-sm font-semibold transition-colors cursor-pointer ${currentPath === '/contact'
+              ? 'text-[#143B7D] font-bold'
+              : 'text-[#172B4D]/80 hover:text-[#143B7D]'
+              }`}
           >
             <span>Contact</span>
           </button>
