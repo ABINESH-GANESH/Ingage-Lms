@@ -69,7 +69,7 @@ const navGroups: NavGroup[] = [
         icon: Briefcase,
       },
       {
-        name: 'Course Flow Editor',
+        name: 'Domains',
         path: '/admin/course-flow',
         icon: Layers,
       },
@@ -77,11 +77,6 @@ const navGroups: NavGroup[] = [
         name: 'Learning Path Studio',
         path: '/admin/learning-paths',
         icon: Layers,
-      },
-      {
-        name: 'Categories',
-        path: '/admin/categories',
-        icon: FolderTree,
       },
       {
         name: 'Enrollments',
@@ -103,17 +98,12 @@ const navGroups: NavGroup[] = [
   },
 
   {
-    title: 'CAREER & OPPORTUNITY',
+    title: 'CAREERS',
     items: [
       {
-        name: 'Careers',
+        name: 'Course + Module',
         path: '/admin/careers',
         icon: BriefcaseBusiness,
-      },
-      {
-        name: 'Opportunities',
-        path: '/admin/opportunities',
-        icon: Sparkles,
       },
     ],
   },
@@ -152,17 +142,6 @@ const navGroups: NavGroup[] = [
         name: 'Certificates',
         path: '/admin/certificates',
         icon: Award,
-      },
-    ],
-  },
-
-  {
-    title: 'QUALITY & AUDIT',
-    items: [
-      {
-        name: 'Inspection Reports',
-        path: '/admin/inspections',
-        icon: ClipboardCheck,
       },
     ],
   },
@@ -258,12 +237,17 @@ export const AdminSidebar: React.FC<AdminSidebarProps> = ({
           className="
             grid h-10 w-10 shrink-0 place-items-center
             rounded-xl
-            bg-[#8DB600]
-            text-white
+            bg-white
+            p-1
             shadow-xs
+            overflow-hidden
           "
         >
-          <GraduationCap className="h-5 w-5" />
+          <img
+            src="/ingage-logo.png"
+            alt="InGage Logo"
+            className="h-full w-full object-contain"
+          />
         </div>
 
         {/* Brand */}

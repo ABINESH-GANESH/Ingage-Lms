@@ -28,6 +28,7 @@ const learningWorkflowRoutes = require('./routes/learningWorkflowRoutes');
 const courseJobRoutes = require('./routes/courseJobRoutes');
 const aiRoutes = require('./routes/aiRoutes');
 const videoRoutes = require('./routes/videoRoutes');
+const contactRoutes = require('./routes/contactRoutes');
 
 // Controllers needed for alias routes
 const { getLessonQuiz, submitQuizAnswer } = require('./controllers/quizController');
@@ -200,6 +201,9 @@ app.use('/api/ai', aiRoutes);
 
 // Video transcript & WebVTT caption endpoints
 app.use('/api/videos', videoRoutes);
+
+// Contact & Enquiry form submissions
+app.use('/api/contact', contactRoutes);
 
 // Unified Learning Workflow (Learning Path -> Course -> Activities)
 app.use('/api', learningWorkflowRoutes);

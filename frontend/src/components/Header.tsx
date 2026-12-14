@@ -478,7 +478,7 @@ export function Header({ currentPath, onNavigate, currentUser: propUser, onOpenA
           {/* About Us */}
           <button
             id="nav-about-btn"
-            onClick={(e) => handleNavAnchorClick(e, 'why-choose-ingage-lms', '/careers')}
+            onClick={() => onNavigate('/about')}
             className="px-4 py-1.5 text-sm font-semibold rounded-full text-[#172B4D]/80 hover:text-[#172B4D] hover:bg-[#F5F7FA] transition-colors cursor-pointer"
           >
             <span>About Us</span>
@@ -487,7 +487,7 @@ export function Header({ currentPath, onNavigate, currentUser: propUser, onOpenA
           {/* Contact */}
           <button
             id="nav-contact-btn"
-            onClick={(e) => handleNavAnchorClick(e, 'how-it-works-section', '/careers')}
+            onClick={() => onNavigate('/contact')}
             className="px-4 py-1.5 text-sm font-semibold rounded-full text-[#172B4D]/80 hover:text-[#172B4D] hover:bg-[#F5F7FA] transition-colors cursor-pointer"
           >
             <span>Contact</span>
@@ -1050,14 +1050,20 @@ export function Header({ currentPath, onNavigate, currentUser: propUser, onOpenA
               </button>
 
               <button
-                onClick={(e) => handleNavAnchorClick(e, 'why-choose-ingage-lms', '/careers')}
+                onClick={() => {
+                  onNavigate('/about');
+                  setMobileMenuOpen(false);
+                }}
                 className="w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-semibold text-gray-800 hover:bg-gray-50 transition-colors cursor-pointer"
               >
                 <span>About Us</span>
               </button>
 
               <button
-                onClick={(e) => handleNavAnchorClick(e, 'how-it-works-section', '/careers')}
+                onClick={() => {
+                  onNavigate('/contact');
+                  setMobileMenuOpen(false);
+                }}
                 className="w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-semibold text-gray-800 hover:bg-gray-50 transition-colors cursor-pointer"
               >
                 <span>Contact</span>

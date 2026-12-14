@@ -23,13 +23,6 @@ export const isAdminUser = (user?: UserProfile | null): boolean => {
   return role === 'ADMIN' || role === 'ROLE_ADMIN' || role === 'SUPER_ADMIN';
 };
 
-// Helper to verify if user has Quality Inspector authority
-export const isInspectorUser = (user?: UserProfile | null): boolean => {
-  if (!user || !user.role) return false;
-  const role = user.role.toUpperCase();
-  return role === 'INSPECTOR' || role === 'ROLE_INSPECTOR' || role === 'ADMIN';
-};
-
 // Helper to verify if user has Instructor authority
 export const isInstructorUser = (user?: UserProfile | null): boolean => {
   if (!user || !user.role) return false;
@@ -39,9 +32,8 @@ export const isInstructorUser = (user?: UserProfile | null): boolean => {
 
 // Protected Route Checker
 export const isProtectedRoute = (path: string): boolean => {
-  if (path === '/admin-login' || path === '/inspector-login') return false;
+  if (path === '/admin-login') return false;
   if (path.startsWith('/admin')) return true;
-  if (path.startsWith('/inspector')) return true;
   if (path.startsWith('/instructor')) return true;
   if (path.startsWith('/profile')) return true;
   if (path === '/my-learning') return true;
@@ -59,9 +51,10 @@ export const getRouteTitle = (path: string): string => {
   if (path === '/admin/social-proof') return 'Hero Social Proof & Hiring Partners';
   if (path.startsWith('/admin/profile') || path === '/admin/my-learning') return 'Admin Profile & My Learning';
   if (path.startsWith('/admin')) return 'Ingage Admin Control Center';
-  if (path.startsWith('/inspector')) return 'Ingage Quality & Audit Studio';
   if (path.startsWith('/instructor')) return 'Ingage Instructor Studio';
   if (path === '/programs') return 'Flagship Career Programs';
+  if (path === '/about') return 'About InGage EduTech';
+  if (path === '/contact') return 'Contact Us';
   if (path.startsWith('/profile/certificates')) return 'Certificates & Credentials';
   if (path.startsWith('/profile/downloads')) return 'Download Center';
   if (path.startsWith('/profile/tickets')) return 'My Support Tickets';
@@ -117,7 +110,6 @@ import { AdminUsersPage } from './admin/pages/AdminUsersPage';
 import { AdminUserDetailsPage } from './admin/pages/AdminUserDetailsPage';
 import { AdminCoursesPage } from './admin/pages/AdminCoursesPage';
 import { AdminCourseJobsPage } from './admin/pages/AdminCourseJobsPage';
-import { AdminCategoriesPage } from './admin/pages/AdminCategoriesPage';
 import { AdminAddCoursePage } from './admin/pages/AdminAddCoursePage';
 import { AdminCourseAnalyticsPage } from './admin/pages/AdminCourseAnalyticsPage';
 import { AdminPaymentsPage } from './admin/pages/AdminPaymentsPage';
@@ -126,34 +118,24 @@ import { AdminDiscountsPage } from './admin/pages/AdminDiscountsPage';
 import { AdminCourseProgressPage } from './admin/pages/AdminCourseProgressPage';
 import { AdminCertificatesPage } from './admin/pages/AdminCertificatesPage';
 import { AdminCareersPage } from './admin/pages/AdminCareersPage';
-import { AdminOpportunitiesPage } from './admin/pages/AdminOpportunitiesPage';
 import { AdminProjectsPage } from './admin/pages/AdminProjectsPage';
 import { AdminActivityLogsPage } from './admin/pages/AdminActivityLogsPage';
 import { AdminSettingsPage } from './admin/pages/AdminSettingsPage';
 import { AdminSocialProofPage } from './admin/pages/AdminSocialProofPage';
 import { AdminUnauthorizedPage } from './admin/pages/AdminUnauthorizedPage';
 import { AdminCredentialEdgePage } from './admin/pages/AdminCredentialEdgePage';
-import { AdminInspectionsPage } from './admin/pages/AdminInspectionsPage';
 import { LearningPathStudioPage } from './admin/pages/LearningPathStudioPage';
 import { AdminLoginPage } from './pages/AdminLoginPage';
-import { InspectorLoginPage } from './pages/InspectorLoginPage';
 import { CredentialEdgePage } from './pages/CredentialEdgePage';
 import { CredentialCourseDetailPage } from './pages/CredentialCourseDetailPage';
 import { MyCredentialsPage } from './pages/MyCredentialsPage';
 
-// Inspector Quality Studio Pages & Layout
-import { InspectorLayout } from './inspector/InspectorLayout';
-import { InspectorDashboardPage } from './inspector/pages/InspectorDashboardPage';
-import { InspectorTasksPage } from './inspector/pages/InspectorTasksPage';
-import { InspectorCoursesPage } from './inspector/pages/InspectorCoursesPage';
-import { InspectorStudentsPage } from './inspector/pages/InspectorStudentsPage';
-import { InspectorInstructorsPage } from './inspector/pages/InspectorInstructorsPage';
-import { InspectorAssignmentsPage } from './inspector/pages/InspectorAssignmentsPage';
-import { InspectorReportsPage } from './inspector/pages/InspectorReportsPage';
 import { ShieldAlert } from 'lucide-react';
 
 // Programs Page
 import { ProgramsPage } from './pages/ProgramsPage';
+import { AboutPage } from './pages/AboutPage';
+import { ContactPage } from './pages/ContactPage';
 
 // Instructor Studio Pages & Layout
 import { InstructorLayout } from './instructor/InstructorLayout';
@@ -179,18 +161,12 @@ function AppContent() {
     const rawPath = typeof window !== 'undefined' ? (window.location.pathname || '/') : '/';
     const token = typeof window !== 'undefined' ? localStorage.getItem('ingage_token') : null;
 
-    // Dedicated portal logins for Admin and Inspector
+    // Dedicated portal login for Admin
     if (rawPath.startsWith('/admin') && !token) {
       try {
         window.history.replaceState({}, '', '/admin-login');
       } catch {}
       return '/admin-login';
-    }
-    if (rawPath.startsWith('/inspector') && !token) {
-      try {
-        window.history.replaceState({}, '', '/inspector-login');
-      } catch {}
-      return '/inspector-login';
     }
 
     // If an unauthenticated user with NO token directly visits a protected route, redirect to '/login'
@@ -221,7 +197,7 @@ function AppContent() {
     const token = typeof window !== 'undefined' ? localStorage.getItem('ingage_token') : null;
 
     if (isProtectedRoute(p) && !token) {
-      if (p.startsWith('/admin') || p.startsWith('/inspector')) return false;
+      if (p.startsWith('/admin')) return false;
       return true;
     }
     return p === '/signup' || p === '/login' || p === '/forgot-password';
@@ -329,7 +305,7 @@ function AppContent() {
   useEffect(() => {
     const token = localStorage.getItem('ingage_token');
     const savedRedirect = sessionStorage.getItem('ingage_redirect_after_auth');
-    if (savedRedirect && (savedRedirect.startsWith('/admin') || savedRedirect.startsWith('/inspector'))) {
+    if (savedRedirect && savedRedirect.startsWith('/admin')) {
       try {
         sessionStorage.removeItem('ingage_redirect_after_auth');
       } catch {}
@@ -344,13 +320,9 @@ function AppContent() {
       const path = window.location.pathname || '/';
       const token = localStorage.getItem('ingage_token');
 
-      // If user navigates history to an admin or inspector route while unauthenticated
+      // If user navigates history to an admin route while unauthenticated
       if (path.startsWith('/admin') && !token && !isAuthenticated && !isAuthLoading) {
         setCurrentPath('/admin-login');
-        return;
-      }
-      if (path.startsWith('/inspector') && !token && !isAuthenticated && !isAuthLoading) {
-        setCurrentPath('/inspector-login');
         return;
       }
 
@@ -466,7 +438,7 @@ function AppContent() {
     const displayName = resolveUserDisplayName(user);
 
     // Normal User / Student Login from website:
-    // IMPORTANT: Normal website sign-in must NEVER automatically redirect to /admin or /inspector!
+    // IMPORTANT: Normal website sign-in must NEVER automatically redirect to /admin!
     // Admin access is strictly reserved for /admin-login with administrator credentials.
     if (
       targetRedirect &&
@@ -474,8 +446,7 @@ function AppContent() {
       targetRedirect !== '/signup' &&
       targetRedirect !== '/forgot-password' &&
       targetRedirect !== '/' &&
-      !targetRedirect.startsWith('/admin') &&
-      !targetRedirect.startsWith('/inspector')
+      !targetRedirect.startsWith('/admin')
     ) {
       notify('AUTH_LOGIN_SUCCESS', { userName: displayName });
       navigate(targetRedirect);
@@ -577,13 +548,6 @@ function AppContent() {
           } catch {}
           return;
         }
-        if (targetPath.startsWith('/inspector')) {
-          setCurrentPath('/inspector-login');
-          try {
-            window.history.pushState({}, '', '/inspector-login');
-          } catch {}
-          return;
-        }
 
         setRedirectAfterAuth(targetPath);
         const fallbackUrl = '/';
@@ -628,10 +592,6 @@ function AppContent() {
       return <AdminLoginPage onNavigate={navigate} onShowToast={showToast} />;
     }
 
-    if (currentPath === '/inspector-login') {
-      return <InspectorLoginPage onNavigate={navigate} onShowToast={showToast} />;
-    }
-
     if (currentPath.startsWith('/admin')) {
       if (isAuthLoading) {
         return (
@@ -670,8 +630,6 @@ function AppContent() {
         const rawId = parts[3];
         const courseId = isNaN(Number(rawId)) ? rawId : Number(rawId);
         adminContent = <AdminCourseAnalyticsPage courseId={courseId} onNavigate={navigate} />;
-      } else if (currentPath === '/admin/categories') {
-        adminContent = <AdminCategoriesPage onNavigate={navigate} onShowToast={showToast} />;
       } else if (currentPath === '/admin/courses') {
         adminContent = <AdminCoursesPage onNavigate={navigate} onShowToast={showToast} />;
       } else if (currentPath === '/admin/course-jobs') {
@@ -702,8 +660,6 @@ function AppContent() {
         adminContent = <AdminCourseProgressPage onNavigate={navigate} onShowToast={showToast} />;
       } else if (currentPath === '/admin/certificates') {
         adminContent = <AdminCertificatesPage onNavigate={navigate} onShowToast={showToast} />;
-      } else if (currentPath === '/admin/inspections') {
-        adminContent = <AdminInspectionsPage onNavigate={navigate} onShowToast={showToast} />;
       } else if (currentPath.startsWith('/admin/paths/')) {
         const pathSlug = currentPath.replace('/admin/paths/', '').split('?')[0].split('#')[0] || 'data-analyst';
         adminContent = (
@@ -722,8 +678,6 @@ function AppContent() {
         );
       } else if (currentPath === '/admin/careers') {
         adminContent = <AdminCareersPage onNavigate={navigate} onShowToast={showToast} />;
-      } else if (currentPath === '/admin/opportunities') {
-        adminContent = <AdminOpportunitiesPage onNavigate={navigate} onShowToast={showToast} />;
       } else if (currentPath === '/admin/projects') {
         adminContent = <AdminProjectsPage onNavigate={navigate} onShowToast={showToast} />;
       } else if (currentPath === '/admin/activity' || currentPath === '/admin/notifications') {
@@ -772,70 +726,6 @@ function AppContent() {
         >
           {adminContent}
         </AdminLayout>
-      );
-    }
-
-    // Inspector Quality & Audit Studio Routes
-    if (currentPath.startsWith('/inspector')) {
-      if (isAuthLoading) {
-        return (
-          <div className="min-h-screen bg-slate-950 flex flex-col items-center justify-center p-8 space-y-4">
-            <div className="w-8 h-8 border-2 border-amber-400 border-t-transparent rounded-full animate-spin"></div>
-            <p className="text-sm font-semibold text-slate-400">Verifying inspector credentials...</p>
-          </div>
-        );
-      }
-      if (!currentUser) {
-        return <InspectorLoginPage onNavigate={navigate} onShowToast={showToast} />;
-      }
-      if (!isInspectorUser(currentUser)) {
-        return (
-          <div className="min-h-screen bg-slate-950 flex flex-col items-center justify-center p-8 text-center space-y-4">
-            <div className="w-16 h-16 rounded-2xl bg-red-500/10 border border-red-500/20 flex items-center justify-center text-red-400">
-              <ShieldAlert className="w-8 h-8" />
-            </div>
-            <h2 className="text-2xl font-bold text-white">Access Denied: Inspector Role Required</h2>
-            <p className="text-sm text-slate-400 max-w-md">
-              Your account ({currentUser.email}) does not have Quality Inspector permissions.
-            </p>
-            <button
-              onClick={() => navigate(isAdminUser(currentUser) ? '/admin/dashboard' : '/')}
-              className="px-5 py-2.5 rounded-xl bg-amber-400 hover:bg-amber-300 text-slate-950 font-bold text-xs cursor-pointer"
-            >
-              {isAdminUser(currentUser) ? 'Return to Admin Dashboard' : 'Return to Home'}
-            </button>
-          </div>
-        );
-      }
-
-      let inspectorContent: React.ReactNode = null;
-      if (currentPath === '/inspector' || currentPath === '/inspector/dashboard') {
-        inspectorContent = <InspectorDashboardPage onNavigate={navigate} />;
-      } else if (currentPath === '/inspector/tasks') {
-        inspectorContent = <InspectorTasksPage onNavigate={navigate} onShowToast={showToast} />;
-      } else if (currentPath === '/inspector/courses') {
-        inspectorContent = <InspectorCoursesPage onNavigate={navigate} onShowToast={showToast} />;
-      } else if (currentPath === '/inspector/students') {
-        inspectorContent = <InspectorStudentsPage onNavigate={navigate} onShowToast={showToast} />;
-      } else if (currentPath === '/inspector/instructors') {
-        inspectorContent = <InspectorInstructorsPage onNavigate={navigate} onShowToast={showToast} />;
-      } else if (currentPath === '/inspector/assignments') {
-        inspectorContent = <InspectorAssignmentsPage onNavigate={navigate} onShowToast={showToast} />;
-      } else if (currentPath === '/inspector/reports') {
-        inspectorContent = <InspectorReportsPage onNavigate={navigate} onShowToast={showToast} />;
-      } else {
-        inspectorContent = <InspectorDashboardPage onNavigate={navigate} />;
-      }
-
-      return (
-        <InspectorLayout
-          currentPath={currentPath}
-          onNavigate={navigate}
-          currentUser={currentUser}
-          onLogout={handleLogout}
-        >
-          {inspectorContent}
-        </InspectorLayout>
       );
     }
 
@@ -938,6 +828,12 @@ function AppContent() {
     }
     if (routePath === '/programs') {
       return <ProgramsPage onNavigate={navigate} onShowToast={showToast} />;
+    }
+    if (routePath === '/about') {
+      return <AboutPage onNavigate={navigate} />;
+    }
+    if (routePath === '/contact') {
+      return <ContactPage onNavigate={navigate} />;
     }
     if (routePath === '/credential-edge') {
       return (
@@ -1182,16 +1078,13 @@ function AppContent() {
 
   const isActivityWorkspace = currentPath.includes('/activities/');
   const isAdminRoute = currentPath.startsWith('/admin') && currentPath !== '/admin-login';
-  const isInspectorRoute = currentPath.startsWith('/inspector') && currentPath !== '/inspector-login';
 
   return (
     <div
-      className={`min-h-screen ${
-        isAdminRoute ? 'bg-slate-950 text-slate-100' : isInspectorRoute ? 'bg-[#F4F6F9] text-slate-800' : 'bg-[#F5F7FA] text-[#172B4D]'
-      } flex flex-col font-sans selection:bg-[#172B4D]/10 selection:text-[#172B4D] relative`}
+      className="min-h-screen bg-[#F5F7FA] text-[#172B4D] flex flex-col font-sans selection:bg-[#172B4D]/10 selection:text-[#172B4D] relative"
     >
-      {/* Global Header (Hidden on Admin, Inspector Studio & Fullscreen Activity Workspace) */}
-      {!isAdminRoute && !isInspectorRoute && !isActivityWorkspace && (
+      {/* Global Header (Hidden on Admin & Fullscreen Activity Workspace) */}
+      {!isAdminRoute && !isActivityWorkspace && (
         <ErrorBoundary fallbackTitle="Header navigation is temporarily unavailable">
           <Header
             currentPath={currentPath}
@@ -1210,8 +1103,8 @@ function AppContent() {
         </ErrorBoundary>
       </main>
 
-      {/* Global Footer (Hidden on Admin, Inspector Studio & Fullscreen Activity Workspace) */}
-      {!isAdminRoute && !isInspectorRoute && !isActivityWorkspace && <Footer onNavigate={navigate} />}
+      {/* Global Footer (Hidden on Admin & Fullscreen Activity Workspace) */}
+      {!isAdminRoute && !isActivityWorkspace && <Footer onNavigate={navigate} />}
 
       {/* Global Floating AI Assistant (Powered by openai/gpt-oss-120b) - Replaces ScreenNavigator across all pages */}
       <AiAssistantWidget onShowToast={showToast} />

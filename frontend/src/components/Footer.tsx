@@ -122,7 +122,7 @@ export function Footer({ onNavigate }: FooterProps) {
             <h4 className="text-sm font-semibold text-white tracking-wide uppercase mb-4">Company</h4>
             <ul className="space-y-2.5 text-sm text-slate-300">
               <li>
-                <button onClick={() => onNavigate('/')} className="hover:text-lime-400 transition-colors">
+                <button onClick={() => onNavigate('/about')} className="hover:text-lime-400 transition-colors cursor-pointer">
                   About Us
                 </button>
               </li>
@@ -137,7 +137,7 @@ export function Footer({ onNavigate }: FooterProps) {
                 </button>
               </li>
               <li>
-                <button onClick={() => onNavigate('/')} className="hover:text-lime-400 transition-colors">
+                <button onClick={() => onNavigate('/contact')} className="hover:text-lime-400 transition-colors cursor-pointer">
                   Contact
                 </button>
               </li>
@@ -186,14 +186,6 @@ export function Footer({ onNavigate }: FooterProps) {
               >
                 <ShieldCheck className="w-3.5 h-3.5 text-emerald-400" />
                 <span>Admin Login</span>
-              </button>
-              <button
-                onClick={() => onNavigate('/inspector-login')}
-                className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-lg text-xs font-semibold bg-white/10 hover:bg-white/15 text-slate-100 hover:text-white border border-white/15 transition-all shadow-sm focus:outline-none focus:ring-2 focus:ring-amber-500/50 cursor-pointer"
-                title="Navigate to Quality Inspector Login"
-              >
-                <ClipboardCheck className="w-3.5 h-3.5 text-amber-400" />
-                <span>Inspector Login</span>
               </button>
             </div>
           </div>
