@@ -65,7 +65,12 @@ export function InspectorLoginPage({ onNavigate, onShowToast }: InspectorLoginPa
         }
 
         login(res.token, userProfile);
-        if (onShowToast) onShowToast(`Welcome, ${res.name || 'Inspector'}! Quality portal access granted.`, 'success');
+        if (onShowToast) {
+          onShowToast(
+            `Welcome back, ${userProfile.name || 'Inspector'}! You have successfully signed in.`,
+            'success'
+          );
+        }
         setSuccessUserName(userProfile.name);
         redirectTimerRef.current = setTimeout(() => {
           onNavigate('/inspector/dashboard');

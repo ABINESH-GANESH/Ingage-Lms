@@ -43,30 +43,33 @@
   flex: 1 1 auto;
 }
 
-.ingage-toast-dot {
-  width: 8px;
-  height: 8px;
-  border-radius: 9999px;
+.ingage-toast-icon {
+  width: 18px;
+  height: 18px;
   flex-shrink: 0;
 }
 
-.ingage-toast-dot--success {
-  background: #22c55e;
+.ingage-toast-icon--success {
+  color: #22c55e;
 }
 
-.ingage-toast-dot--error {
-  background: #ef4444;
+.ingage-toast-icon--error {
+  color: #ef4444;
 }
 
-.ingage-toast-dot--info {
-  background: #3b8eea;
+.ingage-toast-icon--warning {
+  color: #f59e0b;
+}
+
+.ingage-toast-icon--info {
+  color: #3b8eea;
 }
 
 .ingage-toast-message {
   color: #ffffff;
-  font-size: 16px;
+  font-size: 14px;
   font-weight: 600;
-  line-height: 1.4;
+  line-height: 1.45;
   word-break: break-word;
   margin: 0;
 }

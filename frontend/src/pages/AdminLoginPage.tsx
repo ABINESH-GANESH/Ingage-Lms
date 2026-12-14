@@ -65,7 +65,12 @@ export function AdminLoginPage({ onNavigate, onShowToast }: AdminLoginPageProps)
         }
 
         login(res.token, userProfile);
-        if (onShowToast) onShowToast(`Welcome, ${res.name || 'Administrator'}! Access authorized.`, 'success');
+        if (onShowToast) {
+          onShowToast(
+            `Welcome back, ${userProfile.name || 'Administrator'}! You have successfully signed in.`,
+            'success'
+          );
+        }
         setSuccessUserName(userProfile.name);
         redirectTimerRef.current = setTimeout(() => {
           onNavigate('/admin/dashboard');

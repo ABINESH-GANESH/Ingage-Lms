@@ -1,8 +1,9 @@
 import React from 'react';
-import { ShowToastFn } from './useToast';
+import { NotifyFn, ShowToastFn } from './useToast';
 
 export const ToastContext: React.Context<{
   showToast: ShowToastFn;
+  notify: NotifyFn;
   dismissToast: (id: string) => void;
 }>;
 

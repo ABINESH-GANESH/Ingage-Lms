@@ -226,7 +226,6 @@ export function CareerDetailPage({
         },
         handler: async (response: any) => {
           try {
-            if (onShowToast) onShowToast('Verifying payment signature with backend...');
             const verifyRes = await verifyPayment({
               razorpay_order_id: response.razorpay_order_id,
               razorpay_payment_id: response.razorpay_payment_id,
@@ -235,7 +234,13 @@ export function CareerDetailPage({
             });
 
             if (verifyRes.success) {
-              if (onShowToast) onShowToast(`Payment Successful! You are now enrolled in ${c.courseTitle}.`);
+              if (onShowToast) {
+                onShowToast(
+                  c.courseTitle
+                    ? `Your enrollment in ${c.courseTitle} is confirmed.`
+                    : 'Your payment was completed successfully.'
+                );
+              }
               dispatch(fetchCareerBySlug(roleId));
               const successPayload = JSON.stringify({
                 courseTitle: c.courseTitle,
@@ -253,12 +258,12 @@ export function CareerDetailPage({
               } catch {}
               onNavigate('/payment/success', successPayload);
             } else {
-              if (onShowToast) onShowToast(verifyRes.message || 'Payment verification failed.');
+              if (onShowToast) onShowToast('Your payment could not be processed. Please try again.');
               onNavigate('/payment/failed');
             }
           } catch (err: any) {
             console.error('Payment verification error:', err);
-            if (onShowToast) onShowToast('Verification failed. Please contact support.');
+            if (onShowToast) onShowToast('Your payment could not be processed. Please try again.');
             onNavigate('/payment/failed');
           } finally {
             setPurchasingCourseId(null);
@@ -267,17 +272,16 @@ export function CareerDetailPage({
       };
 
       const razorpayInstance = new (window as any).Razorpay(options);
-      razorpayInstance.on('payment.failed', (resp: any) => {
+      razorpayInstance.on('payment.failed', () => {
         setPurchasingCourseId(null);
-        if (onShowToast) onShowToast(`Payment Failed: ${resp.error?.description || 'Transaction declined'}`);
+        if (onShowToast) onShowToast('Your payment could not be processed. Please try again.');
         onNavigate('/payment/failed');
       });
       razorpayInstance.open();
     } catch (err: any) {
       setPurchasingCourseId(null);
       console.error('Failed to initiate course checkout:', err);
-      const msg = err.response?.data?.message || err.message || 'Could not initiate purchase.';
-      if (onShowToast) onShowToast(msg);
+      if (onShowToast) onShowToast('Your payment could not be processed. Please try again.');
     }
   };
 

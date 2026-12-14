@@ -221,7 +221,14 @@ export const CourseDetailPage: React.FC<CourseDetailPageProps> = ({
 
       // Free Course: Enrolled immediately without Razorpay payment
       if (orderRes.free) {
-        if (onShowToast) onShowToast('Congratulations! You are enrolled in this free course.', 'success');
+        if (onShowToast) {
+          onShowToast(
+            course?.title
+              ? `You have successfully enrolled in ${course.title}.`
+              : 'You have successfully enrolled in this course.',
+            'success'
+          );
+        }
         setPaymentState('idle');
         dispatch(fetchCourseContent(resolvedCourseKey));
         getCourseAccessStatus(resolvedCourseKey).then(setAccessDetail).catch(() => {});
@@ -288,7 +295,7 @@ export const CourseDetailPage: React.FC<CourseDetailPageProps> = ({
               dispatch(fetchCourseContent(resolvedCourseKey));
               getCourseAccessStatus(resolvedCourseKey).then(setAccessDetail).catch(() => {});
               dispatch(fetchMyEnrollments());
-              if (onShowToast) onShowToast('Payment verified successfully! Access granted.', 'success');
+              if (onShowToast) onShowToast('Your payment was completed successfully.', 'success');
               const successPayload = JSON.stringify({
                 courseTitle: course.title,
                 courseId: course.id,
@@ -319,14 +326,14 @@ export const CourseDetailPage: React.FC<CourseDetailPageProps> = ({
       rzp.on('payment.failed', (failRes: any) => {
         setPaymentState('idle');
         console.error('Razorpay Payment Failed:', failRes);
-        if (onShowToast) onShowToast(failRes.error?.description || 'Payment failed.', 'error');
+        if (onShowToast) onShowToast('Your payment could not be processed. Please try again.', 'error');
         onNavigate('/payment/failed');
       });
       rzp.open();
     } catch (err: any) {
       setPaymentState('idle');
       const msg = err.response?.data?.error || err.message || 'Payment initiation failed.';
-      if (onShowToast) onShowToast(msg, 'error');
+      if (onShowToast) onShowToast('Something went wrong. Please try again.', 'error');
     }
   };
 

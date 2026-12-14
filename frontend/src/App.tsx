@@ -14,6 +14,7 @@ import { ErrorBoundary } from './components/ErrorBoundary';
 import { UserProfile, AuthMode } from './types';
 import { getCurrentUser, logoutUser, getAccessibleImageUrl } from './api/authApi';
 import { AuthProvider, useAuth } from './context/AuthContext';
+import { resolveUserDisplayName } from './utils/notifications';
 
 // Helper to verify if user has Administrator authority
 export const isAdminUser = (user?: UserProfile | null): boolean => {
@@ -237,7 +238,7 @@ function AppContent() {
     return p === '/login' ? 'login' : 'signup';
   });
 
-  const { showToast } = useToast();
+  const { showToast, notify } = useToast();
   const { setContext: setAiContext } = useAiAssistant();
   const activePathRef = React.useRef<string>(currentPath);
   useEffect(() => {
@@ -333,7 +334,7 @@ function AppContent() {
         sessionStorage.removeItem('ingage_redirect_after_auth');
       } catch {}
     } else if (!token && savedRedirect) {
-      showToast(`Please log in to access ${getRouteTitle(savedRedirect)}.`);
+      notify('AUTH_REQUIRED', { target: getRouteTitle(savedRedirect) });
     }
   }, []);
 
@@ -396,7 +397,7 @@ function AppContent() {
       const urlParams = new URLSearchParams(window.location.search);
       const errorMsg = urlParams.get('error');
       if (errorMsg) {
-        showToast(decodeURIComponent(errorMsg));
+        showToast(decodeURIComponent(errorMsg), 'error');
       }
       setAuthModalMode('login');
       setIsAuthModalOpen(true);
@@ -462,6 +463,8 @@ function AppContent() {
       // ignore
     }
 
+    const displayName = resolveUserDisplayName(user);
+
     // Normal User / Student Login from website:
     // IMPORTANT: Normal website sign-in must NEVER automatically redirect to /admin or /inspector!
     // Admin access is strictly reserved for /admin-login with administrator credentials.
@@ -474,12 +477,12 @@ function AppContent() {
       !targetRedirect.startsWith('/admin') &&
       !targetRedirect.startsWith('/inspector')
     ) {
-      showToast(`Welcome ${user.name}! Redirecting to ${getRouteTitle(targetRedirect)}...`);
+      notify('AUTH_LOGIN_SUCCESS', { userName: displayName });
       navigate(targetRedirect);
       return;
     }
 
-    showToast(`Welcome ${user.name}! You are now signed in.`);
+    notify('AUTH_LOGIN_SUCCESS', { userName: displayName });
 
     const roleUpper = String(user.role || '').toUpperCase();
     if (roleUpper === 'INSTRUCTOR') {
@@ -494,7 +497,7 @@ function AppContent() {
     const wasAdmin = currentPath.startsWith('/admin');
     await logout();
     setRedirectAfterAuth(null);
-    showToast('You have signed out successfully.');
+    notify('AUTH_LOGOUT_SUCCESS');
     if (wasAdmin || isProtectedRoute(currentPath)) {
       navigate('/login');
     }

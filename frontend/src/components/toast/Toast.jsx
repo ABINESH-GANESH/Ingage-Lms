@@ -1,4 +1,19 @@
 import React, { useEffect, useRef, useState } from 'react';
+import { AlertCircle, AlertTriangle, CheckCircle2, Info } from 'lucide-react';
+
+function ToastStatusIcon({ type }) {
+  if (!type) return null;
+  if (type === 'success') {
+    return <CheckCircle2 className="ingage-toast-icon ingage-toast-icon--success" aria-hidden="true" />;
+  }
+  if (type === 'error') {
+    return <AlertCircle className="ingage-toast-icon ingage-toast-icon--error" aria-hidden="true" />;
+  }
+  if (type === 'warning') {
+    return <AlertTriangle className="ingage-toast-icon ingage-toast-icon--warning" aria-hidden="true" />;
+  }
+  return <Info className="ingage-toast-icon ingage-toast-icon--info" aria-hidden="true" />;
+}
 
 export function Toast({ toast, onDismiss }) {
   const { id, message, type, onUndo, onView, duration, isExiting } = toast;
@@ -53,12 +68,7 @@ export function Toast({ toast, onDismiss }) {
       onBlur={() => setPaused(false)}
     >
       <div className="ingage-toast-content">
-        {!isActionToast && type && (
-          <span
-            aria-hidden="true"
-            className={`ingage-toast-dot ingage-toast-dot--${type}`}
-          />
-        )}
+        {!isActionToast && <ToastStatusIcon type={type || 'info'} />}
         <p className="ingage-toast-message">{message}</p>
       </div>
 
