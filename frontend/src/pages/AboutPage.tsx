@@ -392,64 +392,88 @@ export const AboutPage: React.FC<AboutPageProps> = ({ onNavigate }) => {
             </p>
           </div>
 
-          {/* Central Anchor Banner */}
-          <div className="bg-[#0F2347] text-white rounded-2xl p-6 sm:p-7 shadow-sm border-l-4 border-l-[#8DB600] flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-            <div className="flex items-start sm:items-center gap-4">
-              <div className="w-12 h-12 rounded-xl bg-white/10 border border-white/15 text-[#C5E86C] flex items-center justify-center shrink-0">
-                <UserCheck className="w-6 h-6" />
+          {/* Central Anchor Card */}
+          <div className="relative">
+            <div className="max-w-[300px] mx-auto bg-white border border-[#143B7D]/60 rounded-2xl px-6 py-5 shadow-sm text-center relative z-10">
+              <div className="w-12 h-12 rounded-full bg-[#F4FBE8] border border-[#8DB600] text-[#5B7A00] flex items-center justify-center mx-auto mb-3 relative">
+                <UserCheck className="w-5 h-5" />
+                <span className="absolute -top-0.5 -right-0.5 w-2.5 h-2.5 rounded-full bg-[#8DB600] border-2 border-white" />
               </div>
-              <div>
-                <span className="text-[11px] font-mono font-semibold uppercase tracking-wider text-[#C5E86C]">
-                  Central Anchor
-                </span>
-                <h3 className="text-lg sm:text-xl font-bold text-white mt-0.5">The Learner</h3>
-                <p className="text-xs sm:text-sm text-slate-300 mt-0.5">
-                  Every curriculum, lab setup, industry partnership, and credential is engineered around learner career readiness.
-                </p>
-              </div>
+              <span className="block text-[10px] font-bold uppercase tracking-[0.14em] text-[#5B7A00]">
+                Central Anchor
+              </span>
+              <h3 className="text-base sm:text-lg font-extrabold uppercase tracking-wide text-[#172B4D] mt-0.5">
+                The Learner
+              </h3>
+              <p className="text-xs text-slate-500 mt-1 leading-relaxed">
+                Core of all pedagogy, labs &amp; placement outcomes
+              </p>
             </div>
-            <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-white/10 text-xs font-mono text-white/90 shrink-0 self-start sm:self-center">
-              5 Core Pillars
-            </span>
+
+            {/* Radiating Dashed Connectors (Desktop) */}
+            <div className="hidden lg:block w-full h-14 relative -mt-px pointer-events-none" aria-hidden="true">
+              <svg
+                className="w-full h-full"
+                viewBox="0 0 1000 56"
+                preserveAspectRatio="none"
+                fill="none"
+              >
+                <line x1="500" y1="0" x2="100" y2="56" stroke="#CBD5E1" strokeWidth="1.5" strokeDasharray="5 5" />
+                <line x1="500" y1="0" x2="300" y2="56" stroke="#CBD5E1" strokeWidth="1.5" strokeDasharray="5 5" />
+                <line x1="500" y1="0" x2="500" y2="56" stroke="#CBD5E1" strokeWidth="1.5" strokeDasharray="5 5" />
+                <line x1="500" y1="0" x2="700" y2="56" stroke="#CBD5E1" strokeWidth="1.5" strokeDasharray="5 5" />
+                <line x1="500" y1="0" x2="900" y2="56" stroke="#CBD5E1" strokeWidth="1.5" strokeDasharray="5 5" />
+              </svg>
+            </div>
           </div>
 
-          {/* 5 Architectural Pillar Cards */}
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4">
+          {/* 5 Connected Pillar Cards */}
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-5 lg:gap-4 mt-6 lg:mt-0">
             {VISION_PILLARS.map((pillar, idx) => {
               const Icon = pillar.icon;
-              const isFinal = idx === VISION_PILLARS.length - 1;
+              const isLast = idx === VISION_PILLARS.length - 1;
               return (
                 <div
                   key={pillar.step}
-                  className={`bg-white border border-slate-200 border-t-2 ${
-                    isFinal ? 'border-t-[#8DB600]' : 'border-t-[#143B7D]'
-                  } rounded-xl p-5 shadow-2xs hover:shadow-sm transition-shadow text-left flex flex-col justify-between`}
+                  className="relative bg-white border border-slate-200 rounded-2xl pt-7 pb-5 px-4 shadow-xs hover:shadow-md transition-shadow text-center flex flex-col justify-between"
                 >
+                  {/* Step Pill */}
+                  <span className="absolute -top-3 left-1/2 -translate-x-1/2 inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-white border border-slate-200 text-[11px] font-mono font-bold text-slate-600 shadow-2xs">
+                    {pillar.step}
+                    <span className={`w-1.5 h-1.5 rounded-full bg-current ${pillar.tagColor}`} />
+                  </span>
+
                   <div>
-                    <div className="flex items-center justify-between mb-4">
-                      <div
-                        className={`w-9 h-9 rounded-lg flex items-center justify-center ${
-                          isFinal
-                            ? 'bg-[#F4FBE8] text-[#5B7A00]'
-                            : 'bg-[#EEF4FF] text-[#143B7D]'
-                        }`}
-                      >
-                        <Icon className="w-4 h-4" />
-                      </div>
-                      <span className="text-xs font-mono font-semibold text-slate-400">
-                        {pillar.step}
-                      </span>
+                    <div
+                      className={`w-14 h-14 rounded-full border-2 flex items-center justify-center mx-auto mb-4 ${pillar.iconBg}`}
+                    >
+                      <Icon className="w-6 h-6" />
                     </div>
                     <span
-                      className={`block text-[10px] font-mono font-semibold uppercase tracking-wider mb-1 ${
-                        isFinal ? 'text-[#5B7A00]' : 'text-[#143B7D]'
-                      }`}
+                      className={`block text-[10px] font-bold uppercase tracking-[0.12em] mb-1.5 ${pillar.tagColor}`}
                     >
                       {pillar.tag}
                     </span>
                     <h3 className="text-base font-bold text-[#172B4D] mb-2">{pillar.title}</h3>
                     <p className="text-xs text-slate-600 leading-relaxed">{pillar.description}</p>
                   </div>
+
+                  <div
+                    className={`mt-5 pt-3 border-t border-slate-100 flex items-center justify-center gap-1.5 text-[11px] font-medium ${pillar.tagColor}`}
+                  >
+                    <CheckCircle2 className="w-3.5 h-3.5 shrink-0" />
+                    <span>Active InGage Pillar</span>
+                  </div>
+
+                  {/* Step Arrow Connector (Desktop) */}
+                  {!isLast && (
+                    <span
+                      className="hidden lg:flex items-center justify-center w-6 h-6 rounded-full bg-white border border-slate-200 text-slate-400 shadow-2xs absolute -right-5 top-1/2 -translate-y-1/2 z-10"
+                      aria-hidden="true"
+                    >
+                      <ArrowRight className="w-3.5 h-3.5" />
+                    </span>
+                  )}
                 </div>
               );
             })}
@@ -473,47 +497,22 @@ export const AboutPage: React.FC<AboutPageProps> = ({ onNavigate }) => {
             </p>
           </div>
 
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 gap-4">
             {ECOSYSTEM_NODES.map((node) => (
               <div
                 key={node.num}
-                className={`rounded-xl p-6 border transition-all flex flex-col justify-between ${
-                  node.highlight
-                    ? 'bg-[#0F2347] text-white border-[#0F2347] shadow-sm'
-                    : 'bg-[#F5F7FA]/70 hover:bg-white border-slate-200 hover:border-[#143B7D]/35 hover:shadow-xs'
+                className={`rounded-2xl p-5 bg-white border shadow-xs flex flex-col justify-between ${
+                  node.highlight ? 'border-2 border-[#143B7D]' : 'border-slate-200'
                 }`}
               >
                 <div>
-                  <div className="flex items-center justify-between mb-4">
-                    <span
-                      className={`inline-flex items-center justify-center px-2.5 py-1 rounded-md text-xs font-mono font-bold ${
-                        node.highlight
-                          ? 'bg-[#8DB600] text-white'
-                          : 'bg-white border border-slate-200 text-[#143B7D]'
-                      }`}
-                    >
-                      {node.num}
-                    </span>
-                    <ArrowRight
-                      className={`w-4 h-4 ${
-                        node.highlight ? 'text-[#C5E86C]' : 'text-slate-300'
-                      }`}
-                    />
-                  </div>
-                  <h3
-                    className={`text-sm font-bold tracking-wide uppercase mb-2 ${
-                      node.highlight ? 'text-white' : 'text-[#172B4D]'
-                    }`}
-                  >
+                  <span className="inline-flex items-center justify-center w-7 h-7 rounded-full bg-[#EEF4FF] text-[#143B7D] text-[11px] font-mono font-bold mb-3">
+                    {node.num}
+                  </span>
+                  <h3 className="text-xs font-extrabold text-[#172B4D] tracking-wide uppercase mb-2">
                     {node.title}
                   </h3>
-                  <p
-                    className={`text-sm leading-relaxed ${
-                      node.highlight ? 'text-slate-300' : 'text-slate-600'
-                    }`}
-                  >
-                    {node.description}
-                  </p>
+                  <p className="text-xs text-slate-600 leading-relaxed">{node.description}</p>
                 </div>
               </div>
             ))}
