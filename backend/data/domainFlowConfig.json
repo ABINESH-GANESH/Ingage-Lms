@@ -36,46 +36,60 @@
   },
   "customDomains": [
     {
-      "thumbnail": "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcTWO_U6No2_aafj55SOod2C-ZxpZPAzfLL8__aWNuyFfdN-oLaZHQMF_RYu&s=10",
+      "active": true,
       "description": "",
       "thumbnailFit": "cover",
-      "name": "AR/VR",
-      "active": true
+      "thumbnail": "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcTWO_U6No2_aafj55SOod2C-ZxpZPAzfLL8__aWNuyFfdN-oLaZHQMF_RYu&s=10",
+      "name": "AR/VR"
     },
     {
       "description": "",
       "thumbnail": "https://www.opit.com/wp-content/uploads/2023/07/63.-Software-Engineering-Basics-Concepts-Introductory-Guide.jpg",
-      "thumbnailFit": "cover",
       "name": "Software Engineering",
-      "active": true
+      "active": true,
+      "thumbnailFit": "cover"
     },
     {
-      "active": true,
       "name": "JAVA",
-      "thumbnail": "https://4kwallpapers.com/images/wallpapers/java-black-3840x2160-16069.png",
+      "active": true,
       "thumbnailFit": "cover",
+      "thumbnail": "https://4kwallpapers.com/images/wallpapers/java-black-3840x2160-16069.png",
       "description": ""
     },
     {
+      "thumbnailFit": "cover",
       "name": "Networking",
-      "description": "",
       "thumbnail": "https://elements-resized.envatousercontent.com/elements-video-cover-images/fe0fac2a-5448-41c5-88a6-b65125aeaf0d/video_preview/video_preview_0000.jpg?w=400&h=225&cf_fit=cover&q=85&format=auto&s=0d76e730e68e6545925f10a42dacb245a4115954bd5683a0d45a5d18cef16397",
-      "thumbnailFit": "cover",
+      "description": "",
       "active": true
     },
     {
       "description": "",
-      "thumbnailFit": "cover",
-      "name": "Design & Creative",
       "thumbnail": "https://img.magnific.com/free-photo/representations-user-experience-interface-design_23-2150104516.jpg?semt=ais_hybrid&w=740&q=80",
+      "name": "Design & Creative",
+      "active": true,
+      "thumbnailFit": "cover"
+    },
+    {
+      "description": "",
+      "thumbnail": "https://analyticsstepsfiles.s3.ap-south-1.amazonaws.com/backend/media/thumbnail/8938911/8288873_1623680461_what%20%20is%20AIArtboard%201.jpg",
+      "thumbnailFit": "cover",
+      "name": "Artificial Intelligence",
       "active": true
     },
     {
       "description": "",
+      "thumbnail": "https://plus.unsplash.com/premium_photo-1676637656166-cb7b3a43b81a?q=80&w=1032&auto=format&fit=crop&ixlib=rb-4.1.0&ixid=NHwxMjA3fDA%3D",
       "active": true,
-      "thumbnail": "https://analyticsstepsfiles.s3.ap-south-1.amazonaws.com/backend/media/thumbnail/8938911/8288873_1623680461_what%20%20is%20AIArtboard%201.jpg",
-      "name": "Artificial Intelligence",
-      "thumbnailFit": "cover"
+      "thumbnailFit": "cover",
+      "name": "Data & AI"
+    },
+    {
+      "name": "Software Testing",
+      "description": "",
+      "thumbnail": "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcQANgxxFCYe2GbfgfjM-V607K8gEEvQ4MCny3D4_RPNRw&s=10",
+      "thumbnailFit": "cover",
+      "active": true
     }
   ],
   "hiddenDomains": [
@@ -133,11 +147,11 @@
   ],
   "departments": [
     {
-      "active": true,
       "name": "Computer Science & Engineering",
+      "id": "CSE",
+      "active": true,
       "description": "Software development, algorithms, AI, cloud architecture, and cybersecurity tracks.",
       "code": "CSE",
-      "id": "CSE",
       "keywords": [
         "software",
         "full stack",
@@ -155,9 +169,6 @@
       ]
     },
     {
-      "code": "IT",
-      "active": true,
-      "id": "IT",
       "keywords": [
         "network",
         "it ",
@@ -170,10 +181,15 @@
         "software",
         "support"
       ],
+      "code": "IT",
       "description": "Enterprise networking, cloud infrastructure, full-stack web apps, and IT security.",
+      "active": true,
+      "id": "IT",
       "name": "Information Technology"
     },
     {
+      "active": true,
+      "code": "AI & DS",
       "keywords": [
         "ai",
         "artificial intelligence",
@@ -185,15 +201,16 @@
         "ar/vr",
         "3d"
       ],
-      "description": "Generative AI, LLMs, data analytics, business intelligence, and machine learning.",
-      "name": "AI & Data Science",
-      "code": "AI & DS",
       "id": "AI & DS",
-      "active": true
+      "description": "Generative AI, LLMs, data analytics, business intelligence, and machine learning.",
+      "name": "AI & Data Science"
     },
     {
-      "code": "ECE",
       "active": true,
+      "code": "ECE",
+      "id": "ECE",
+      "description": "Networking engineering, embedded C++, hardware infrastructure, and security systems.",
+      "name": "Electronics & Communication",
       "keywords": [
         "network",
         "c++",
@@ -204,14 +221,11 @@
         "iot",
         "ar/vr",
         "system"
-      ],
-      "name": "Electronics & Communication",
-      "description": "Networking engineering, embedded C++, hardware infrastructure, and security systems.",
-      "id": "ECE"
+      ]
     },
     {
       "id": "EEE",
-      "active": true,
+      "name": "Electrical & Electronics",
       "keywords": [
         "c++",
         "c program",
@@ -221,14 +235,11 @@
         "automation",
         "system"
       ],
+      "description": "System automation, embedded programming, industrial data analytics, and cloud telemetry.",
       "code": "EEE",
-      "name": "Electrical & Electronics",
-      "description": "System automation, embedded programming, industrial data analytics, and cloud telemetry."
+      "active": true
     },
     {
-      "code": "MECH",
-      "description": "3D CAD modelling, spatial AR/VR simulation, XR graphics, and computational programming.",
-      "id": "Mechanical",
       "keywords": [
         "3d",
         "modelling",
@@ -240,10 +251,14 @@
         "simulation",
         "data"
       ],
+      "name": "Mechanical Engineering",
+      "id": "Mechanical",
+      "description": "3D CAD modelling, spatial AR/VR simulation, XR graphics, and computational programming.",
       "active": true,
-      "name": "Mechanical Engineering"
+      "code": "MECH"
     },
     {
+      "description": "Data analytics & BI, UI/UX product design, AI productivity, and leadership tracks.",
       "active": true,
       "code": "MBA",
       "keywords": [
@@ -257,9 +272,8 @@
         "bi",
         "ai"
       ],
-      "description": "Data analytics & BI, UI/UX product design, AI productivity, and leadership tracks.",
-      "name": "MBA & General Management",
-      "id": "MBA / General"
+      "id": "MBA / General",
+      "name": "MBA & General Management"
     }
   ]
 }

@@ -12,7 +12,6 @@ const quizRoutes = require('./routes/quizRoutes');
 const certificateRoutes = require('./routes/certificateRoutes');
 const paymentRoutes = require('./routes/paymentRoutes');
 const adminRoutes = require('./routes/adminRoutes');
-const instructorRoutes = require('./routes/instructorRoutes');
 const programRoutes = require('./routes/programRoutes');
 const notificationRoutes = require('./routes/notificationRoutes');
 const discussionRoutes = require('./routes/discussionRoutes');
@@ -176,7 +175,6 @@ app.use('/api/payment', paymentRoutes); // alias
 app.use('/api/orders', paymentRoutes); // alias for /orders/career/create
 app.use('/api/discounts', paymentRoutes); // alias for /discounts/validate
 app.use('/api/admin', adminRoutes);
-app.use('/api/instructor', instructorRoutes);
 app.use('/api/programs', programRoutes);
 app.use('/api/notifications', notificationRoutes);
 app.use('/api/discussions', discussionRoutes);

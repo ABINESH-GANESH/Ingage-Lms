@@ -872,29 +872,6 @@ export function Header({ currentPath, onNavigate, currentUser: propUser, onOpenA
                     </div>
                   </div>
 
-                  {/* Instructor Studio Quick Link */}
-                  {(currentUser.role?.toLowerCase() === 'instructor' ||
-                    currentUser.role?.toLowerCase() === 'admin' ||
-                    currentUser.role === 'ROLE_INSTRUCTOR' ||
-                    currentUser.role === 'ROLE_ADMIN') && (
-                      <>
-                        <div className="my-2 border-t border-gray-100" />
-                        <div className="px-2">
-                          <button
-                            id="nav-profile-instructor-btn"
-                            onClick={() => {
-                              setUserMenuOpen(false);
-                              onNavigate('/instructor/dashboard');
-                            }}
-                            className="w-full text-left px-3 py-1.5 rounded-lg text-xs font-semibold text-blue-700 bg-blue-50 hover:bg-blue-100/80 flex items-center gap-2.5 transition-colors cursor-pointer border border-blue-200/60"
-                          >
-                            <BookOpen className="w-3.5 h-3.5 text-blue-600" />
-                            <span>Instructor Studio</span>
-                          </button>
-                        </div>
-                      </>
-                    )}
-
                   {/* Admin Console Quick Link if role is Admin */}
                   {(currentUser.role?.toUpperCase() === 'ADMIN' ||
                     currentUser.role === 'ROLE_ADMIN' ||

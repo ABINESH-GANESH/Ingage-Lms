@@ -325,9 +325,16 @@ export function CareerDetailPage({
   }
 
   // Derived or dynamic skills list
-  const skillsList =
+  const parsedSkillsList =
     career.skills && career.skills.length > 0
-      ? career.skills.map((s) => s.skillName)
+      ? career.skills
+          .map((s: any) => (typeof s === 'string' ? s : s?.skillName || s?.name || s?.title || ''))
+          .map((s: string) => s.trim())
+          .filter(Boolean)
+      : [];
+  const skillsList =
+    parsedSkillsList.length > 0
+      ? parsedSkillsList
       : ['Problem Solving', 'Data Structures', 'System Architecture', 'Version Control'];
 
   // Derived or dynamic roadmaps / modules

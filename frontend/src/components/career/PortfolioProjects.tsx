@@ -81,8 +81,12 @@ function normalizeLevel(raw?: string, idx = 0): Project['level'] {
   return idx % 2 === 0 ? 'Intermediate' : 'Advanced';
 }
 
-function parseTechList(raw?: string, fallback: string[] = ['React', 'Node', 'Docker']): string[] {
-  if (!raw || !raw.trim()) return fallback;
+function parseTechList(raw?: unknown, fallback: string[] = ['React', 'Node', 'Docker']): string[] {
+  if (Array.isArray(raw)) {
+    const arr = raw.map((item) => String(item || '').trim()).filter(Boolean);
+    return arr.length > 0 ? arr : fallback;
+  }
+  if (typeof raw !== 'string' || !raw.trim()) return fallback;
   const parsed = raw
     .split(/[,|•/]+/)
     .map((item) => item.trim())
@@ -101,8 +105,8 @@ function getLevelBadgeClasses(level: Project['level']): string {
   }
 }
 
-function renderTechLogo(techName: string): React.ReactNode {
-  const lower = techName.trim().toLowerCase();
+function renderTechLogo(techName?: string): React.ReactNode {
+  const lower = String(techName || '').trim().toLowerCase();
 
   if (lower.includes('react')) {
     return (

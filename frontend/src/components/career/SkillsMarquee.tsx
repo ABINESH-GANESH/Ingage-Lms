@@ -8,8 +8,8 @@ export interface SkillsMarqueeProps {
   careerCategory?: string;
 }
 
-function renderSkillLogo(skillName: string): React.ReactNode {
-  const lower = skillName.trim().toLowerCase();
+function renderSkillLogo(skillName?: string): React.ReactNode {
+  const lower = String(skillName || '').trim().toLowerCase();
 
   if (lower.includes('react')) {
     return (
@@ -201,18 +201,23 @@ function renderSkillLogo(skillName: string): React.ReactNode {
 
 export const SkillsMarquee: React.FC<SkillsMarqueeProps> = ({ skills }) => {
   // Duplicate enough times so the -50% marquee track is wide and seamless even with 3-4 skills
+  const cleanSkills = useMemo(
+    () => (skills || []).map((s) => String(s || '').trim()).filter(Boolean),
+    [skills]
+  );
+
   const baseTrack = useMemo(() => {
-    if (skills.length === 0) return [];
-    let list = [...skills];
+    if (cleanSkills.length === 0) return [];
+    let list = [...cleanSkills];
     while (list.length < 8) {
-      list = [...list, ...skills];
+      list = [...list, ...cleanSkills];
     }
     return list;
-  }, [skills]);
+  }, [cleanSkills]);
 
   const marqueeItems = useMemo(() => [...baseTrack, ...baseTrack], [baseTrack]);
 
-  if (skills.length === 0) return null;
+  if (cleanSkills.length === 0) return null;
 
   return (
     <ScrollReveal variant="fade-up" duration={700}>

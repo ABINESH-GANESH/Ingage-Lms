@@ -23,18 +23,10 @@ export const isAdminUser = (user?: UserProfile | null): boolean => {
   return role === 'ADMIN' || role === 'ROLE_ADMIN' || role === 'SUPER_ADMIN';
 };
 
-// Helper to verify if user has Instructor authority
-export const isInstructorUser = (user?: UserProfile | null): boolean => {
-  if (!user || !user.role) return false;
-  const role = user.role.toUpperCase();
-  return role === 'INSTRUCTOR' || role === 'ROLE_INSTRUCTOR' || role === 'FACULTY' || role === 'ADMIN';
-};
-
 // Protected Route Checker
 export const isProtectedRoute = (path: string): boolean => {
   if (path === '/admin-login') return false;
   if (path.startsWith('/admin')) return true;
-  if (path.startsWith('/instructor')) return true;
   if (path.startsWith('/profile')) return true;
   if (path === '/my-learning') return true;
   if (path.includes('/activities/')) return false;
@@ -51,7 +43,6 @@ export const getRouteTitle = (path: string): string => {
   if (path === '/admin/social-proof') return 'Hero Social Proof & Hiring Partners';
   if (path.startsWith('/admin/profile') || path === '/admin/my-learning') return 'Admin Profile & My Learning';
   if (path.startsWith('/admin')) return 'Ingage Admin Control Center';
-  if (path.startsWith('/instructor')) return 'Ingage Instructor Studio';
   if (path === '/programs') return 'Flagship Career Programs';
   if (path === '/about') return 'About InGage EduTech';
   if (path === '/contact') return 'Contact Us';
@@ -136,14 +127,6 @@ import { ShieldAlert } from 'lucide-react';
 import { ProgramsPage } from './pages/ProgramsPage';
 import { AboutPage } from './pages/AboutPage';
 import { ContactPage } from './pages/ContactPage';
-
-// Instructor Studio Pages & Layout
-import { InstructorLayout } from './instructor/InstructorLayout';
-import { InstructorDashboardPage } from './instructor/pages/InstructorDashboardPage';
-import { InstructorCoursesPage } from './instructor/pages/InstructorCoursesPage';
-import { InstructorAssignmentsPage } from './instructor/pages/InstructorAssignmentsPage';
-import { InstructorStudentsPage } from './instructor/pages/InstructorStudentsPage';
-import { InstructorEarningsPage } from './instructor/pages/InstructorEarningsPage';
 import { recordUsageHeartbeat } from './api/learningWorkflowApi';
 import { LessonCompletionToastHost } from './components/learning/SlimLessonCompletionToast';
 import { useToast } from './components/toast/useToast.js';
@@ -455,12 +438,6 @@ function AppContent() {
 
     notify('AUTH_LOGIN_SUCCESS', { userName: displayName });
 
-    const roleUpper = String(user.role || '').toUpperCase();
-    if (roleUpper === 'INSTRUCTOR') {
-      navigate('/instructor');
-      return;
-    }
-
     navigate('/my-learning');
   };
 
@@ -726,59 +703,6 @@ function AppContent() {
         >
           {adminContent}
         </AdminLayout>
-      );
-    }
-
-    // Instructor Studio Routes
-    if (currentPath.startsWith('/instructor')) {
-      if (isAuthLoading) {
-        return (
-          <div className="min-h-screen bg-slate-900 flex flex-col items-center justify-center p-8 space-y-4">
-            <div className="w-8 h-8 border-2 border-blue-500 border-t-transparent rounded-full animate-spin"></div>
-            <p className="text-sm font-semibold text-slate-300">Verifying faculty credentials...</p>
-          </div>
-        );
-      }
-      if (!currentUser) {
-        return (
-          <ProtectedRoute
-            isAuthenticated={false}
-            isLoading={false}
-            intendedPath={currentPath}
-            pageTitle="Ingage Instructor Studio"
-            onRequireAuth={handleRequireAuth}
-            onNavigate={navigate}
-          >
-            <LandingPage onNavigate={navigate} />
-          </ProtectedRoute>
-        );
-      }
-
-      let instructorContent: React.ReactNode = null;
-      if (currentPath === '/instructor' || currentPath === '/instructor/dashboard') {
-        instructorContent = <InstructorDashboardPage onNavigate={navigate} />;
-      } else if (currentPath === '/instructor/courses') {
-        instructorContent = <InstructorCoursesPage onNavigate={navigate} />;
-      } else if (currentPath === '/instructor/studio') {
-        instructorContent = <LearningPathStudioPage mode="instructor" onNavigate={navigate} onShowToast={showToast} />;
-      } else if (currentPath === '/instructor/assignments') {
-        instructorContent = <InstructorAssignmentsPage />;
-      } else if (currentPath === '/instructor/students') {
-        instructorContent = <InstructorStudentsPage />;
-      } else if (currentPath === '/instructor/earnings') {
-        instructorContent = <InstructorEarningsPage />;
-      } else {
-        instructorContent = <InstructorDashboardPage onNavigate={navigate} />;
-      }
-
-      return (
-        <InstructorLayout
-          currentPath={currentPath}
-          onNavigate={navigate}
-          currentUser={currentUser}
-        >
-          {instructorContent}
-        </InstructorLayout>
       );
     }
 
