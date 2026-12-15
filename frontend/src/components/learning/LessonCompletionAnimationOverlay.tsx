@@ -143,7 +143,7 @@ export const LessonCompletionAnimationOverlay: React.FC<LessonCompletionAnimatio
   return (
     <div
       onClick={finishOnce}
-      className="fixed inset-0 z-[60] flex items-center justify-center p-4 bg-slate-950/45 backdrop-blur-[2px] cursor-pointer select-none transition-opacity duration-200 animate-in fade-in"
+      className="fixed inset-0 z-[60] flex items-center justify-center p-4 bg-slate-950/45 backdrop-blur-[2px] overflow-hidden cursor-pointer select-none transition-opacity duration-200 animate-in fade-in"
       aria-label="Module Completion Celebration"
       role="dialog"
     >
