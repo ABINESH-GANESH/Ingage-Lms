@@ -864,12 +864,34 @@ export function CareerDetailPage({
                 </div>
               ) : learningPathDetail && learningPathDetail.courses.length > 0 ? (
                 <div className="space-y-3">
-                  {learningPathDetail.courses.map((courseItem, idx) => (
+                  {learningPathDetail.courses.map((courseItem, idx) => {
+                    const isAdminUser = currentUser?.role?.toLowerCase() === 'admin';
+                    const canAccessModule =
+                      !isPaidCareer || isEnrolledInCareer || isCareerCompleted || isAdminUser;
+
+                    return (
                     <div
                       key={courseItem.id || courseItem.slug || `lp-course-${idx}`}
-                      onClick={() =>
-                        onNavigate(`/courses/${courseItem.slug || courseItem.id}/learn?path=${encodeURIComponent(learningPathDetail.slug)}`)
-                      }
+                      onClick={() => {
+                        if (!canAccessModule) {
+                          if (!currentUser) {
+                            if (onShowToast) {
+                              onShowToast(`Sign in and enroll now to learn ${career.title}.`);
+                            }
+                            if (onAuthRequired) onAuthRequired('login');
+                            return;
+                          }
+                          if (onShowToast) {
+                            onShowToast(`Please enroll now to learn ${career.title}.`);
+                          }
+                          const enrollBtn = document.getElementById('pricing-sidebar-enroll-btn');
+                          if (enrollBtn) {
+                            enrollBtn.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                          }
+                          return;
+                        }
+                        onNavigate(`/courses/${courseItem.slug || courseItem.id}/learn?path=${encodeURIComponent(learningPathDetail.slug)}`);
+                      }}
                       className="border border-gray-200 hover:border-lime-300 rounded-2xl p-4 sm:p-5 bg-white hover:shadow-xs transition-all cursor-pointer flex flex-col sm:flex-row sm:items-center justify-between gap-4"
                     >
                       <div className="flex items-start gap-3.5 min-w-0">
@@ -904,11 +926,12 @@ export function CareerDetailPage({
                           {courseItem.points} pts
                         </span>
                         <span className="inline-flex items-center gap-1 px-3 py-1.5 rounded-xl bg-gray-100 text-gray-800 text-xs font-semibold">
-                          Explore Course <ArrowRight className="w-3.5 h-3.5" />
+                          {canAccessModule ? 'Explore Course' : 'Enroll to Unlock'} <ArrowRight className="w-3.5 h-3.5" />
                         </span>
                       </div>
                     </div>
-                  ))}
+                    );
+                  })}
                 </div>
               ) : (
                 /* Fallback Module Cards List */
