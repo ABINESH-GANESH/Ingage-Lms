@@ -10,11 +10,13 @@ interface LessonCompletionAnimationOverlayProps {
 }
 
 const LESSON_VIDEO_SOURCES = [
+  '/tick-pop-up.mp4',
   '/assets/celebration/lesson_completed.mp4',
   '/assets/celebration/Screen%20Recording%202026-12-01%20105304.mp4',
 ];
 
 const FINAL_GIF_SOURCES = [
+  '/course-completion-100.gif',
   '/assets/celebration/course_completed.gif',
   '/assets/celebration/course_completion_100.gif',
   '/assets/celebration/course_completion_3d.jpg',
@@ -65,9 +67,9 @@ export const LessonCompletionAnimationOverlay: React.FC<LessonCompletionAnimatio
     setGifIdx(0);
     setImgError(false);
 
-    // For 100% completion GIF, run for durationMs; for MP4 video, set a safety fallback timeout
+    // For 100% course completion GIF, run for durationMs; for module MP4 video, set a safety fallback timeout
     // in case onEnded doesn't fire (e.g. slow load or blocked autoplay).
-    const initialTimeoutMs = isFinal100 ? durationMs : 4500;
+    const initialTimeoutMs = isFinal100 ? Math.max(durationMs, 2200) : 4500;
     timerRef.current = setTimeout(() => {
       finishOnce();
     }, initialTimeoutMs);
@@ -80,7 +82,7 @@ export const LessonCompletionAnimationOverlay: React.FC<LessonCompletionAnimatio
     };
   }, [isVisible, isFinal100, durationMs, finishOnce]);
 
-  // Trigger video playback reliably when mounted
+  // Trigger video playback reliably when mounted (module completion MP4)
   useEffect(() => {
     if (!isVisible || isFinal100 || useGifFallback) return;
     const vid = videoRef.current;

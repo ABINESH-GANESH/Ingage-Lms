@@ -22,6 +22,14 @@ const {
   ensurePathMigrated,
 } = require('../services/learningMigrationService');
 const { getCourseJobsList } = require('./courseJobController');
+const { deleteFilesByUrls } = require('../services/cloudinaryService');
+const {
+  ACTIVITY_MEDIA_FIELDS,
+  COURSE_MEDIA_FIELDS,
+  collectActivityAssetUrls,
+  deleteReplacedAssetUrls,
+  cleanupCourseAndAssets,
+} = require('../utils/courseCleanup');
 const {
   normalizeTranscriptCues,
   toLegacyTranscripts,
@@ -494,6 +502,7 @@ async function syncEnrollmentAndXp(userId, course, activity, isFirstCompletion, 
   let completedModulesCount = isModuleCompleted ? 1 : 0;
   let totalModulesCount = 1;
   let parentPathTitle = '';
+  let parentPathDoc = null;
 
   try {
     let parentCareer = course.learningPathId ? await findCareerDoc(course.learningPathId) : null;
@@ -508,6 +517,7 @@ async function syncEnrollmentAndXp(userId, course, activity, isFirstCompletion, 
     }
 
     if (parentCareer) {
+      parentPathDoc = parentCareer;
       parentPathTitle = parentCareer.title || '';
       const pathModules = (await ensurePathMigrated(parentCareer)).filter(Boolean);
       if (pathModules.length > 0) {
@@ -590,9 +600,11 @@ async function syncEnrollmentAndXp(userId, course, activity, isFirstCompletion, 
     const celebratedModules = Array.isArray(user.celebratedModuleIds)
       ? user.celebratedModuleIds.map(String)
       : [];
-    if (isModuleCompleted && !celebratedModules.includes(cId)) {
+    if (isModuleCompleted && (isFirstCompletion || !celebratedModules.includes(cId))) {
       moduleJustCompleted = true;
-      user.celebratedModuleIds = [...celebratedModules, cId];
+      if (!celebratedModules.includes(cId)) {
+        user.celebratedModuleIds = [...celebratedModules, cId];
+      }
     }
 
     if (isFirstCompletion) {
@@ -644,6 +656,7 @@ async function syncEnrollmentAndXp(userId, course, activity, isFirstCompletion, 
     moduleJustCompleted,
     isCourseCompleted,
     parentPathTitle,
+    parentPathDoc,
     awardedXp,
   };
 }
@@ -665,6 +678,7 @@ async function computeCourseJobCelebrationPayload(course, activity, syncResult) 
     moduleJustCompleted,
     isCourseCompleted,
     parentPathTitle,
+    parentPathDoc,
   } = syncResult;
 
   if (!moduleJustCompleted) {
@@ -673,38 +687,49 @@ async function computeCourseJobCelebrationPayload(course, activity, syncResult) 
 
   let allCourseJobs = [];
   try {
-    allCourseJobs = await getCourseJobsList(course);
+    // Prefer jobs integrated by Admin on the parent Course (Career path); fall back to module's jobs
+    if (parentPathDoc) {
+      allCourseJobs = await getCourseJobsList(parentPathDoc);
+    }
+    if (!allCourseJobs || allCourseJobs.length === 0) {
+      allCourseJobs = await getCourseJobsList(course);
+    }
   } catch (err) {
     console.error('[computeCourseJobCelebrationPayload] Error fetching course jobs:', err.message);
   }
 
   const activeJobs = (allCourseJobs || []).filter((j) => j.active !== false && j.published !== false);
-  const evalPct = overallCourseProgressPct ?? progressPct;
-  const eligibleJobs = activeJobs
-    .filter((j) => evalPct >= Number(j.minEligibilityPercentage || 0))
-    .map((j) => ({
-      id: String(j._id || j.id),
-      _id: String(j._id || j.id),
-      courseId: String(course._id || course.id),
-      courseTitle: course.title,
-      title: j.title,
-      company: j.company,
-      description: j.description || '',
-      requiredSkills: Array.isArray(j.requiredSkills)
-        ? j.requiredSkills
-        : typeof j.requiredSkills === 'string'
-        ? j.requiredSkills.split(',').map((s) => s.trim()).filter(Boolean)
-        : [],
-      minSalary: j.minSalary || '',
-      maxSalary: j.maxSalary || '',
-      location: j.location || 'Remote / Hybrid',
-      employmentType: j.employmentType || 'Full-time',
-      experienceLevel: j.experienceLevel || 'Entry Level',
-      minEligibilityPercentage: Number(j.minEligibilityPercentage || 0),
-      applicationLink: j.applicationLink || '#',
-      active: true,
-      isEligible: true,
-    }));
+  const safeTotalMods = Math.max(1, Number(totalModulesCount) || 1);
+  const safeDoneMods = Math.min(safeTotalMods, Math.max(0, Number(completedModulesCount) || 0));
+  const moduleRatioPct = Math.min(100, Math.round((safeDoneMods / safeTotalMods) * 100));
+  const evalPct = isCourseCompleted ? 100 : moduleRatioPct || overallCourseProgressPct || progressPct;
+
+  const mapJob = (j) => ({
+    id: String(j._id || j.id),
+    _id: String(j._id || j.id),
+    courseId: String(parentPathDoc?._id || parentPathDoc?.id || course._id || course.id),
+    courseTitle: parentPathTitle || course.title,
+    title: j.title,
+    company: j.company,
+    description: j.description || '',
+    requiredSkills: Array.isArray(j.requiredSkills)
+      ? j.requiredSkills
+      : typeof j.requiredSkills === 'string'
+      ? j.requiredSkills.split(',').map((s) => s.trim()).filter(Boolean)
+      : [],
+    minSalary: j.minSalary || '',
+    maxSalary: j.maxSalary || '',
+    location: j.location || 'Remote / Hybrid',
+    employmentType: j.employmentType || 'Full-time',
+    experienceLevel: j.experienceLevel || 'Entry Level',
+    minEligibilityPercentage: Number(j.minEligibilityPercentage || 0),
+    applicationLink: j.applicationLink || '#',
+    active: true,
+    isEligible: evalPct >= Number(j.minEligibilityPercentage || 0),
+  });
+
+  const mappedAllJobs = activeJobs.map(mapJob);
+  const eligibleJobs = mappedAllJobs.filter((j) => j.isEligible);
 
   return {
     isFirstCompletion: true,
@@ -717,8 +742,8 @@ async function computeCourseJobCelebrationPayload(course, activity, syncResult) 
     totalCount: Number(totalCount) || 0,
     completedRequiredCount: Number(completedRequiredCount) || 0,
     totalRequiredCount: Number(totalRequiredCount) || 0,
-    completedModulesCount: Number(completedModulesCount) || 0,
-    totalModulesCount: Number(totalModulesCount) || 1,
+    completedModulesCount: safeDoneMods,
+    totalModulesCount: safeTotalMods,
     courseId: String(course._id || course.id),
     moduleId: String(course._id || course.id),
     moduleTitle: course.title,
@@ -727,15 +752,7 @@ async function computeCourseJobCelebrationPayload(course, activity, syncResult) 
     activityId: String(activity?._id || activity?.id || ''),
     eligibleJobs,
     totalEligibleCount: eligibleJobs.length,
-    allCourseJobs: activeJobs.map((j) => ({
-      id: String(j._id || j.id),
-      _id: String(j._id || j.id),
-      title: j.title,
-      company: j.company,
-      minEligibilityPercentage: Number(j.minEligibilityPercentage || 0),
-      isEligible: evalPct >= Number(j.minEligibilityPercentage || 0),
-      applicationLink: j.applicationLink || '#',
-    })),
+    allCourseJobs: mappedAllJobs,
   };
 }
 
@@ -1200,14 +1217,19 @@ exports.saveLessonActivityProgress = async (req, res, next) => {
       activity.lessonFormat ||
       (activity.documentUrl || activity.documentContent ? 'pdf' : 'video');
     const isVideoLesson = effectiveFormat === 'video' && Boolean(activity.videoUrl);
-    const effectiveDuration = Number(durationSeconds) || Number(activity.durationSeconds) || 0;
+    const effectiveDuration =
+      Number(durationSeconds) > 0
+        ? Number(durationSeconds)
+        : Number(activity.durationSeconds) || 0;
     const effectiveWatched = Math.max(
       Number(watchedSeconds) || 0,
+      Number(lastPositionSeconds) || 0,
       Number(progress?.watchedSeconds || 0)
     );
 
     if (markDone && isVideoLesson && effectiveDuration > 5) {
-      if (effectiveWatched < effectiveDuration * 0.8) {
+      const requiredWatched = Math.floor(effectiveDuration * 0.8);
+      if (effectiveWatched < requiredWatched) {
         return res.status(400).json({
           success: false,
           message: 'Please watch at least 80% of the video lesson before marking it complete.',
@@ -1804,6 +1826,15 @@ exports.updateStudioPath = async (req, res, next) => {
     const career = await findCareerDoc(pathId);
     if (!career) return res.status(404).json({ success: false, message: 'Learning Path not found' });
 
+    const prevCourseSnapshot = {
+      thumbnail: course.thumbnail,
+      image: course.image,
+      imageUrl: course.imageUrl,
+      banner: course.banner,
+      videoUrl: course.videoUrl,
+      previewVideoUrl: course.previewVideoUrl,
+    };
+
     const fields = [
       'title',
       'description',
@@ -1868,6 +1899,7 @@ exports.deleteStudioPath = async (req, res, next) => {
     const careerKeys = Array.from(
       new Set([String(pathId), carId, career.slug ? String(career.slug) : ''].filter(Boolean))
     );
+    await deleteFilesByUrls([career.thumbnail, career.image, career.imageUrl, career.banner]);
     await Enrollment.deleteMany({
       $or: [
         { career: { $in: careerKeys } },
@@ -2211,6 +2243,15 @@ exports.updateStudioCourse = async (req, res, next) => {
       return res.status(403).json({ success: false, message: 'Not authorized to edit this course' });
     }
 
+    const prevCourseSnapshot = {
+      thumbnail: course.thumbnail,
+      image: course.image,
+      imageUrl: course.imageUrl,
+      banner: course.banner,
+      videoUrl: course.videoUrl,
+      previewVideoUrl: course.previewVideoUrl,
+    };
+
     const fields = [
       'title',
       'description',
@@ -2247,6 +2288,15 @@ exports.updateStudioCourse = async (req, res, next) => {
 
     course.updatedAt = new Date().toISOString();
     await course.save();
+    await deleteReplacedAssetUrls(
+      prevCourseSnapshot,
+      {
+        ...req.body,
+        thumbnail: course.thumbnail,
+        imageUrl: course.imageUrl,
+      },
+      [...COURSE_MEDIA_FIELDS, 'imageUrl']
+    );
     await syncCourseMetrics(String(course._id || course.id));
 
     res.status(200).json({
@@ -2272,49 +2322,7 @@ exports.deleteStudioCourse = async (req, res, next) => {
       return res.status(403).json({ success: false, message: 'Not authorized to delete this course' });
     }
 
-    const cId = String(course._id || course.id);
-    const courseKeys = Array.from(
-      new Set([String(courseId), cId, course.slug ? String(course.slug) : ''].filter(Boolean))
-    );
-
-    // Remove course from all paths
-    const allCareers = await Career.find();
-    for (const car of allCareers) {
-      let changed = false;
-      if (Array.isArray(car.courses)) {
-        const courses = car.courses.map((x) => String(typeof x === 'object' ? x.courseId || x.id || x._id : x));
-        if (courses.some((id) => courseKeys.includes(id))) {
-          car.courses = courses.filter((id) => !courseKeys.includes(id));
-          car.assignedCoursesCount = car.courses.length;
-          changed = true;
-        }
-      }
-      if (Array.isArray(car.assignedCourses)) {
-        const before = car.assignedCourses.length;
-        car.assignedCourses = car.assignedCourses.filter((x) => {
-          const itemVal = String(x.id || x.courseId || x._id);
-          return !courseKeys.includes(itemVal);
-        });
-        if (car.assignedCourses.length !== before) changed = true;
-      }
-      if (changed) {
-        await car.save();
-      }
-    }
-
-    // Clean up enrollments, progress, activities & quizzes
-    await Enrollment.deleteMany({ course: { $in: courseKeys } });
-    await ActivityProgress.deleteMany({ courseId: { $in: courseKeys } });
-    const acts = await Activity.find({ courseId: { $in: courseKeys } });
-    for (const a of acts) {
-      if (a.quizId) {
-        await QuizQuestion.deleteMany({ quiz: String(a.quizId) });
-        await Quiz.findByIdAndDelete(a.quizId);
-      }
-      await Activity.findByIdAndDelete(String(a._id || a.id));
-    }
-
-    await Course.findByIdAndDelete(cId);
+    await cleanupCourseAndAssets(course, [courseId]);
 
     res.status(200).json({ success: true, message: 'Course deleted successfully' });
   } catch (error) {
@@ -2625,6 +2633,10 @@ exports.updateStudioActivity = async (req, res, next) => {
       'surveyQuestions',
     ];
 
+    const prevActivitySnapshot = {};
+    for (const field of ACTIVITY_MEDIA_FIELDS) {
+      prevActivitySnapshot[field] = activity[field];
+    }
     const previousVideoUrl = String(activity.videoUrl || '').trim();
     updatable.forEach((field) => {
       if (req.body[field] !== undefined) {
@@ -2663,6 +2675,7 @@ exports.updateStudioActivity = async (req, res, next) => {
 
     activity.updatedAt = new Date().toISOString();
     await activity.save();
+    await deleteReplacedAssetUrls(prevActivitySnapshot, req.body, ACTIVITY_MEDIA_FIELDS);
 
     if (shouldAutoGenerate) {
       void generateAndSaveTranscriptForActivity(activity, {
@@ -2708,11 +2721,14 @@ exports.deleteStudioActivity = async (req, res, next) => {
       return res.status(403).json({ success: false, message: 'Not authorized to delete this activity' });
     }
 
+    await deleteFilesByUrls(collectActivityAssetUrls(activity));
+
     if (activity.quizId) {
       await QuizQuestion.deleteMany({ quiz: String(activity.quizId) });
       await Quiz.findByIdAndDelete(activity.quizId);
     }
     await ActivityProgress.deleteMany({ activityId: String(activity._id) });
+    await SurveyResponse.deleteMany({ activityId: String(activity._id) }).catch(() => {});
     await Activity.findByIdAndDelete(String(activity._id));
 
     if (course) await syncCourseMetrics(String(course._id));

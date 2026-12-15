@@ -48,6 +48,11 @@ import { uploadMediaFile } from '../api/adminApi';
 import { useAppSelector } from '../store/hooks';
 import { CHAMFER_OCTAGON_CLIP, ChamferCornerBrackets } from '../components/scifi-grid/OctagonCard';
 import { useToast } from '../components/toast/useToast.js';
+import {
+  IngageHeroBanner,
+  IngageFolderCard,
+  IngageAddFolderCard,
+} from '../components/learning/IngageLearningDesign';
 
 interface LearningPathPageProps {
   slug: string;
@@ -562,7 +567,7 @@ export const LearningPathPage: React.FC<LearningPathPageProps> = ({ slug, onNavi
                 }}
                 className="px-3.5 py-1.5 rounded-lg bg-[#004A77] hover:bg-[#003B60] text-white font-medium flex items-center gap-1.5 transition-colors cursor-pointer shadow-xs"
               >
-                <Plus className="w-3.5 h-3.5" /> Add Course
+                <Plus className="w-3.5 h-3.5" /> Add Modules
               </button>
 
               <button
@@ -659,166 +664,33 @@ export const LearningPathPage: React.FC<LearningPathPageProps> = ({ slug, onNavi
 
       {/* 2. Main Container */}
       <div className="max-w-5xl mx-auto px-3 sm:px-6 pt-2 space-y-5 sm:space-y-6">
-        {/* Hero Card using user's Template (3D Ruby Glass Flower + Glowing Orbit Ring) */}
+        {/* Hero Card (InGage Navy + Lime Design System) */}
         <section className="relative">
-          <div
-            className="relative text-white rounded-[22px] sm:rounded-[28px] px-4 sm:px-9 pt-5 sm:pt-7 pb-6 sm:pb-9 shadow-2xl overflow-hidden border border-red-500/20"
-            style={{
-              backgroundColor: '#150307',
-              backgroundImage: `url('/hero-banner-template.jpg')`,
-              backgroundSize: 'cover',
-              backgroundPosition: 'right center',
-              backgroundRepeat: 'no-repeat',
-            }}
-          >
-            {/* Gradient mask to gracefully blend the left side for crisp responsive text and glassmorphic pills */}
-            <div
-              className="absolute inset-0 bg-gradient-to-r from-[#140306] via-[#140306]/80 to-transparent pointer-events-none"
-              aria-hidden="true"
-            />
-
-            {/* Ambient Bokeh Orbs matching template */}
-            <div className="absolute top-1/4 left-1/3 w-32 h-32 rounded-full bg-red-600/20 blur-3xl pointer-events-none" />
-            <div className="absolute -bottom-8 right-1/4 w-40 h-40 rounded-full bg-amber-600/15 blur-3xl pointer-events-none" />
-
-            {/* Right Ambient 3D Glass Ruby Flower with Orbital Ring (matching template) */}
-            <div className="absolute right-4 sm:right-10 top-1/2 -translate-y-1/2 pointer-events-none select-none hidden md:block">
-              <div className="relative w-36 h-36 lg:w-44 lg:h-44 flex items-center justify-center">
-                {/* Soft ambient radial red glow */}
-                <div className="absolute inset-0 rounded-full bg-red-600/30 blur-2xl" />
-                
-                {/* Tilted Glowing Orbital Ring */}
-                <div
-                  className="absolute inset-2 rounded-full border border-red-400/40 shadow-[0_0_15px_rgba(239,68,68,0.4)]"
-                  style={{
-                    transform: 'rotate(-25deg) scaleY(0.45)',
-                  }}
-                />
-
-                {/* 3D Translucent Ruby Glass Clover */}
-                <svg viewBox="0 0 100 100" className="w-24 h-24 lg:w-28 lg:h-28 drop-shadow-[0_10px_25px_rgba(220,38,38,0.6)]">
-                  <defs>
-                    <radialGradient id="rubyGlowPath" cx="50%" cy="40%" r="60%">
-                      <stop offset="0%" stopColor="#ff4d6d" stopOpacity="0.95" />
-                      <stop offset="60%" stopColor="#c9184a" stopOpacity="0.85" />
-                      <stop offset="100%" stopColor="#590d22" stopOpacity="0.75" />
-                    </radialGradient>
-                    <linearGradient id="rubyHighlightPath" x1="0" y1="0" x2="1" y2="1">
-                      <stop offset="0%" stopColor="#ffffff" stopOpacity="0.8" />
-                      <stop offset="50%" stopColor="#ff758f" stopOpacity="0.2" />
-                      <stop offset="100%" stopColor="#800f2f" stopOpacity="0.9" />
-                    </linearGradient>
-                  </defs>
-                  {/* 4 Petals forming glass crystal clover */}
-                  <path
-                    d="M 50 15 C 38 15 32 26 40 38 C 28 30 17 36 17 48 C 17 60 28 66 40 58 C 32 70 38 81 50 81 C 62 81 68 70 60 58 C 72 66 83 60 83 48 C 83 36 72 30 60 38 C 68 26 62 15 50 15 Z"
-                    fill="url(#rubyGlowPath)"
-                    stroke="url(#rubyHighlightPath)"
-                    strokeWidth="1.5"
-                  />
-                  {/* Center 4-Point Diamond Flare */}
-                  <polygon
-                    points="50,42 53,48 59,50 53,52 50,58 47,52 41,50 47,48"
-                    fill="#ffffff"
-                    opacity="0.9"
-                  />
-                </svg>
-              </div>
-            </div>
-
-            <div className="relative z-10 max-w-2xl space-y-3 sm:space-y-3.5">
-              {/* Type Tag + Admin Edit Badge */}
-              <div className="flex items-center gap-2">
-                <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white/5 border border-white/10 text-rose-100 text-xs font-medium backdrop-blur-md shadow-2xs">
-                  <FourPetalGlyph className="w-3 h-3 text-rose-300" />
-                  <span>Path</span>
-                </div>
-
-                {showAdminControls && (
-                  <span
-                    className={`px-2 py-0.5 rounded text-[10px] font-semibold uppercase tracking-wider ${
-                      pathData.published
-                        ? 'bg-emerald-500/25 text-emerald-200 border border-emerald-400/40'
-                        : 'bg-amber-500/25 text-amber-200 border border-amber-400/40'
-                    }`}
-                  >
-                    {pathData.published ? 'Published' : 'Draft'}
-                  </span>
-                )}
-              </div>
-
-              {/* Title + Direct Admin Pencil Icon */}
-              <div className="flex items-center gap-2 sm:gap-3">
-                <h1 className="text-xl sm:text-3xl font-medium tracking-tight text-white leading-tight">
-                  {pathData.title}
-                </h1>
-                {showAdminControls && (
-                  <button
-                    onClick={() => setEditPathModalOpen(true)}
-                    className="p-1.5 rounded-full bg-white/10 hover:bg-white/20 text-white transition-colors cursor-pointer shrink-0"
-                    title="Edit path title and details"
-                  >
-                    <Edit2 className="w-3.5 h-3.5" />
-                  </button>
-                )}
-              </div>
-
-              {/* Metadata Pills Row (matching template glass pills) */}
-              <div className="flex flex-wrap items-center gap-1.5 sm:gap-2 pt-0.5 text-xs">
-                <span className="px-2.5 sm:px-3.5 py-1 rounded-full bg-white/5 border border-white/10 text-rose-100/90 font-medium backdrop-blur-md shadow-2xs text-[11px] sm:text-xs">
-                  Managed by {pathData.managedBy || 'INGAGE EDUTECH'}
-                </span>
-                <span className="px-2.5 sm:px-3.5 py-1 rounded-full bg-white/5 border border-white/10 text-rose-100/90 font-medium backdrop-blur-md shadow-2xs text-[11px] sm:text-xs">
-                  {pathData.totalActivities} activities
-                </span>
-                <span className="px-2.5 sm:px-3.5 py-1 rounded-full bg-white/5 border border-white/10 text-rose-100/90 font-medium backdrop-blur-md shadow-2xs text-[11px] sm:text-xs">
-                  Last updated {formatRelativeDate(pathData.updatedAt)}
-                </span>
-              </div>
-            </div>
-
-            {/* Bottom Row: Unified Capsule matching template (Start button + glowing red/amber progress bar + star box) */}
-            <div className="relative z-10 mt-6 sm:mt-8 rounded-full border border-red-500/30 bg-black/60 backdrop-blur-md p-1.5 sm:p-2 flex items-center gap-2 sm:gap-3 shadow-inner max-w-full">
-              <button
-                onClick={handleStartOrContinue}
-                disabled={pathData.courses.length === 0}
-                className="inline-flex items-center gap-1.5 sm:gap-2 px-3.5 sm:px-6 py-1.5 sm:py-2 rounded-full bg-white text-[#150307] hover:bg-slate-100 text-xs sm:text-sm font-semibold shadow-md transition-all shrink-0 disabled:opacity-50 cursor-pointer"
-              >
-                <ArrowRight className="w-3.5 sm:w-4 h-3.5 sm:h-4 text-[#150307]" />
-                <span>{isCompleted ? 'Review' : hasStarted ? 'Continue' : 'Start'}</span>
-              </button>
-
-              {/* Glowing Neon Red Progress Track */}
-              <div
-                className="flex-1 h-2 rounded-full bg-black/60 border border-white/5 overflow-hidden relative min-w-[40px] sm:min-w-[60px]"
-                title={`${pathData.overallProgressPercentage}%`}
-              >
-                <div
-                  className="h-full rounded-full bg-gradient-to-r from-red-600 via-rose-500 to-amber-500 shadow-[0_0_12px_rgba(244,63,94,0.9)] transition-all duration-500"
-                  style={{ width: `${Math.max(progressWidth, hasStarted ? 5 : 0)}%` }}
-                />
-              </div>
-
-              {/* Glass Star Points Box (matching template) */}
-              <div
-                className="inline-flex items-center gap-1 sm:gap-1.5 px-2.5 sm:px-3.5 py-1 sm:py-1.5 rounded-full bg-white/5 border border-white/10 text-white text-[11px] sm:text-xs font-semibold shrink-0 backdrop-blur-md"
-                title={`${pathData.totalPoints || 240} total points`}
-              >
-                <Star className="w-3 sm:w-3.5 h-3 sm:h-3.5 fill-[#FBBC04] text-[#FBBC04] drop-shadow-[0_0_4px_rgba(251,188,4,0.8)]" />
-                <span className="font-semibold text-white">{pathData.totalPoints || 240}</span>
-              </div>
-            </div>
-          </div>
-
-          {/* Bottom-right 4-pointed Sparkle Star matching template */}
-          <div className="hidden sm:block absolute -bottom-3 right-6 text-slate-300 opacity-90 select-none pointer-events-none">
-            <svg viewBox="0 0 24 24" fill="currentColor" className="w-5 h-5 text-slate-300 drop-shadow-[0_0_6px_rgba(255,255,255,0.8)]">
-              <path d="M12 0L14.5 9.5L24 12L14.5 14.5L12 24L9.5 14.5L0 12L9.5 9.5L12 0Z" />
-            </svg>
-          </div>
+          <IngageHeroBanner
+            badgeLabel="Course"
+            published={pathData.published}
+            showPublishBadge={true}
+            title={pathData.title}
+            onEditTitle={showAdminControls ? () => setEditPathModalOpen(true) : undefined}
+            editTitleTooltip="Edit course title and details"
+            metaPills={[
+              `Managed by ${pathData.managedBy || 'INGAGE EDUTECH'}`,
+              `${pathData.totalCourses} module${pathData.totalCourses === 1 ? '' : 's'}`,
+              `${pathData.totalActivities} activities`,
+              (() => {
+                const rel = formatRelativeDate(pathData.updatedAt);
+                return rel.toLowerCase().startsWith('updated') ? rel : `Updated ${rel}`;
+              })(),
+            ]}
+            ctaLabel={isCompleted ? 'Review' : hasStarted ? 'Continue' : 'Start'}
+            onCtaClick={handleStartOrContinue}
+            ctaDisabled={pathData.courses.length === 0}
+            progressPercentage={progressWidth}
+            points={pathData.totalPoints || 240}
+          />
 
           {/* Floating Outlined Contents Dropdown under the left edge of hero card */}
-          <div className="pt-3 sm:pt-5 relative z-20 w-full sm:w-auto inline-block">
+          <div className="pt-4 sm:pt-5 relative z-20 w-full sm:w-auto inline-block">
             <div className="relative inline-flex items-center w-full sm:w-auto">
               <span className="absolute -top-2.5 left-4 px-1.5 bg-[#F8FAFD] text-[11px] font-normal text-[#5F6368] leading-none pointer-events-none z-10">
                 Contents
@@ -849,12 +721,12 @@ export const LearningPathPage: React.FC<LearningPathPageProps> = ({ slug, onNavi
         {/* Toolbar Row: Send feedback + Segmented Grid / List + Admin "+ Add Course" Button */}
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pt-1">
           <div className="text-xs text-[#5F6368]">
-            {pathData.totalCourses} Course{pathData.totalCourses === 1 ? '' : 's'} •{' '}
+            {pathData.totalCourses} Module{pathData.totalCourses === 1 ? '' : 's'} •{' '}
             {pathData.completedActivities}/{pathData.totalActivities} activities complete
           </div>
 
           <div className="flex flex-wrap items-center gap-2 sm:gap-3 w-full sm:w-auto justify-start sm:justify-end">
-            {/* Direct "+ Add Course" Button in Toolbar for Admin */}
+            {/* Direct "+ Add Modules" Button in Toolbar for Admin */}
             {showAdminControls && (
               <button
                 type="button"
@@ -862,31 +734,31 @@ export const LearningPathPage: React.FC<LearningPathPageProps> = ({ slug, onNavi
                   setAddCourseModalOpen(true);
                   loadAvailableCourses();
                 }}
-                className="inline-flex items-center gap-1.5 px-3.5 sm:px-4 py-1.5 sm:py-2 rounded-full bg-[#004A77] hover:bg-[#003B60] text-white text-xs font-medium transition-colors cursor-pointer shadow-xs"
+                className="inline-flex items-center gap-1.5 px-3.5 sm:px-4 py-1.5 sm:py-2 rounded-full bg-[#8CC63F] hover:bg-[#7BB332] text-white text-xs font-semibold transition-colors cursor-pointer shadow-xs"
               >
                 <Plus className="w-3.5 h-3.5" />
-                <span>Add Course</span>
+                <span>Add Modules</span>
               </button>
             )}
 
             <button
               type="button"
               onClick={handleFeedbackClick}
-              className="inline-flex items-center gap-1.5 sm:gap-2 px-3.5 sm:px-4 py-1.5 sm:py-2 rounded-full border border-[#747775]/50 bg-white hover:bg-slate-50 text-xs font-medium text-[#1F1F1F] transition-colors cursor-pointer shadow-2xs"
+              className="inline-flex items-center gap-1.5 sm:gap-2 px-3.5 sm:px-4 py-1.5 sm:py-2 rounded-full border border-slate-300 bg-white hover:bg-slate-50 text-xs font-medium text-[#1F1F1F] transition-colors cursor-pointer shadow-2xs"
             >
               <PencilFeedbackIcon className="w-3.5 h-3.5 text-[#444746]" />
               <span>Send feedback</span>
             </button>
 
-            {/* Segmented Button: Active Grid (dark blue) / Inactive List (light blue) */}
+            {/* Segmented Button: Active Grid (navy) / Inactive List (white) */}
             <div className="inline-flex items-center gap-1.5">
               <button
                 type="button"
                 onClick={() => setViewMode('grid')}
                 className={`inline-flex items-center gap-1.5 px-3.5 sm:px-4 py-1.5 sm:py-2 rounded-full text-xs font-medium transition-colors cursor-pointer ${
                   viewMode === 'grid'
-                    ? 'bg-[#004A77] text-white shadow-2xs'
-                    : 'bg-[#C2E7FF] text-[#001D35] hover:bg-[#B3DCF7]'
+                    ? 'bg-[#0A2246] text-white shadow-2xs'
+                    : 'bg-white border border-slate-300 text-[#0A2246] hover:bg-slate-50'
                 }`}
               >
                 <LayoutGrid className="w-3.5 h-3.5" />
@@ -897,8 +769,8 @@ export const LearningPathPage: React.FC<LearningPathPageProps> = ({ slug, onNavi
                 onClick={() => setViewMode('list')}
                 className={`inline-flex items-center gap-1.5 px-3.5 sm:px-4 py-1.5 sm:py-2 rounded-full text-xs font-medium transition-colors cursor-pointer ${
                   viewMode === 'list'
-                    ? 'bg-[#004A77] text-white shadow-2xs'
-                    : 'bg-[#C2E7FF] text-[#001D35] hover:bg-[#B3DCF7]'
+                    ? 'bg-[#0A2246] text-white shadow-2xs'
+                    : 'bg-white border border-slate-300 text-[#0A2246] hover:bg-slate-50'
                 }`}
               >
                 <List className="w-3.5 h-3.5" />
@@ -927,130 +799,36 @@ export const LearningPathPage: React.FC<LearningPathPageProps> = ({ slug, onNavi
         ) : viewMode === 'grid' ? (
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
             {pathData.courses.map((course, idx) => (
-              <article
+              <IngageFolderCard
                 key={course.id}
+                index={idx}
+                ribbonLabel="MODULE"
+                pillLabel="Module"
+                title={course.title}
+                duration={course.duration || '10 Hours'}
+                progressPercentage={course.progressPercentage || 0}
+                showProgressBar={true}
+                completed={Boolean(course.badgeClaimed || (course.progressPercentage ?? 0) >= 100)}
+                cardKind="module"
                 onClick={() => handleOpenCourse(course)}
-                style={{ clipPath: CHAMFER_OCTAGON_CLIP }}
-                className="group relative p-[1.5px] bg-gradient-to-br from-purple-500/80 via-fuchsia-500/40 to-cyan-400/70 hover:from-purple-400 hover:via-fuchsia-400 hover:to-cyan-300 transition-all duration-300 cursor-pointer filter drop-shadow-[0_4px_16px_rgba(168,85,247,0.35)] hover:drop-shadow-[0_8px_24px_rgba(192,132,252,0.55)] min-h-[220px]"
-              >
-                <div
-                  style={{ clipPath: CHAMFER_OCTAGON_CLIP }}
-                  className="relative w-full h-full bg-[#080C18]/95 backdrop-blur-xl bg-gradient-to-b from-[#10172B]/95 via-[#080C18]/98 to-[#04060E]/95 p-6 flex flex-col justify-between transition-colors overflow-hidden"
-                >
-                  {/* Subtle radial ambient glow on hover */}
-                  <div className="absolute -top-12 -left-12 w-36 h-36 bg-purple-600/15 rounded-full blur-2xl pointer-events-none group-hover:bg-purple-500/25 transition-all duration-500" />
-                  <div className="absolute -bottom-12 -right-12 w-36 h-36 bg-cyan-600/15 rounded-full blur-2xl pointer-events-none group-hover:bg-cyan-500/25 transition-all duration-500" />
-
-                  {/* Cyber-Glassmorphic Beveled Metallic Corner Brackets */}
-                  <ChamferCornerBrackets />
-
-                  {/* Admin Management Bar on Course Card - Subtle hover pill */}
-                  {showAdminControls && (
-                    <div
-                      onClick={(e) => e.stopPropagation()}
-                      className="absolute top-3.5 right-3.5 z-20 flex items-center gap-1 bg-[#090D1A]/95 backdrop-blur-md border border-purple-500/40 rounded-full px-2 py-0.5 shadow-[0_0_8px_rgba(168,85,247,0.3)] opacity-0 group-hover:opacity-100 transition-opacity"
-                    >
-                      <button
-                        type="button"
-                        onClick={() => handleOpenEditCourse(course)}
-                        className="p-1 text-slate-300 hover:text-purple-300 transition-colors cursor-pointer"
-                        title="Edit Course"
-                      >
-                        <Edit2 className="w-3.5 h-3.5" />
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => handleRemoveCourse(course.id, course.title)}
-                        className="p-1 text-slate-400 hover:text-rose-400 transition-colors cursor-pointer"
-                        title="Remove course from this path"
-                      >
-                        <Trash2 className="w-3.5 h-3.5" />
-                      </button>
-                    </div>
-                  )}
-
-                  <div className="space-y-3">
-                    <div className="flex items-center justify-between gap-2">
-                      <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#1E1138]/80 border border-purple-500/50 text-purple-200 text-xs font-medium shadow-[0_0_10px_rgba(168,85,247,0.25)] backdrop-blur-md w-fit">
-                        <FourPetalGlyph className="w-3.5 h-3.5 text-purple-300" />
-                        <span>Modules</span>
-                      </span>
-
-                      {course.badgeClaimed && (
-                        <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-[#06291C]/80 border border-emerald-500/50 text-emerald-300 text-[11px] font-medium shadow-[0_0_8px_rgba(16,185,129,0.3)]">
-                          Earned ✓
-                        </span>
-                      )}
-                    </div>
-
-                    <h3 className="text-[19px] sm:text-[20px] font-semibold text-white group-hover:text-purple-200 transition-colors leading-snug line-clamp-2 mt-2 tracking-tight">
-                      {course.title}
-                    </h3>
-
-                    <p className="text-xs sm:text-sm text-slate-300/80 leading-relaxed line-clamp-3 mt-1.5 font-normal">
-                      {course.shortDescription || course.description}
-                    </p>
-                  </div>
-
-                  {/* Bottom Progress Row matching Cyber-Glassmorphic HUD */}
-                  <div className="pt-6 mt-auto">
-                    {course.badgeClaimed || (course.progressPercentage ?? 0) >= 100 ? (
-                      <div className="flex items-center justify-between gap-3">
-                        <div className="flex items-center gap-3 flex-1">
-                          <div className="w-full bg-slate-900/90 border border-emerald-500/40 h-2 rounded-full overflow-hidden flex-1 p-[1px]">
-                            <div className="bg-gradient-to-r from-emerald-500 to-teal-400 h-full rounded-full w-full shadow-[0_0_10px_rgba(16,185,129,0.7)]" />
-                          </div>
-                          <span className="text-xs sm:text-sm font-mono font-semibold text-emerald-400 shrink-0">
-                            100%
-                          </span>
-                        </div>
-                        <div
-                          className="w-9 h-9 rounded-full bg-gradient-to-br from-emerald-400 to-emerald-600 text-slate-950 flex items-center justify-center shadow-[0_0_14px_rgba(16,185,129,0.6)] shrink-0 transition-transform transform hover:scale-110"
-                          title="Course Completed ✓"
-                        >
-                          <Check className="w-5 h-5 stroke-[3]" />
-                        </div>
-                      </div>
-                    ) : (
-                      <div className="flex items-center gap-3">
-                        <div className="w-full bg-slate-900/90 border border-purple-500/30 h-2 rounded-full overflow-hidden flex-1 p-[1px]">
-                          <div
-                            className="bg-gradient-to-r from-purple-500 via-indigo-500 to-cyan-400 h-full rounded-full transition-all duration-300 shadow-[0_0_10px_rgba(168,85,247,0.6)]"
-                            style={{ width: `${Math.max(0, Math.min(100, course.progressPercentage || 0))}%` }}
-                          />
-                        </div>
-                        <span className="text-xs sm:text-sm font-mono font-medium text-purple-300 shrink-0">
-                          {course.progressPercentage || 0}%
-                        </span>
-                      </div>
-                    )}
-                  </div>
-                </div>
-              </article>
+                showAdminControls={showAdminControls}
+                onEdit={() => handleOpenEditCourse(course)}
+                onDelete={() => handleRemoveCourse(course.id, course.title)}
+                editTooltip="Edit Module"
+                deleteTooltip="Remove module from this path"
+              />
             ))}
 
-            {/* Dashed "+ Add Course" Card for Admin */}
+            {/* Dashed "+ Add Module" Card for Admin */}
             {showAdminControls && (
-              <button
-                type="button"
+              <IngageAddFolderCard
+                title="Add Module"
+                subtitle="Create a new module or attach an existing one to this path"
                 onClick={() => {
                   setAddCourseModalOpen(true);
                   loadAvailableCourses();
                 }}
-                style={{ clipPath: CHAMFER_OCTAGON_CLIP }}
-                className="min-h-[220px] p-[1.5px] bg-gradient-to-br from-purple-500/40 via-purple-500/10 to-cyan-500/40 hover:from-purple-400 hover:to-cyan-300 transition-all duration-300 cursor-pointer group filter drop-shadow-[0_2px_10px_rgba(168,85,247,0.2)]"
-              >
-                <div
-                  style={{ clipPath: CHAMFER_OCTAGON_CLIP }}
-                  className="w-full h-full bg-[#080C18]/80 hover:bg-[#0E1528]/90 backdrop-blur-md p-6 flex flex-col items-center justify-center text-center space-y-3 transition-all border border-dashed border-purple-500/40 group-hover:border-purple-400"
-                >
-                  <div className="w-12 h-12 rounded-full bg-purple-950/80 border border-purple-500/50 text-purple-300 group-hover:bg-purple-600 group-hover:text-white group-hover:shadow-[0_0_14px_rgba(168,85,247,0.6)] flex items-center justify-center transition-all">
-                    <Plus className="w-6 h-6" />
-                  </div>
-                  <div className="font-semibold text-sm text-purple-200 group-hover:text-white">Add Course to Path</div>
-                  <p className="text-xs text-slate-400 max-w-[200px]">Create a new course or attach an existing one to this path</p>
-                </div>
-              </button>
+              />
             )}
           </div>
         ) : (
@@ -1106,7 +884,7 @@ export const LearningPathPage: React.FC<LearningPathPageProps> = ({ slug, onNavi
                         type="button"
                         onClick={() => handleOpenEditCourse(course)}
                         className="p-1.5 text-slate-500 hover:text-[#004A77] transition-colors cursor-pointer"
-                        title="Edit Course"
+                        title="Edit Module"
                       >
                         <Edit2 className="w-4 h-4" />
                       </button>
@@ -1147,7 +925,7 @@ export const LearningPathPage: React.FC<LearningPathPageProps> = ({ slug, onNavi
                 className="w-full py-4 rounded-[20px] border-2 border-dashed border-[#004A77]/40 hover:border-[#004A77] bg-white/60 hover:bg-[#DCEEFF]/30 flex items-center justify-center gap-2 text-xs font-medium text-[#001D35] transition-all cursor-pointer"
               >
                 <Plus className="w-4 h-4" />
-                <span>Add Course to this Path</span>
+                <span>Add Modules to this Path</span>
               </button>
             )}
           </div>
@@ -1298,8 +1076,8 @@ export const LearningPathPage: React.FC<LearningPathPageProps> = ({ slug, onNavi
           <div className="bg-white rounded-3xl max-w-xl w-full p-6 sm:p-8 border border-slate-200 shadow-xl space-y-5 my-8">
             <div className="flex items-center justify-between border-b border-slate-100 pb-4">
               <div className="space-y-0.5">
-                <h3 className="text-lg font-semibold text-[#172B4D]">Add Course to "{pathData.title}"</h3>
-                <p className="text-xs text-slate-500">Create a brand-new course or attach an existing course</p>
+                <h3 className="text-lg font-semibold text-[#172B4D]">Add Module to "{pathData.title}"</h3>
+                <p className="text-xs text-slate-500">Create a brand-new module or attach an existing module</p>
               </div>
               <button
                 onClick={() => setAddCourseModalOpen(false)}
@@ -1318,7 +1096,7 @@ export const LearningPathPage: React.FC<LearningPathPageProps> = ({ slug, onNavi
                   addCourseTab === 'create' ? 'bg-white text-[#004A77] shadow-xs' : 'text-slate-600'
                 }`}
               >
-                Create New Course
+                Create New Module
               </button>
               <button
                 type="button"
@@ -1327,14 +1105,14 @@ export const LearningPathPage: React.FC<LearningPathPageProps> = ({ slug, onNavi
                   addCourseTab === 'attach' ? 'bg-white text-[#004A77] shadow-xs' : 'text-slate-600'
                 }`}
               >
-                Attach Existing Course ({allAvailableCourses.length})
+                Attach Existing Module ({allAvailableCourses.length})
               </button>
             </div>
 
             {addCourseTab === 'create' ? (
               <form onSubmit={handleCreateCourse} className="space-y-4 text-xs sm:text-sm">
                 <div className="space-y-1">
-                  <label className="font-semibold text-slate-700">Course Title *</label>
+                  <label className="font-semibold text-slate-700">Module Title *</label>
                   <input
                     type="text"
                     required
@@ -1351,7 +1129,7 @@ export const LearningPathPage: React.FC<LearningPathPageProps> = ({ slug, onNavi
                     rows={2}
                     value={newCourseForm.description}
                     onChange={(e) => setNewCourseForm({ ...newCourseForm, description: e.target.value })}
-                    placeholder="Comprehensive hands-on course covering core foundations..."
+                    placeholder="Comprehensive hands-on module covering core foundations..."
                     className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 focus:outline-none focus:border-[#004A77]"
                   />
                 </div>
@@ -1390,36 +1168,6 @@ export const LearningPathPage: React.FC<LearningPathPageProps> = ({ slug, onNavi
                   </div>
                 </div>
 
-                {/* Course Thumbnail Upload */}
-                <div className="space-y-1.5">
-                  <label className="font-semibold text-slate-700">Thumbnail Image</label>
-                  <div className="flex items-center gap-3">
-                    <input
-                      type="file"
-                      accept="image/*"
-                      ref={thumbnailInputRef}
-                      onChange={handleThumbnailUpload}
-                      className="hidden"
-                    />
-                    <button
-                      type="button"
-                      disabled={uploadingThumbnail}
-                      onClick={() => thumbnailInputRef.current?.click()}
-                      className="px-3.5 py-1.5 rounded-xl border border-slate-300 bg-slate-50 hover:bg-slate-100 text-xs font-semibold text-slate-700 flex items-center gap-2 cursor-pointer disabled:opacity-50"
-                    >
-                      <Upload className="w-3.5 h-3.5" />
-                      <span>{uploadingThumbnail ? 'Uploading...' : 'Upload Thumbnail'}</span>
-                    </button>
-                    {newCourseForm.thumbnail && (
-                      <img
-                        src={newCourseForm.thumbnail}
-                        alt="Thumbnail"
-                        className="w-12 h-10 object-cover rounded-lg border border-slate-200"
-                      />
-                    )}
-                  </div>
-                </div>
-
                 <div className="flex items-center justify-end gap-2 pt-3 border-t border-slate-100">
                   <button
                     type="button"
@@ -1433,16 +1181,16 @@ export const LearningPathPage: React.FC<LearningPathPageProps> = ({ slug, onNavi
                     disabled={creatingCourse}
                     className="px-6 py-2 rounded-full bg-[#004A77] hover:bg-[#003B60] text-white font-semibold transition-colors disabled:opacity-50 cursor-pointer"
                   >
-                    {creatingCourse ? 'Creating...' : 'Create Course & Add'}
+                    {creatingCourse ? 'Creating...' : 'Create Module & Add'}
                   </button>
                 </div>
               </form>
             ) : (
               <div className="space-y-3 max-h-[360px] overflow-y-auto pr-1">
                 {loadingCoursesList ? (
-                  <p className="text-center py-6 text-xs text-slate-500">Loading system courses...</p>
+                  <p className="text-center py-6 text-xs text-slate-500">Loading modules...</p>
                 ) : allAvailableCourses.length === 0 ? (
-                  <p className="text-center py-6 text-xs text-slate-500">No other courses found in the database.</p>
+                  <p className="text-center py-6 text-xs text-slate-500">No other modules found in the database.</p>
                 ) : (
                   allAvailableCourses.map((c) => {
                     const alreadyInPath = pathData.courses.some((pc) => pc.id === c.id);
@@ -1478,14 +1226,14 @@ export const LearningPathPage: React.FC<LearningPathPageProps> = ({ slug, onNavi
         </div>
       )}
 
-      {/* ── MODAL 3: EDIT COURSE (ADMIN ONLY) ── */}
+      {/* ── MODAL 3: EDIT MODULE (ADMIN ONLY) ── */}
       {editCourseModalOpen && (
         <div className="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4 overflow-y-auto">
           <div className="bg-white rounded-3xl max-w-xl w-full p-6 sm:p-8 border border-slate-200 shadow-xl space-y-5 my-8">
             <div className="flex items-center justify-between border-b border-slate-100 pb-4">
               <div className="space-y-0.5">
-                <h3 className="text-lg font-semibold text-[#172B4D]">Edit Course</h3>
-                <p className="text-xs text-slate-500">Update course metadata, pricing, duration, and status</p>
+                <h3 className="text-lg font-semibold text-[#172B4D]">Edit Module</h3>
+                <p className="text-xs text-slate-500">Update module metadata, duration, and status</p>
               </div>
               <button
                 onClick={() => setEditCourseModalOpen(false)}
@@ -1497,7 +1245,7 @@ export const LearningPathPage: React.FC<LearningPathPageProps> = ({ slug, onNavi
 
             <form onSubmit={handleSaveEditCourse} className="space-y-4 text-xs sm:text-sm">
               <div className="space-y-1">
-                <label className="font-semibold text-slate-700">Course Title *</label>
+                <label className="font-semibold text-slate-700">Module Title *</label>
                 <input
                   type="text"
                   required
@@ -1514,7 +1262,7 @@ export const LearningPathPage: React.FC<LearningPathPageProps> = ({ slug, onNavi
                   rows={3}
                   value={editCourseForm.description}
                   onChange={(e) => setEditCourseForm({ ...editCourseForm, description: e.target.value })}
-                  placeholder="Course description and outcomes..."
+                  placeholder="Module description and outcomes..."
                   className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 focus:outline-none focus:border-[#004A77]"
                 />
               </div>
@@ -1550,58 +1298,6 @@ export const LearningPathPage: React.FC<LearningPathPageProps> = ({ slug, onNavi
                     onChange={(e) => setEditCourseForm({ ...editCourseForm, points: Number(e.target.value) })}
                     className="w-full px-3 py-2 rounded-xl border border-slate-300 focus:outline-none focus:border-[#004A77]"
                   />
-                </div>
-              </div>
-
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                <div className="space-y-1">
-                  <label className="font-semibold text-slate-700">Instructor Name</label>
-                  <input
-                    type="text"
-                    value={editCourseForm.instructorName}
-                    onChange={(e) => setEditCourseForm({ ...editCourseForm, instructorName: e.target.value })}
-                    placeholder="Faculty Name"
-                    className="w-full px-3 py-2 rounded-xl border border-slate-300 focus:outline-none focus:border-[#004A77]"
-                  />
-                </div>
-                <div className="space-y-1">
-                  <label className="font-semibold text-slate-700">Price (₹, 0 for free)</label>
-                  <input
-                    type="number"
-                    value={editCourseForm.price}
-                    onChange={(e) => setEditCourseForm({ ...editCourseForm, price: Number(e.target.value) })}
-                    className="w-full px-3 py-2 rounded-xl border border-slate-300 focus:outline-none focus:border-[#004A77]"
-                  />
-                </div>
-              </div>
-
-              {/* Course Thumbnail Upload */}
-              <div className="space-y-1.5">
-                <label className="font-semibold text-slate-700">Thumbnail Image</label>
-                <div className="flex items-center gap-3">
-                  <input
-                    type="file"
-                    accept="image/*"
-                    ref={editThumbnailInputRef}
-                    onChange={handleEditThumbnailUpload}
-                    className="hidden"
-                  />
-                  <button
-                    type="button"
-                    disabled={uploadingEditThumbnail}
-                    onClick={() => editThumbnailInputRef.current?.click()}
-                    className="px-3.5 py-1.5 rounded-xl border border-slate-300 bg-slate-50 hover:bg-slate-100 text-xs font-semibold text-slate-700 flex items-center gap-2 cursor-pointer disabled:opacity-50"
-                  >
-                    <Upload className="w-3.5 h-3.5" />
-                    <span>{uploadingEditThumbnail ? 'Uploading...' : 'Change Thumbnail'}</span>
-                  </button>
-                  {editCourseForm.thumbnail && (
-                    <img
-                      src={editCourseForm.thumbnail}
-                      alt="Thumbnail"
-                      className="w-12 h-10 object-cover rounded-lg border border-slate-200"
-                    />
-                  )}
                 </div>
               </div>
 

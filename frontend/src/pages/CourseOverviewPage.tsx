@@ -57,7 +57,7 @@ import {
 } from '../api/learningWorkflowApi';
 import { createPaymentOrder } from '../api/paymentApi';
 import { uploadMediaFile } from '../api/adminApi';
-import { uploadCourseVideo, uploadCourseDocument } from '../services/cloudinaryService';
+import { uploadCourseVideo, uploadCourseDocument, deleteCloudinaryAssetByUrl } from '../services/cloudinaryService';
 import { generateQuizFromContent } from '../api/aiApi';
 import { AdminTranscriptEditor } from '../components/learning/AdminTranscriptEditor';
 import {
@@ -72,10 +72,29 @@ import { useAppSelector } from '../store/hooks';
 import { CHAMFER_OCTAGON_CLIP, ChamferCornerBrackets } from '../components/scifi-grid/OctagonCard';
 import { useToast } from '../components/toast/useToast.js';
 import {
+  IngageHeroBanner,
+  IngageFolderCard,
+  IngageAddFolderCard,
+} from '../components/learning/IngageLearningDesign';
+import {
   FourPetalGlyph,
   GoogleSkillsFloralBadge,
   PencilFeedbackIcon,
 } from './LearningPathPage';
+
+const unwrapCleanMediaUrl = (raw?: string): string => {
+  const val = String(raw || '').trim();
+  if (!val) return '';
+  const match = val.match(/(?:\/api\/upload\/(?:proxy-image|stream-pdf)\?url=)(.+)$/i);
+  if (match && match[1]) {
+    try {
+      return decodeURIComponent(match[1]);
+    } catch {
+      return match[1];
+    }
+  }
+  return val;
+};
 
 interface CourseOverviewPageProps {
   courseId: string;
@@ -246,10 +265,34 @@ export const CourseOverviewPage: React.FC<CourseOverviewPageProps> = ({
 
   const [uploadingVideo, setUploadingVideo] = useState(false);
   const [videoUploadProgress, setVideoUploadProgress] = useState(0);
+  const [uploadSlowNotice, setUploadSlowNotice] = useState(false);
+  const videoUploadAbortRef = useRef<AbortController | null>(null);
   const [uploadingPdf, setUploadingPdf] = useState(false);
 
-  const showToast = (text: string, type: 'success' | 'error' = 'success') => {
+  useEffect(() => {
+    if (!uploadingVideo) {
+      setUploadSlowNotice(false);
+      return;
+    }
+    const timer = window.setTimeout(() => {
+      setUploadSlowNotice(true);
+    }, 8000);
+    return () => window.clearTimeout(timer);
+  }, [uploadingVideo]);
+
+  const showToast = (text: string, type: 'success' | 'error' | 'info' = 'success') => {
     globalShowToast(text, { type });
+  };
+
+  const handleCancelVideoUpload = () => {
+    if (videoUploadAbortRef.current) {
+      videoUploadAbortRef.current.abort();
+      videoUploadAbortRef.current = null;
+    }
+    setUploadingVideo(false);
+    setVideoUploadProgress(0);
+    if (videoFileInputRef.current) videoFileInputRef.current.value = '';
+    showToast('Video upload cancelled.', 'info');
   };
 
   const queryPathSlug =
@@ -455,10 +498,17 @@ export const CourseOverviewPage: React.FC<CourseOverviewPageProps> = ({
       // ignore probe error
     }
 
+    const controller = new AbortController();
+    videoUploadAbortRef.current = controller;
+
     try {
       setUploadingVideo(true);
-      setVideoUploadProgress(15);
-      const res = await uploadCourseVideo(file, (p) => setVideoUploadProgress(Math.max(15, p)));
+      setVideoUploadProgress(1);
+      const res = await uploadCourseVideo(
+        file,
+        (p) => setVideoUploadProgress(p),
+        controller.signal
+      );
       const finalUrl = res.secure_url || res.url;
       if (!finalUrl) {
         throw new Error('Upload did not return a valid video URL.');
@@ -493,23 +543,34 @@ export const CourseOverviewPage: React.FC<CourseOverviewPageProps> = ({
           });
       }
     } catch (err: any) {
-      // Fallback to uploadMediaFile
-      try {
-        const fallbackRes = await uploadMediaFile(file, 'video');
-        const fallbackUrl = fallbackRes.secure_url || fallbackRes.url || fallbackRes.fileUrl;
-        if (fallbackUrl) {
-          setActivityForm((prev) => ({
-            ...prev,
-            videoUrl: fallbackUrl,
-          }));
-          showToast('Video uploaded successfully!');
-          return;
+      if (
+        controller.signal.aborted ||
+        err?.name === 'AbortError' ||
+        err?.name === 'CanceledError' ||
+        err?.code === 'ERR_CANCELED'
+      ) {
+        return;
+      }
+      // Fallback to uploadMediaFile only for small files (<= 4 MB)
+      if (file.size <= 4 * 1024 * 1024) {
+        try {
+          const fallbackRes = await uploadMediaFile(file, 'video');
+          const fallbackUrl = fallbackRes.secure_url || fallbackRes.url || fallbackRes.fileUrl;
+          if (fallbackUrl) {
+            setActivityForm((prev) => ({
+              ...prev,
+              videoUrl: fallbackUrl,
+            }));
+            showToast('Video uploaded successfully!');
+            return;
+          }
+        } catch {
+          // failed fallback
         }
-      } catch {
-        // failed fallback
       }
       showToast(err?.response?.data?.message || err?.message || 'Video upload failed. Check your file format.', 'error');
     } finally {
+      videoUploadAbortRef.current = null;
       setUploadingVideo(false);
       setVideoUploadProgress(0);
       if (videoFileInputRef.current) videoFileInputRef.current.value = '';
@@ -523,16 +584,16 @@ export const CourseOverviewPage: React.FC<CourseOverviewPageProps> = ({
     try {
       setUploadingPdf(true);
       const res = await uploadCourseDocument(file);
-      const finalUrl = res.secure_url || res.url;
+      const finalUrl = unwrapCleanMediaUrl(res.secure_url || res.url);
       setActivityForm((prev) => ({
         ...prev,
         documentUrl: finalUrl,
       }));
-      showToast('PDF document uploaded successfully!');
+      showToast('PDF / PPT document uploaded successfully!');
     } catch (err: any) {
       try {
         const fb = await uploadMediaFile(file, 'document');
-        const fbUrl = fb.secure_url || fb.url || fb.fileUrl;
+        const fbUrl = unwrapCleanMediaUrl(fb.secure_url || fb.url || fb.fileUrl);
         if (fbUrl) {
           setActivityForm((prev) => ({ ...prev, documentUrl: fbUrl }));
           showToast('Document uploaded successfully!');
@@ -665,8 +726,8 @@ export const CourseOverviewPage: React.FC<CourseOverviewPageProps> = ({
       duration: act.duration || '15 minutes',
       isRequired: Boolean(act.isRequired),
       lessonFormat: (act as any).lessonFormat || 'video',
-      videoUrl: (act as any).videoUrl || '',
-      documentUrl: (act as any).documentUrl || '',
+      videoUrl: unwrapCleanMediaUrl((act as any).videoUrl),
+      documentUrl: unwrapCleanMediaUrl((act as any).documentUrl),
       documentContent: (act as any).documentContent || '',
       quizPassPercentage: (act as any).quiz?.passPercentage || 80,
       quizQuestions: (act as any).quiz?.questions?.length
@@ -709,8 +770,8 @@ export const CourseOverviewPage: React.FC<CourseOverviewPageProps> = ({
         duration: activityForm.duration,
         isRequired: activityForm.isRequired,
         lessonFormat: activityForm.lessonFormat,
-        videoUrl: activityForm.videoUrl,
-        documentUrl: activityForm.documentUrl,
+        videoUrl: unwrapCleanMediaUrl(activityForm.videoUrl),
+        documentUrl: unwrapCleanMediaUrl(activityForm.documentUrl),
         documentContent: activityForm.documentContent,
         transcript: normalizedCues,
         transcripts: normalizedCues.map((c) => ({
@@ -997,173 +1058,39 @@ export const CourseOverviewPage: React.FC<CourseOverviewPageProps> = ({
           </div>
         )}
 
-        {/* Hero Card using user's Template (3D Ruby Glass Flower + Glowing Orbit Ring) */}
+        {/* Hero Card (InGage Navy + Lime Design System) */}
         <section className="relative">
-          <div
-            className="relative text-white rounded-[22px] sm:rounded-[28px] px-4 sm:px-9 pt-5 sm:pt-7 pb-6 sm:pb-9 shadow-2xl overflow-hidden border border-red-500/20"
-            style={{
-              backgroundColor: '#150307',
-              backgroundImage: `url('/hero-banner-template.jpg')`,
-              backgroundSize: 'cover',
-              backgroundPosition: 'right center',
-              backgroundRepeat: 'no-repeat',
-            }}
-          >
-            {/* Gradient mask to gracefully blend the left side for crisp responsive text and glassmorphic pills */}
-            <div
-              className="absolute inset-0 bg-gradient-to-r from-[#140306] via-[#140306]/80 to-transparent pointer-events-none"
-              aria-hidden="true"
-            />
-
-            {/* Ambient Bokeh Orbs matching template */}
-            <div className="absolute top-1/4 left-1/3 w-32 h-32 rounded-full bg-red-600/20 blur-3xl pointer-events-none" />
-            <div className="absolute -bottom-8 right-1/4 w-40 h-40 rounded-full bg-amber-600/15 blur-3xl pointer-events-none" />
-
-            {/* Right Ambient 3D Glass Ruby Flower with Orbital Ring (matching template) */}
-            <div className="absolute right-4 sm:right-10 top-1/2 -translate-y-1/2 pointer-events-none select-none hidden md:block">
-              <div className="relative w-36 h-36 lg:w-44 lg:h-44 flex items-center justify-center">
-                {/* Soft ambient radial red glow */}
-                <div className="absolute inset-0 rounded-full bg-red-600/30 blur-2xl" />
-                
-                {/* Tilted Glowing Orbital Ring */}
-                <div
-                  className="absolute inset-2 rounded-full border border-red-400/40 shadow-[0_0_15px_rgba(239,68,68,0.4)]"
-                  style={{
-                    transform: 'rotate(-25deg) scaleY(0.45)',
-                  }}
-                />
-
-                {/* 3D Translucent Ruby Glass Clover */}
-                <svg viewBox="0 0 100 100" className="w-24 h-24 lg:w-28 lg:h-28 drop-shadow-[0_10px_25px_rgba(220,38,38,0.6)]">
-                  <defs>
-                    <radialGradient id="rubyGlowCourse" cx="50%" cy="40%" r="60%">
-                      <stop offset="0%" stopColor="#ff4d6d" stopOpacity="0.95" />
-                      <stop offset="60%" stopColor="#c9184a" stopOpacity="0.85" />
-                      <stop offset="100%" stopColor="#590d22" stopOpacity="0.75" />
-                    </radialGradient>
-                    <linearGradient id="rubyHighlightCourse" x1="0" y1="0" x2="1" y2="1">
-                      <stop offset="0%" stopColor="#ffffff" stopOpacity="0.8" />
-                      <stop offset="50%" stopColor="#ff758f" stopOpacity="0.2" />
-                      <stop offset="100%" stopColor="#800f2f" stopOpacity="0.9" />
-                    </linearGradient>
-                  </defs>
-                  {/* 4 Petals forming glass crystal clover */}
-                  <path
-                    d="M 50 15 C 38 15 32 26 40 38 C 28 30 17 36 17 48 C 17 60 28 66 40 58 C 32 70 38 81 50 81 C 62 81 68 70 60 58 C 72 66 83 60 83 48 C 83 36 72 30 60 38 C 68 26 62 15 50 15 Z"
-                    fill="url(#rubyGlowCourse)"
-                    stroke="url(#rubyHighlightCourse)"
-                    strokeWidth="1.5"
-                  />
-                  {/* Center 4-Point Diamond Flare */}
-                  <polygon
-                    points="50,42 53,48 59,50 53,52 50,58 47,52 41,50 47,48"
-                    fill="#ffffff"
-                    opacity="0.9"
-                  />
-                </svg>
-              </div>
-            </div>
-
-            <div className="relative z-10 max-w-2xl space-y-3 sm:space-y-3.5">
-              {/* Type Tag + Admin Edit Badge */}
-              <div className="flex items-center gap-2">
-                <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white/5 border border-white/10 text-rose-100 text-xs font-medium backdrop-blur-md shadow-2xs">
-                  <FourPetalGlyph className="w-3 h-3 text-rose-300" />
-                  <span>Course</span>
-                </div>
-
-                {showAdminControls && (
-                  <span
-                    className={`px-2 py-0.5 rounded text-[10px] font-semibold uppercase tracking-wider ${
-                      course.published
-                        ? 'bg-emerald-500/25 text-emerald-200 border border-emerald-400/40'
-                        : 'bg-amber-500/25 text-amber-200 border border-amber-400/40'
-                    }`}
-                  >
-                    {course.published ? 'Published' : 'Draft'}
-                  </span>
-                )}
-              </div>
-
-              {/* Title + Direct Admin Pencil Icon */}
-              <div className="flex items-center gap-2 sm:gap-3">
-                <h1 className="text-xl sm:text-3xl font-medium tracking-tight text-white leading-tight">
-                  {course.title}
-                </h1>
-                {showAdminControls && (
-                  <button
-                    onClick={() => setEditCourseModalOpen(true)}
-                    className="p-1.5 rounded-full bg-white/10 hover:bg-white/20 text-white transition-colors cursor-pointer shrink-0"
-                    title="Edit course details"
-                  >
-                    <Edit2 className="w-3.5 h-3.5" />
-                  </button>
-                )}
-              </div>
-
-              {/* Metadata Pills Row (matching template glass pills) */}
-              <div className="flex flex-wrap items-center gap-1.5 sm:gap-2 pt-0.5 text-xs">
-                <span className="px-2.5 sm:px-3.5 py-1 rounded-full bg-white/5 border border-white/10 text-rose-100/90 font-medium backdrop-blur-md shadow-2xs text-[11px] sm:text-xs">
-                  {course.duration || '30 minutes'}
-                </span>
-                <span className="px-2.5 sm:px-3.5 py-1 rounded-full bg-white/5 border border-white/10 text-rose-100/90 font-medium backdrop-blur-md shadow-2xs text-[11px] sm:text-xs">
-                  {course.level || 'Introductory'}
-                </span>
-                <span className="px-2.5 sm:px-3.5 py-1 rounded-full bg-white/5 border border-white/10 text-rose-100/90 font-medium backdrop-blur-md shadow-2xs text-[11px] sm:text-xs">
-                  Updated {formatRelativeDate(course.updatedAt)}
-                </span>
-              </div>
-            </div>
-
-            {/* Bottom Row: Unified Capsule matching template (Start button + glowing red/amber progress bar + star box) */}
-            <div className="relative z-10 mt-6 sm:mt-8 rounded-full border border-red-500/30 bg-black/60 backdrop-blur-md p-1.5 sm:p-2 flex items-center gap-2 sm:gap-3 shadow-inner max-w-full">
-              <button
-                onClick={handleEnrollOrStart}
-                disabled={enrolling}
-                className="inline-flex items-center gap-1.5 sm:gap-2 px-3.5 sm:px-6 py-1.5 sm:py-2 rounded-full bg-white text-[#150307] hover:bg-slate-100 text-xs sm:text-sm font-semibold shadow-md transition-all shrink-0 disabled:opacity-50 cursor-pointer"
-              >
-                <ArrowRight className="w-3.5 sm:w-4 h-3.5 sm:h-4 text-[#150307]" />
-                <span>
-                  {course.isEnrolled
-                    ? hasStarted
-                      ? 'Continue'
-                      : 'Start'
-                    : enrolling
-                    ? 'Enrolling...'
-                    : course.isFree
-                    ? 'Enroll & Start'
-                    : `Enroll ₹${course.discountPrice || course.price}`}
-                </span>
-              </button>
-
-              {/* Glowing Neon Red Progress Track */}
-              <div
-                className="flex-1 h-2 rounded-full bg-black/60 border border-white/5 overflow-hidden relative min-w-[40px] sm:min-w-[60px]"
-                title={`${course.progressPercentage}% (${course.completedActivitiesCount}/${course.totalActivitiesCount})`}
-              >
-                <div
-                  className="h-full rounded-full bg-gradient-to-r from-red-600 via-rose-500 to-amber-500 shadow-[0_0_12px_rgba(244,63,94,0.9)] transition-all duration-500"
-                  style={{ width: `${Math.max(progressWidth, hasStarted ? 5 : 0)}%` }}
-                />
-              </div>
-
-              {/* Glass Star Points Box (matching template) */}
-              <div
-                className="inline-flex items-center gap-1 sm:gap-1.5 px-2.5 sm:px-3.5 py-1 sm:py-1.5 rounded-full bg-white/5 border border-white/10 text-white text-[11px] sm:text-xs font-semibold shrink-0 backdrop-blur-md"
-                title={`${course.points || 10} points`}
-              >
-                <Star className="w-3 sm:w-3.5 h-3 sm:h-3.5 fill-[#FBBC04] text-[#FBBC04] drop-shadow-[0_0_4px_rgba(251,188,4,0.8)]" />
-                <span className="font-semibold text-white">{course.points || 10}</span>
-              </div>
-            </div>
-          </div>
-
-          {/* Bottom-right 4-pointed Sparkle Star matching template */}
-          <div className="hidden sm:block absolute -bottom-3 right-6 text-slate-300 opacity-90 select-none pointer-events-none">
-            <svg viewBox="0 0 24 24" fill="currentColor" className="w-5 h-5 text-slate-300 drop-shadow-[0_0_6px_rgba(255,255,255,0.8)]">
-              <path d="M12 0L14.5 9.5L24 12L14.5 14.5L12 24L9.5 14.5L0 12L9.5 9.5L12 0Z" />
-            </svg>
-          </div>
+          <IngageHeroBanner
+            badgeLabel="Module"
+            published={course.published}
+            showPublishBadge={true}
+            title={course.title}
+            onEditTitle={showAdminControls ? () => setEditCourseModalOpen(true) : undefined}
+            editTitleTooltip="Edit module details"
+            metaPills={[
+              course.duration || '30 minutes',
+              course.level || 'Introductory',
+              (() => {
+                const rel = formatRelativeDate(course.updatedAt);
+                return rel.toLowerCase().startsWith('updated') ? rel : `Updated ${rel}`;
+              })(),
+            ]}
+            ctaLabel={
+              course.isEnrolled
+                ? hasStarted
+                  ? 'Continue'
+                  : 'Start'
+                : enrolling
+                ? 'Enrolling...'
+                : course.isFree
+                ? 'Enroll & Start'
+                : `Enroll ₹${course.discountPrice || course.price}`
+            }
+            onCtaClick={handleEnrollOrStart}
+            ctaDisabled={enrolling}
+            progressPercentage={progressWidth}
+            points={course.points || 10}
+          />
 
           {/* Floating Contents Dropdown */}
           <div className="pt-3 sm:pt-5 relative z-20 w-full sm:w-auto inline-block">
@@ -1216,7 +1143,7 @@ export const CourseOverviewPage: React.FC<CourseOverviewPageProps> = ({
               <button
                 type="button"
                 onClick={() => handleOpenAddActivity('LESSON')}
-                className="inline-flex items-center gap-1.5 px-3.5 sm:px-4 py-1.5 sm:py-2 rounded-full bg-[#004A77] hover:bg-[#003B60] text-white text-xs font-medium transition-colors cursor-pointer shadow-xs"
+                className="inline-flex items-center gap-1.5 px-3.5 sm:px-4 py-1.5 sm:py-2 rounded-full bg-[#8CC63F] hover:bg-[#7BB332] text-white text-xs font-semibold transition-colors cursor-pointer shadow-xs"
               >
                 <Plus className="w-3.5 h-3.5" />
                 <span>Add Activity</span>
@@ -1226,7 +1153,7 @@ export const CourseOverviewPage: React.FC<CourseOverviewPageProps> = ({
             <button
               type="button"
               onClick={handleFeedbackClick}
-              className="inline-flex items-center gap-1.5 sm:gap-2 px-3.5 sm:px-4 py-1.5 sm:py-2 rounded-full border border-[#747775]/50 bg-white hover:bg-slate-50 text-xs font-medium text-[#1F1F1F] transition-colors cursor-pointer shadow-2xs"
+              className="inline-flex items-center gap-1.5 sm:gap-2 px-3.5 sm:px-4 py-1.5 sm:py-2 rounded-full border border-slate-300 bg-white hover:bg-slate-50 text-xs font-medium text-[#1F1F1F] transition-colors cursor-pointer shadow-2xs"
             >
               <PencilFeedbackIcon className="w-3.5 h-3.5 text-[#444746]" />
               <span>Send feedback</span>
@@ -1239,8 +1166,8 @@ export const CourseOverviewPage: React.FC<CourseOverviewPageProps> = ({
                 onClick={() => setViewMode('grid')}
                 className={`inline-flex items-center gap-1.5 px-3.5 sm:px-4 py-1.5 sm:py-2 rounded-full text-xs font-medium transition-colors cursor-pointer ${
                   viewMode === 'grid'
-                    ? 'bg-[#004A77] text-white shadow-2xs'
-                    : 'bg-[#C2E7FF] text-[#001D35] hover:bg-[#B3DCF7]'
+                    ? 'bg-[#0A2246] text-white shadow-2xs'
+                    : 'bg-white border border-slate-300 text-[#0A2246] hover:bg-slate-50'
                 }`}
               >
                 <LayoutGrid className="w-3.5 h-3.5" />
@@ -1251,8 +1178,8 @@ export const CourseOverviewPage: React.FC<CourseOverviewPageProps> = ({
                 onClick={() => setViewMode('list')}
                 className={`inline-flex items-center gap-1.5 px-3.5 sm:px-4 py-1.5 sm:py-2 rounded-full text-xs font-medium transition-colors cursor-pointer ${
                   viewMode === 'list'
-                    ? 'bg-[#004A77] text-white shadow-2xs'
-                    : 'bg-[#C2E7FF] text-[#001D35] hover:bg-[#B3DCF7]'
+                    ? 'bg-[#0A2246] text-white shadow-2xs'
+                    : 'bg-white border border-slate-300 text-[#0A2246] hover:bg-slate-50'
                 }`}
               >
                 <List className="w-3.5 h-3.5" />
@@ -1278,236 +1205,62 @@ export const CourseOverviewPage: React.FC<CourseOverviewPageProps> = ({
         ) : viewMode === 'grid' ? (
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
             {course.activities.map((act, idx) => {
-              // Discreet Admin controls overlay for cards (Edit/Delete only on hover; manual reordering in Admin Portal)
-              const adminOverlay = showAdminControls ? (
-                <div
-                  onClick={(e) => e.stopPropagation()}
-                  className="absolute top-3.5 right-3.5 z-20 flex items-center gap-1 bg-[#090D1A]/95 backdrop-blur-md border border-purple-500/40 rounded-full px-2 py-0.5 shadow-[0_0_8px_rgba(168,85,247,0.3)] opacity-0 group-hover:opacity-100 transition-opacity"
-                >
-                  <button
-                    type="button"
-                    onClick={() => handleOpenEditActivity(act)}
-                    className="p-1 text-slate-300 hover:text-purple-300 transition-colors cursor-pointer"
-                    title="Edit Activity"
-                  >
-                    <Edit2 className="w-3 h-3" />
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => handleDeleteActivity(act.id, act.title)}
-                    className="p-1 text-slate-400 hover:text-rose-400 transition-colors cursor-pointer"
-                    title="Delete Activity"
-                  >
-                    <Trash2 className="w-3 h-3" />
-                  </button>
-                </div>
-              ) : null;
+              const isDone = Boolean(act.completed || act.badgeClaimed);
+              const ribbonLabel =
+                act.type === 'CHECK'
+                  ? 'QUIZ'
+                  : act.type === 'COMPLETION'
+                  ? 'BADGE'
+                  : act.type === 'SURVEY'
+                  ? 'SURVEY'
+                  : 'LESSON';
+              const pillLabel =
+                act.type === 'CHECK'
+                  ? 'Check'
+                  : act.type === 'COMPLETION'
+                  ? 'Completion'
+                  : act.type === 'SURVEY'
+                  ? 'Survey'
+                  : 'Lesson';
+              const cardKind =
+                act.type === 'CHECK'
+                  ? 'quiz'
+                  : act.type === 'COMPLETION'
+                  ? 'completion'
+                  : act.type === 'SURVEY'
+                  ? 'survey'
+                  : 'lesson';
 
-              // COMPLETION CARD: Centered layout with big checkmark icon
-              if (act.type === 'COMPLETION') {
-                const isDone = act.completed || act.badgeClaimed;
-                return (
-                  <article
-                    key={act.id}
-                    onClick={() => handleOpenActivity(act)}
-                    style={{ clipPath: CHAMFER_OCTAGON_CLIP }}
-                    className="group relative p-[1.5px] bg-gradient-to-br from-purple-500/80 via-fuchsia-500/40 to-cyan-400/70 hover:from-purple-400 hover:via-fuchsia-400 hover:to-cyan-300 transition-all duration-300 cursor-pointer filter drop-shadow-[0_4px_16px_rgba(168,85,247,0.35)] hover:drop-shadow-[0_8px_24px_rgba(192,132,252,0.55)] min-h-[200px]"
-                  >
-                    <div
-                      style={{ clipPath: CHAMFER_OCTAGON_CLIP }}
-                      className="relative w-full h-full bg-[#080C18]/95 backdrop-blur-xl bg-gradient-to-b from-[#10172B]/95 via-[#080C18]/98 to-[#04060E]/95 p-6 flex flex-col items-center justify-center text-center space-y-3 transition-colors overflow-hidden"
-                    >
-                      {/* Ambient hover glows */}
-                      <div className="absolute -top-12 -left-12 w-36 h-36 bg-purple-600/15 rounded-full blur-2xl pointer-events-none group-hover:bg-purple-500/25 transition-all duration-500" />
-                      <div className="absolute -bottom-12 -right-12 w-36 h-36 bg-cyan-600/15 rounded-full blur-2xl pointer-events-none group-hover:bg-cyan-500/25 transition-all duration-500" />
-
-                      <ChamferCornerBrackets />
-                      {adminOverlay}
-
-                      <div
-                        className={`w-16 h-16 rounded-full flex items-center justify-center transition-all ${
-                          isDone
-                            ? 'bg-gradient-to-br from-emerald-500/20 to-teal-500/30 border border-emerald-400/60 text-emerald-300 shadow-[0_0_20px_rgba(16,185,129,0.4)]'
-                            : 'bg-gradient-to-br from-purple-500/20 to-cyan-500/20 border border-purple-400/50 text-cyan-300 shadow-[0_0_16px_rgba(168,85,247,0.3)]'
-                        }`}
-                      >
-                        <Check className="w-8 h-8 stroke-[2.5]" />
-                      </div>
-
-                      <div className="space-y-1">
-                        <h3 className="text-[18px] font-semibold text-slate-100 tracking-wide">Completion</h3>
-                        <p className="text-xs text-slate-400 max-w-[210px] leading-relaxed">
-                          {isDone
-                            ? 'All required activities complete • Badge Earned'
-                            : 'Confirms all required activities are complete'}
-                        </p>
-                      </div>
-
-                      {/* Bottom-Right Automatic Completion Tick */}
-                      {isDone && (
-                        <div
-                          className="absolute bottom-4 right-4 w-9 h-9 rounded-full bg-gradient-to-br from-emerald-400 to-emerald-600 text-slate-950 flex items-center justify-center shadow-[0_0_14px_rgba(16,185,129,0.6)] transition-transform transform hover:scale-110"
-                          title="Completion Badge Claimed ✓"
-                        >
-                          <Check className="w-5 h-5 stroke-[3]" />
-                        </div>
-                      )}
-                    </div>
-                  </article>
-                );
-              }
-
-              // CHECK CARD: Tag "● Check" + "Required" badge + Title
-              if (act.type === 'CHECK') {
-                return (
-                  <article
-                    key={act.id}
-                    onClick={() => handleOpenActivity(act)}
-                    style={{ clipPath: CHAMFER_OCTAGON_CLIP }}
-                    className="group relative p-[1.5px] bg-gradient-to-br from-purple-500/80 via-fuchsia-500/40 to-cyan-400/70 hover:from-purple-400 hover:via-fuchsia-400 hover:to-cyan-300 transition-all duration-300 cursor-pointer filter drop-shadow-[0_4px_16px_rgba(168,85,247,0.35)] hover:drop-shadow-[0_8px_24px_rgba(192,132,252,0.55)] min-h-[200px]"
-                  >
-                    <div
-                      style={{ clipPath: CHAMFER_OCTAGON_CLIP }}
-                      className="relative w-full h-full bg-[#080C18]/95 backdrop-blur-xl bg-gradient-to-b from-[#10172B]/95 via-[#080C18]/98 to-[#04060E]/95 p-6 flex flex-col justify-between transition-colors overflow-hidden"
-                    >
-                      {/* Ambient hover glows */}
-                      <div className="absolute -top-12 -left-12 w-36 h-36 bg-purple-600/15 rounded-full blur-2xl pointer-events-none group-hover:bg-purple-500/25 transition-all duration-500" />
-                      <div className="absolute -bottom-12 -right-12 w-36 h-36 bg-cyan-600/15 rounded-full blur-2xl pointer-events-none group-hover:bg-cyan-500/25 transition-all duration-500" />
-
-                      <ChamferCornerBrackets />
-                      {adminOverlay}
-
-                      <div className="space-y-3">
-                        <div className="flex items-center gap-2 flex-wrap">
-                          <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#1E1138]/80 border border-purple-500/50 text-purple-200 text-xs font-medium shadow-[0_0_10px_rgba(168,85,247,0.25)]">
-                            <span className="w-1.5 h-1.5 rounded-full bg-purple-400 shadow-[0_0_8px_#c084fc]" />
-                            <span>Check</span>
-                          </span>
-                          <span className="px-2.5 py-0.5 rounded-full bg-[#062438]/80 border border-cyan-500/50 text-cyan-300 text-[11px] font-medium shadow-[0_0_10px_rgba(6,182,212,0.25)]">
-                            Required
-                          </span>
-                          {act.completed && (
-                            <span className="px-2.5 py-0.5 rounded-full bg-[#06291C]/80 border border-emerald-500/50 text-emerald-300 text-[11px] font-medium shadow-[0_0_8px_rgba(16,185,129,0.3)]">
-                              Completed ✓
-                            </span>
-                          )}
-                        </div>
-                        <h3 className="text-[18px] font-semibold text-slate-100 group-hover:text-purple-200 transition-colors leading-snug line-clamp-2 mt-2 tracking-tight">
-                          {act.title}
-                        </h3>
-                      </div>
-
-                      {/* Bottom Row with Duration and Bottom-Right Automatic Completion Tick */}
-                      <div className="pt-4 flex items-center justify-between mt-auto">
-                        <span className="inline-flex items-center gap-1.5 text-xs text-slate-300/90 font-mono">
-                          <Clock className="w-3.5 h-3.5 text-cyan-400" />
-                          <span>{act.duration || '10 min'}</span>
-                        </span>
-
-                        {act.completed ? (
-                          <div
-                            className="w-9 h-9 rounded-full bg-gradient-to-br from-emerald-400 to-emerald-600 text-slate-950 flex items-center justify-center shadow-[0_0_14px_rgba(16,185,129,0.6)] transition-transform transform hover:scale-110"
-                            title="Check Completed ✓"
-                          >
-                            <Check className="w-5 h-5 stroke-[3]" />
-                          </div>
-                        ) : (
-                          <span className="w-9 h-9 rounded-full bg-purple-950/80 border border-purple-500/50 text-purple-300 group-hover:bg-gradient-to-r group-hover:from-purple-600 group-hover:to-cyan-600 group-hover:text-white group-hover:border-transparent group-hover:shadow-[0_0_14px_rgba(168,85,247,0.7)] flex items-center justify-center transition-all">
-                            <ArrowRight className="w-4 h-4" />
-                          </span>
-                        )}
-                      </div>
-                    </div>
-                  </article>
-                );
-              }
-
-              // LESSON or SURVEY CARD
               return (
-                <article
+                <IngageFolderCard
                   key={act.id}
+                  index={idx}
+                  ribbonLabel={ribbonLabel}
+                  pillLabel={pillLabel}
+                  title={act.type === 'COMPLETION' ? act.title || 'Completion Badge' : act.title}
+                  duration={act.duration || (act.type === 'COMPLETION' ? 'Badge' : '10 min')}
+                  progressPercentage={isDone ? 100 : 0}
+                  showProgressBar={act.type === 'LESSON'}
+                  completed={isDone}
+                  requiredBadge={Boolean(act.isRequired || act.type === 'CHECK')}
+                  cardKind={cardKind}
                   onClick={() => handleOpenActivity(act)}
-                  style={{ clipPath: CHAMFER_OCTAGON_CLIP }}
-                  className="group relative p-[1.5px] bg-gradient-to-br from-purple-500/80 via-fuchsia-500/40 to-cyan-400/70 hover:from-purple-400 hover:via-fuchsia-400 hover:to-cyan-300 transition-all duration-300 cursor-pointer filter drop-shadow-[0_4px_16px_rgba(168,85,247,0.35)] hover:drop-shadow-[0_8px_24px_rgba(192,132,252,0.55)] min-h-[200px]"
-                >
-                  <div
-                    style={{ clipPath: CHAMFER_OCTAGON_CLIP }}
-                    className="relative w-full h-full bg-[#080C18]/95 backdrop-blur-xl bg-gradient-to-b from-[#10172B]/95 via-[#080C18]/98 to-[#04060E]/95 p-6 flex flex-col justify-between transition-colors overflow-hidden"
-                  >
-                    {/* Ambient hover glows */}
-                    <div className="absolute -top-12 -left-12 w-36 h-36 bg-purple-600/15 rounded-full blur-2xl pointer-events-none group-hover:bg-purple-500/25 transition-all duration-500" />
-                    <div className="absolute -bottom-12 -right-12 w-36 h-36 bg-cyan-600/15 rounded-full blur-2xl pointer-events-none group-hover:bg-cyan-500/25 transition-all duration-500" />
-
-                    <ChamferCornerBrackets />
-                    {adminOverlay}
-
-                    <div className="space-y-3">
-                      <div className="flex items-center gap-2 flex-wrap">
-                        <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#1E1138]/80 border border-purple-500/50 text-purple-200 text-xs font-medium shadow-[0_0_10px_rgba(168,85,247,0.25)]">
-                          <span
-                            className={`w-1.5 h-1.5 rounded-full ${
-                              act.type === 'SURVEY'
-                                ? 'bg-indigo-400 shadow-[0_0_8px_#818cf8]'
-                                : 'bg-purple-400 shadow-[0_0_8px_#c084fc]'
-                            }`}
-                          />
-                          <span>{act.type === 'SURVEY' ? 'Survey' : 'Lesson'}</span>
-                        </span>
-                        {act.completed && (
-                          <span className="px-2.5 py-0.5 rounded-full bg-[#06291C]/80 border border-emerald-500/50 text-emerald-300 text-[11px] font-medium shadow-[0_0_8px_rgba(16,185,129,0.3)]">
-                            Completed ✓
-                          </span>
-                        )}
-                      </div>
-                      <h3 className="text-[18px] font-semibold text-slate-100 group-hover:text-purple-200 transition-colors leading-snug line-clamp-2 mt-2 tracking-tight">
-                        {act.title}
-                      </h3>
-                    </div>
-
-                    {/* Bottom Row with Duration and Bottom-Right Automatic Completion Tick */}
-                    <div className="pt-4 flex items-center justify-between mt-auto">
-                      <span className="inline-flex items-center gap-1.5 text-xs text-slate-300/90 font-mono">
-                        <Clock className="w-3.5 h-3.5 text-cyan-400" />
-                        <span>{act.duration || '10 min'}</span>
-                      </span>
-
-                      {act.completed ? (
-                        <div
-                          className="w-9 h-9 rounded-full bg-gradient-to-br from-emerald-400 to-emerald-600 text-slate-950 flex items-center justify-center shadow-[0_0_14px_rgba(16,185,129,0.6)] transition-transform transform hover:scale-110"
-                          title="Lesson Completed ✓"
-                        >
-                          <Check className="w-5 h-5 stroke-[3]" />
-                        </div>
-                      ) : (
-                        <span className="w-9 h-9 rounded-full bg-purple-950/80 border border-purple-500/50 text-purple-300 group-hover:bg-gradient-to-r group-hover:from-purple-600 group-hover:to-cyan-600 group-hover:text-white group-hover:border-transparent group-hover:shadow-[0_0_14px_rgba(168,85,247,0.7)] flex items-center justify-center transition-all">
-                          <ArrowRight className="w-4 h-4" />
-                        </span>
-                      )}
-                    </div>
-                  </div>
-                </article>
+                  showAdminControls={showAdminControls}
+                  onEdit={() => handleOpenEditActivity(act)}
+                  onDelete={() => handleDeleteActivity(act.id, act.title)}
+                  editTooltip="Edit Activity"
+                  deleteTooltip="Delete Activity"
+                />
               );
             })}
 
             {/* Dashed "+ Add Activity" Card for Admin */}
             {showAdminControls && (
-              <button
-                type="button"
+              <IngageAddFolderCard
+                title="Add Activity"
+                subtitle="Add a Lesson, Required Quiz, Completion Badge, or Survey"
                 onClick={() => handleOpenAddActivity('LESSON')}
-                style={{ clipPath: CHAMFER_OCTAGON_CLIP }}
-                className="min-h-[200px] p-[1.5px] bg-gradient-to-br from-purple-500/40 via-purple-500/10 to-cyan-500/40 hover:from-purple-400 hover:to-cyan-300 transition-all duration-300 cursor-pointer group filter drop-shadow-[0_2px_10px_rgba(168,85,247,0.2)]"
-              >
-                <div
-                  style={{ clipPath: CHAMFER_OCTAGON_CLIP }}
-                  className="w-full h-full bg-[#080C18]/80 hover:bg-[#0E1528]/90 backdrop-blur-md p-6 flex flex-col items-center justify-center text-center space-y-2.5 transition-all border border-dashed border-purple-500/40 group-hover:border-purple-400"
-                >
-                  <div className="w-12 h-12 rounded-full bg-purple-950/80 border border-purple-500/50 text-purple-300 group-hover:bg-purple-600 group-hover:text-white group-hover:shadow-[0_0_14px_rgba(168,85,247,0.6)] flex items-center justify-center transition-all">
-                    <Plus className="w-6 h-6" />
-                  </div>
-                  <div className="font-semibold text-sm text-purple-200 group-hover:text-white">Add Activity</div>
-                  <p className="text-xs text-slate-400 max-w-[200px]">Add a Lesson, Required Quiz, Completion Badge, or Survey</p>
-                </div>
-              </button>
+              />
             )}
           </div>
         ) : (
@@ -1873,7 +1626,7 @@ export const CourseOverviewPage: React.FC<CourseOverviewPageProps> = ({
                         <div className="flex flex-col sm:flex-row gap-2">
                           <div className="relative flex-1">
                             <input
-                              type="url"
+                              type="text"
                               value={activityForm.videoUrl}
                               onChange={(e) => setActivityForm({ ...activityForm, videoUrl: e.target.value })}
                               placeholder="https://res.cloudinary.com/... or YouTube URL"
@@ -1895,30 +1648,72 @@ export const CourseOverviewPage: React.FC<CourseOverviewPageProps> = ({
                             onChange={handleVideoFileUpload}
                           />
 
-                          {/* Upload Local Video Button */}
-                          <button
-                            type="button"
-                            disabled={uploadingVideo}
-                            onClick={() => videoFileInputRef.current?.click()}
-                            className="px-4 py-2 rounded-xl bg-[#004A77] hover:bg-[#00385A] text-white text-xs sm:text-sm font-semibold flex items-center justify-center gap-1.5 transition-all shadow-xs shrink-0 cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed"
-                          >
-                            {uploadingVideo ? (
-                              <>
-                                <Loader2 className="w-3.5 h-3.5 animate-spin" />
-                                <span>Uploading {videoUploadProgress}%...</span>
-                              </>
-                            ) : (
-                              <>
-                                <Upload className="w-3.5 h-3.5" />
-                                <span>Upload Video from Device</span>
-                              </>
+                          {/* Upload Local Video + Cancel / Remove Buttons */}
+                          <div className="flex items-center gap-2 shrink-0">
+                            <button
+                              type="button"
+                              disabled={uploadingVideo}
+                              onClick={() => videoFileInputRef.current?.click()}
+                              className="px-4 py-2 rounded-xl bg-[#004A77] hover:bg-[#00385A] text-white text-xs sm:text-sm font-semibold flex items-center justify-center gap-1.5 transition-all shadow-xs shrink-0 cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed"
+                            >
+                              {uploadingVideo ? (
+                                <>
+                                  <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                                  <span>Uploading {videoUploadProgress}%...</span>
+                                </>
+                              ) : (
+                                <>
+                                  <Upload className="w-3.5 h-3.5" />
+                                  <span>Upload Video from Device</span>
+                                </>
+                              )}
+                            </button>
+
+                            {uploadingVideo && (
+                              <button
+                                type="button"
+                                onClick={handleCancelVideoUpload}
+                                className="px-3.5 py-2 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 text-xs sm:text-sm font-semibold flex items-center justify-center gap-1 transition-colors shrink-0 cursor-pointer"
+                              >
+                                <X className="w-3.5 h-3.5" />
+                                <span>Cancel</span>
+                              </button>
                             )}
-                          </button>
+
+                            {!uploadingVideo && activityForm.videoUrl && (
+                              <button
+                                type="button"
+                                title="Delete video from lesson & Cloudinary"
+                                onClick={async () => {
+                                  const urlToDelete = activityForm.videoUrl;
+                                  setActivityForm((prev) => ({
+                                    ...prev,
+                                    videoUrl: '',
+                                    transcriptCues: [],
+                                    transcripts: [],
+                                    transcriptsRawText: '',
+                                    transcriptStatus: 'pending',
+                                    transcriptError: '',
+                                  }));
+                                  try {
+                                    await deleteCloudinaryAssetByUrl(urlToDelete);
+                                    showToast('Video removed from lesson and Cloudinary.');
+                                  } catch {
+                                    showToast('Video removed from lesson.');
+                                  }
+                                }}
+                                className="px-3 py-2 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 text-xs sm:text-sm font-semibold flex items-center justify-center gap-1 transition-colors shrink-0 cursor-pointer"
+                              >
+                                <Trash2 className="w-3.5 h-3.5" />
+                                <span>Remove</span>
+                              </button>
+                            )}
+                          </div>
                         </div>
 
                         {/* Progress Bar when uploading */}
                         {uploadingVideo && (
-                          <div className="space-y-1 pt-1">
+                          <div className="space-y-1.5 pt-1">
                             <div className="w-full bg-slate-200 rounded-full h-2 overflow-hidden">
                               <div
                                 className="bg-blue-600 h-2 rounded-full transition-all duration-300"
@@ -1929,6 +1724,14 @@ export const CourseOverviewPage: React.FC<CourseOverviewPageProps> = ({
                               <span>Uploading device video to secure cloud storage...</span>
                               <span className="font-semibold text-blue-600">{videoUploadProgress}%</span>
                             </div>
+                            {uploadSlowNotice && (
+                              <div className="flex items-center gap-2 px-2.5 py-1.5 rounded-lg bg-amber-50 border border-amber-200 text-amber-800 text-[11px] font-medium">
+                                <Loader2 className="w-3.5 h-3.5 animate-spin shrink-0 text-amber-600" />
+                                <span>
+                                  This process may take some time for larger videos or slower connections. Please wait and keep this window open.
+                                </span>
+                              </div>
+                            )}
                           </div>
                         )}
 
@@ -1996,33 +1799,88 @@ export const CourseOverviewPage: React.FC<CourseOverviewPageProps> = ({
                   )}
 
                   {activityForm.lessonFormat === 'pdf' && (
-                    <div className="space-y-2">
+                    <div className="space-y-3 p-3.5 rounded-2xl bg-blue-50/50 border border-blue-200">
                       <div className="flex items-center justify-between">
-                        <label className="font-semibold text-slate-700">PDF Document URL</label>
-                        <button
-                          type="button"
-                          disabled={uploadingPdf}
-                          onClick={() => pdfFileInputRef.current?.click()}
-                          className="text-xs text-[#004A77] hover:underline flex items-center gap-1 font-medium cursor-pointer"
-                        >
-                          {uploadingPdf ? <Loader2 className="w-3 h-3 animate-spin" /> : <Upload className="w-3 h-3" />}
-                          {uploadingPdf ? 'Uploading...' : 'Upload PDF from Device'}
-                        </button>
+                        <label className="font-semibold text-slate-800 text-xs sm:text-sm flex items-center gap-1.5">
+                          <FileText className="w-4 h-4 text-blue-600" />
+                          <span>PDF / PPT Document Source</span>
+                        </label>
+                        <span className="text-[11px] text-slate-500 font-normal">
+                          Local device PDF/PPT or document URL
+                        </span>
                       </div>
+
                       <input
                         ref={pdfFileInputRef}
                         type="file"
-                        accept=".pdf,application/pdf"
+                        accept=".pdf,.ppt,.pptx,application/pdf,application/vnd.ms-powerpoint,application/vnd.openxmlformats-officedocument.presentationml.presentation"
                         className="hidden"
                         onChange={handlePdfFileUpload}
                       />
-                      <input
-                        type="url"
-                        value={activityForm.documentUrl}
-                        onChange={(e) => setActivityForm({ ...activityForm, documentUrl: e.target.value })}
-                        placeholder="https://res.cloudinary.com/.../slides.pdf"
-                        className="w-full px-3.5 py-2 rounded-xl border border-slate-300 bg-white"
-                      />
+
+                      <div className="flex flex-col sm:flex-row gap-2">
+                        <div className="relative flex-1">
+                          <input
+                            type="text"
+                            value={activityForm.documentUrl}
+                            onChange={(e) =>
+                              setActivityForm({
+                                ...activityForm,
+                                documentUrl: unwrapCleanMediaUrl(e.target.value),
+                              })
+                            }
+                            placeholder="https://res.cloudinary.com/.../slides.pdf"
+                            className="w-full px-3.5 py-2 pr-20 rounded-xl border border-slate-300 bg-white text-xs sm:text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
+                          />
+                          {activityForm.documentUrl && (
+                            <span className="absolute right-3 top-2 text-xs text-emerald-600 font-medium flex items-center gap-1">
+                              <Check className="w-3.5 h-3.5" /> Ready
+                            </span>
+                          )}
+                        </div>
+
+                        <div className="flex items-center gap-2 shrink-0">
+                          <button
+                            type="button"
+                            disabled={uploadingPdf}
+                            onClick={() => pdfFileInputRef.current?.click()}
+                            className="px-4 py-2 rounded-xl bg-[#004A77] hover:bg-[#00385A] text-white text-xs sm:text-sm font-semibold flex items-center justify-center gap-1.5 transition-all shadow-xs shrink-0 cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed"
+                          >
+                            {uploadingPdf ? (
+                              <>
+                                <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                                <span>Uploading...</span>
+                              </>
+                            ) : (
+                              <>
+                                <Upload className="w-3.5 h-3.5" />
+                                <span>Upload PDF / PPT</span>
+                              </>
+                            )}
+                          </button>
+
+                          {!uploadingPdf && activityForm.documentUrl && (
+                            <button
+                              type="button"
+                              title="Delete document from lesson & Cloudinary"
+                              onClick={async () => {
+                                const urlToDelete = activityForm.documentUrl;
+                                setActivityForm((prev) => ({ ...prev, documentUrl: '' }));
+                                try {
+                                  await deleteCloudinaryAssetByUrl(urlToDelete);
+                                  showToast('Document removed from lesson and Cloudinary.');
+                                } catch {
+                                  showToast('Document removed from lesson.');
+                                }
+                              }}
+                              className="px-3 py-2 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 text-xs sm:text-sm font-semibold flex items-center justify-center gap-1 transition-colors shrink-0 cursor-pointer"
+                            >
+                              <Trash2 className="w-3.5 h-3.5" />
+                              <span>Remove</span>
+                            </button>
+                          )}
+                        </div>
+                      </div>
                     </div>
                   )}
 

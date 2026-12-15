@@ -369,6 +369,16 @@ export const AdminTranscriptEditor: React.FC<AdminTranscriptEditorProps> = ({
         </div>
       </div>
 
+      {/* Processing Banner when Speech-to-Text is running */}
+      {(generating || effectiveStatus === 'processing') && (
+        <div className="p-2.5 rounded-xl bg-blue-50 border border-blue-200 text-blue-800 text-[11px] flex items-start gap-2">
+          <Loader2 className="w-4 h-4 text-blue-600 animate-spin shrink-0 mt-0.5" />
+          <span>
+            Generating Smart Video Transcript from audio... This process may take some time for longer videos, please wait.
+          </span>
+        </div>
+      )}
+
       {/* Error Banner when Speech-to-Text fails */}
       {effectiveStatus === 'failed' && localError && (
         <div className="p-2.5 rounded-xl bg-rose-50 border border-rose-200 text-rose-800 text-[11px] flex items-start gap-2">

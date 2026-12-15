@@ -17,6 +17,8 @@ const ActivityLog = require('../models/ActivityLog');
 const Activity = require('../models/Activity');
 const ActivityProgress = require('../models/ActivityProgress');
 const DomainFlowConfig = require('../models/DomainFlowConfig');
+const { cleanupCourseAndAssets } = require('../utils/courseCleanup');
+const { deleteFilesByUrls } = require('../services/cloudinaryService');
 
 // @desc    Admin Analytics & Dashboard KPIs
 // @route   GET /api/admin/analytics (also /api/admin/dashboard)
@@ -523,27 +525,16 @@ exports.getAllCourses = async (req, res, next) => {
   try {
     const { search, status, category } = req.query;
 
-    const [courses, careers] = await Promise.all([
-      Course.find().populate('instructor', 'name email avatar').sort({ createdAt: -1 }),
-      Career.find().sort({ displayOrder: 1, createdAt: -1 }),
-    ]);
+    const careers = await Career.find().sort({ displayOrder: 1, createdAt: -1 });
 
-    // Format both into unified array, prioritizing careers/job roles first
+    // Admin > Courses manages top-level Courses (Career pathways), not inner Modules (Course docs)
     const unifiedCareers = careers.map((c) => formatUnifiedCourse(c, 'career'));
-    const unifiedCourses = courses.map((c) => formatUnifiedCourse(c, 'course'));
 
-    // Merge & deduplicate by slug
+    // Deduplicate by slug
     const seenSlugs = new Set();
     let merged = [];
 
-    // Prioritize Career pathways (e.g. 3D Modelling, Full Stack, UI/UX, etc.)
     for (const c of unifiedCareers) {
-      if (c.slug && !seenSlugs.has(c.slug)) {
-        seenSlugs.add(c.slug);
-        merged.push(c);
-      }
-    }
-    for (const c of unifiedCourses) {
       if (c.slug && !seenSlugs.has(c.slug)) {
         seenSlugs.add(c.slug);
         merged.push(c);
@@ -1037,6 +1028,7 @@ exports.deleteAdminCourse = async (req, res, next) => {
       const careerKeys = Array.from(
         new Set([String(id), carId, c.slug ? String(c.slug) : ''].filter(Boolean))
       );
+      await deleteFilesByUrls([c.thumbnail, c.image, c.imageUrl, c.banner]);
       await Enrollment.deleteMany({
         $or: [
           { career: { $in: careerKeys } },
@@ -1049,43 +1041,7 @@ exports.deleteAdminCourse = async (req, res, next) => {
 
     const co = await Course.findOne(query);
     if (co) {
-      const cId = String(co._id || co.id);
-      const courseKeys = Array.from(
-        new Set([String(id), cId, co.slug ? String(co.slug) : ''].filter(Boolean))
-      );
-
-      // Remove course from any Career path assignment
-      const allCareers = await Career.find();
-      for (const car of allCareers) {
-        let changed = false;
-        if (Array.isArray(car.courses)) {
-          const before = car.courses.length;
-          car.courses = car.courses.filter((x) => {
-            const itemVal = String(typeof x === 'object' ? x.courseId || x.id || x._id : x);
-            return !courseKeys.includes(itemVal);
-          });
-          if (car.courses.length !== before) changed = true;
-        }
-        if (Array.isArray(car.assignedCourses)) {
-          const before = car.assignedCourses.length;
-          car.assignedCourses = car.assignedCourses.filter((x) => {
-            const itemVal = String(x.id || x.courseId || x._id);
-            return !courseKeys.includes(itemVal);
-          });
-          if (car.assignedCourses.length !== before) changed = true;
-        }
-        if (changed) {
-          car.assignedCoursesCount = Array.isArray(car.courses) ? car.courses.length : 0;
-          await car.save();
-        }
-      }
-
-      // Clean up enrollments, activities & progress for all users
-      await Enrollment.deleteMany({ course: { $in: courseKeys } });
-      await Activity.deleteMany({ courseId: { $in: courseKeys } });
-      await ActivityProgress.deleteMany({ courseId: { $in: courseKeys } });
-
-      await Course.findByIdAndDelete(co._id || co.id);
+      await cleanupCourseAndAssets(co, [id]);
       deleted = true;
     }
 

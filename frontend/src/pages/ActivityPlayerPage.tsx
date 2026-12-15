@@ -136,9 +136,6 @@ export const ActivityPlayerPage: React.FC<ActivityPlayerPageProps> = ({
     (payload: LessonCelebrationPayload | null, moduleId?: string) => {
       if (!payload || !payload.moduleJustCompleted) return;
       const targetModuleId = String(moduleId || payload.moduleId || payload.courseId || '');
-      if (targetModuleId && celebratedModuleIds.has(targetModuleId)) {
-        return;
-      }
       if (targetModuleId) {
         setCelebratedModuleIds((prev) => new Set(prev).add(targetModuleId));
       }
@@ -473,7 +470,10 @@ export const ActivityPlayerPage: React.FC<ActivityPlayerPageProps> = ({
     try {
       setSavingProgress(true);
       setLessonNotice(null);
-      const dur = Math.floor(videoRef.current?.duration || videoDurationSec || activity.durationSeconds || 0);
+      const dur = Math.max(
+        1,
+        Math.round(videoRef.current?.duration || videoDurationSec || activity.durationSeconds || 0)
+      );
       const trackedWatched = Math.max(maxWatchedRef.current, maxWatchedSec, currentSec);
       const watchedToSave = isVideoLesson
         ? autoFromEnd

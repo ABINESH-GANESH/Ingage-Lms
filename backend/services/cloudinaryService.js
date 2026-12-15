@@ -119,7 +119,95 @@ const uploadCertificate = async (filePathOrBuffer, options = {}) => {
  */
 const deleteFile = async (publicId, resourceType = 'image') => {
   if (!publicId) return null;
-  return await cloudinary.uploader.destroy(publicId, { resource_type: resourceType });
+  return await cloudinary.uploader.destroy(publicId, {
+    resource_type: resourceType,
+    invalidate: true,
+  });
+};
+
+/**
+ * Parse a Cloudinary delivery URL into { publicId, resourceType }.
+ * Returns null for non-Cloudinary URLs (e.g., YouTube, external links).
+ */
+const extractCloudinaryAsset = (url) => {
+  if (!url || typeof url !== 'string') return null;
+  const trimmed = url.trim();
+  if (!trimmed.startsWith('http://') && !trimmed.startsWith('https://')) return null;
+
+  try {
+    const parsed = new URL(trimmed);
+    if (!parsed.hostname.toLowerCase().includes('cloudinary.com')) return null;
+
+    // Expected pathname: /<cloudName>/<resourceType>/upload/[transformations/][v12345/]<publicId>[.ext]
+    const match = parsed.pathname.match(/^\/[^/]+\/(image|video|raw)\/upload\/(.+)$/i);
+    if (!match) return null;
+
+    const resourceType = match[1].toLowerCase();
+    let rest = match[2];
+
+    // Strip leading transformation segments (e.g. f_mp3,br_64k or c_fill,w_400) and optional v123456 version segment
+    const segments = rest.split('/').filter(Boolean);
+    const versionIdx = segments.findIndex((seg) => /^v\d+$/.test(seg));
+    if (versionIdx >= 0) {
+      rest = segments.slice(versionIdx + 1).join('/');
+    } else {
+      const firstRealIdx = segments.findIndex(
+        (seg) => !seg.includes(',') && !/^[a-z]{1,3}_[^/]+$/i.test(seg)
+      );
+      rest = (firstRealIdx >= 0 ? segments.slice(firstRealIdx) : segments).join('/');
+    }
+
+    if (!rest) return null;
+    const decoded = decodeURIComponent(rest);
+
+    // For 'raw' resources (PDF, PPT, DOCX, ZIP), Cloudinary public_id includes the file extension.
+    // For 'image' and 'video' resources, public_id excludes the file extension.
+    const publicId =
+      resourceType === 'raw' ? decoded : decoded.replace(/\.[^/.]+$/, '');
+
+    return publicId ? { publicId, resourceType } : null;
+  } catch {
+    return null;
+  }
+};
+
+/**
+ * Delete a single Cloudinary asset given its full URL.
+ * Safe no-op for non-Cloudinary URLs or already-deleted assets.
+ */
+const deleteFileByUrl = async (url) => {
+  const asset = extractCloudinaryAsset(url);
+  if (!asset) return null;
+
+  try {
+    const res = await deleteFile(asset.publicId, asset.resourceType);
+    // Fallback for raw files that might have been stored without extension
+    if (res?.result === 'not found' && asset.resourceType === 'raw') {
+      const noExt = asset.publicId.replace(/\.[^/.]+$/, '');
+      if (noExt && noExt !== asset.publicId) {
+        return await deleteFile(noExt, 'raw');
+      }
+    }
+    return res;
+  } catch (err) {
+    console.warn(`[cloudinaryService] Failed to delete ${asset.resourceType}:${asset.publicId}:`, err.message);
+    return null;
+  }
+};
+
+/**
+ * Delete multiple Cloudinary assets by URL (deduplicated, non-blocking on individual failures).
+ */
+const deleteFilesByUrls = async (urls = []) => {
+  const uniqueUrls = Array.from(
+    new Set(
+      (Array.isArray(urls) ? urls : [urls])
+        .map((u) => (typeof u === 'string' ? u.trim() : ''))
+        .filter(Boolean)
+    )
+  );
+  if (uniqueUrls.length === 0) return [];
+  return await Promise.allSettled(uniqueUrls.map((u) => deleteFileByUrl(u)));
 };
 
 /**
@@ -176,6 +264,9 @@ module.exports = {
   uploadImage,
   uploadCertificate,
   deleteFile,
+  extractCloudinaryAsset,
+  deleteFileByUrl,
+  deleteFilesByUrls,
   uploadAny,
 };
 

@@ -9,8 +9,10 @@ const {
   uploadAssignmentSubmission,
   uploadCourseImage,
   deleteMedia,
+  deleteMediaByUrl,
   streamPdf,
   proxyImage,
+  getUploadSignature,
 } = require('../controllers/uploadController');
 
 // Universal file normalizer for Multer: accepts any field name (file, image, video, document, etc.) without throwing LIMIT_UNEXPECTED_FILE
@@ -28,6 +30,7 @@ const flexibleUpload = (req, res, next) => {
 };
 
 // All file uploads can use these endpoints
+router.get('/signature', getUploadSignature);
 router.get('/stream-pdf', streamPdf);
 router.get('/proxy-image', proxyImage);
 router.post('/', flexibleUpload, uploadMedia);
@@ -35,6 +38,7 @@ router.post('/video', flexibleUpload, uploadCourseVideo);
 router.post('/document', flexibleUpload, uploadDoc);
 router.post('/submission', protect, flexibleUpload, uploadAssignmentSubmission);
 router.post('/image', flexibleUpload, uploadCourseImage);
+router.post('/delete-by-url', protect, deleteMediaByUrl);
 router.delete('/:publicId', protect, deleteMedia);
 
 module.exports = router;

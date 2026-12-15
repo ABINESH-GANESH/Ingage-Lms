@@ -8,6 +8,7 @@ const {
   uploadCertificate,
   uploadAny,
   deleteFile,
+  deleteFileByUrl,
 } = require('../services/cloudinaryService');
 
 // Helper to remove local file if Multer wrote to disk
@@ -18,6 +19,32 @@ const cleanLocalFile = (filePath) => {
     } catch (e) {
       // ignore unlink errors
     }
+  }
+};
+
+// @desc    Generate signed Cloudinary upload parameters for fast direct browser-to-Cloudinary upload
+// @route   GET /api/upload/signature
+// @access  Public / Admin
+exports.getUploadSignature = (req, res, next) => {
+  try {
+    const { cloudinary } = require('../config/cloudinary');
+    const cfg = cloudinary.config();
+    if (!cfg.cloud_name || !cfg.api_key || !cfg.api_secret) {
+      return res.status(503).json({ success: false, message: 'Cloudinary is not configured.' });
+    }
+    const folder = String(req.query.folder || 'ingage_lms/videos');
+    const timestamp = Math.round(Date.now() / 1000);
+    const signature = cloudinary.utils.api_sign_request({ folder, timestamp }, cfg.api_secret);
+    return res.status(200).json({
+      success: true,
+      cloudName: cfg.cloud_name,
+      apiKey: cfg.api_key,
+      timestamp,
+      signature,
+      folder,
+    });
+  } catch (error) {
+    next(error);
   }
 };
 
@@ -273,6 +300,26 @@ exports.deleteMedia = async (req, res, next) => {
     res.status(200).json({
       success: true,
       message: 'File deleted from Cloudinary',
+      result,
+    });
+  } catch (error) {
+    next(error);
+  }
+};
+
+// @desc    Delete media from Cloudinary by full delivery URL
+// @route   POST /api/upload/delete-by-url
+// @access  Private
+exports.deleteMediaByUrl = async (req, res, next) => {
+  try {
+    const url = req.body?.url || req.query?.url || '';
+    if (!url || typeof url !== 'string') {
+      return res.status(400).json({ success: false, message: 'Media URL is required' });
+    }
+    const result = await deleteFileByUrl(url);
+    res.status(200).json({
+      success: true,
+      message: 'Media deleted from Cloudinary',
       result,
     });
   } catch (error) {

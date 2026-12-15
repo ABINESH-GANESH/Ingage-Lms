@@ -1,4 +1,5 @@
 const path = require('path');
+const axios = require('axios');
 const dotenv = require('dotenv');
 const { normalizeTranscriptCues, toLegacyTranscripts } = require('../utils/transcriptUtils');
 
@@ -40,7 +41,7 @@ function buildCloudinaryAudioUrl(videoUrl) {
     if (!u.hostname.toLowerCase().includes('cloudinary.com')) return null;
     if (!u.pathname.includes('/video/upload/')) return null;
     const [prefix, rest] = u.pathname.split('/video/upload/');
-    const audioPath = `${prefix}/video/upload/f_mp3/${rest}`.replace(/\.(mp4|mov|webm|mkv|avi)$/i, '.mp3');
+    const audioPath = `${prefix}/video/upload/f_mp3,br_32k/${rest}`.replace(/\.(mp4|mov|webm|mkv|avi)$/i, '.mp3');
     u.pathname = audioPath;
     return u.toString();
   } catch {
@@ -162,6 +163,73 @@ async function extractYouTubeCaptions(youtubeId) {
 }
 
 /**
+ * Parse Groq Speech-to-Text (Whisper) JSON response into normalized timestamped segments.
+ */
+function parseGroqTranscriptionResponse(data) {
+  let segments = [];
+
+  if (Array.isArray(data.segments) && data.segments.length > 0) {
+    segments = data.segments
+      .filter((s) => typeof s.text === 'string' && s.text.trim())
+      .map((s) => ({
+        start: Number(s.start || 0),
+        end: Number(s.end || Number(s.start || 0) + 4),
+        text: s.text.trim(),
+      }));
+  } else if (typeof data.text === 'string' && data.text.trim()) {
+    const totalDur = Number(data.duration || 10);
+    segments = [{ start: 0, end: totalDur, text: data.text.trim() }];
+  }
+
+  if (segments.length === 0) {
+    const err = new Error('No spoken speech was detected in the audio track.');
+    err.statusCode = 422;
+    throw err;
+  }
+
+  return normalizeTranscriptCues(segments);
+}
+
+/**
+ * Fast path: Ask Groq Speech-to-Text (Whisper) to fetch the lightweight audio URL directly,
+ * avoiding slow download -> re-upload through the Node backend (~3s instead of ~60s+).
+ */
+async function transcribeAudioUrlWithGroq(mediaUrl) {
+  const apiKey = process.env.GROQ_API_KEY;
+  if (!apiKey) {
+    const err = new Error(
+      'Speech-to-Text service is not configured on the backend (missing GROQ_API_KEY).'
+    );
+    err.statusCode = 500;
+    throw err;
+  }
+
+  const form = new FormData();
+  form.append('url', mediaUrl);
+  form.append('model', STT_MODEL);
+  form.append('response_format', 'verbose_json');
+  form.append('timestamp_granularities[]', 'segment');
+
+  const response = await fetch(`${GROQ_API_BASE}/audio/transcriptions`, {
+    method: 'POST',
+    headers: {
+      Authorization: `Bearer ${apiKey}`,
+    },
+    body: form,
+  });
+
+  if (!response.ok) {
+    const errText = await response.text().catch(() => '');
+    const err = new Error(`Speech-to-Text URL API failed (${response.status}): ${errText.slice(0, 220)}`);
+    err.statusCode = response.status >= 400 && response.status < 500 ? response.status : 502;
+    throw err;
+  }
+
+  const data = await response.json();
+  return parseGroqTranscriptionResponse(data);
+}
+
+/**
  * Call Groq Speech-to-Text (Whisper) with an audio/video Buffer to generate timestamped segments.
  */
 async function transcribeAudioBufferWithGroq(buffer, filename = 'lesson-audio.mp3', mimeType = 'audio/mpeg') {
@@ -212,39 +280,31 @@ async function transcribeAudioBufferWithGroq(buffer, filename = 'lesson-audio.mp
   }
 
   const data = await response.json();
-  let segments = [];
-
-  if (Array.isArray(data.segments) && data.segments.length > 0) {
-    segments = data.segments
-      .filter((s) => typeof s.text === 'string' && s.text.trim())
-      .map((s) => ({
-        start: Number(s.start || 0),
-        end: Number(s.end || Number(s.start || 0) + 4),
-        text: s.text.trim(),
-      }));
-  } else if (typeof data.text === 'string' && data.text.trim()) {
-    const totalDur = Number(data.duration || 10);
-    segments = [{ start: 0, end: totalDur, text: data.text.trim() }];
-  }
-
-  if (segments.length === 0) {
-    const err = new Error('No spoken speech was detected in the audio track.');
-    err.statusCode = 422;
-    throw err;
-  }
-
-  return normalizeTranscriptCues(segments);
+  return parseGroqTranscriptionResponse(data);
 }
 
 /**
- * Download remote video/audio URL (preferring lightweight Cloudinary MP3 stream when available)
- * and run Speech-to-Text transcription.
+ * Transcribe remote video/audio URL:
+ * 1. Fast path: pass lightweight Cloudinary MP3 URL directly to Groq Whisper (~3s).
+ * 2. Fallback: download via HTTP/1.1 axios (up to 24 MB) and upload buffer to Groq.
  */
 async function transcribeRemoteVideoUrl(videoUrl) {
   const candidates = [];
   const audioUrl = buildCloudinaryAudioUrl(videoUrl);
   if (audioUrl) {
+    // Try ultra-fast Groq direct URL fetch first
+    try {
+      return await transcribeAudioUrlWithGroq(audioUrl);
+    } catch (directUrlErr) {
+      console.warn('[transcriptService] Direct URL STT fallback to buffer:', directUrlErr.message);
+    }
     candidates.push({ url: audioUrl, filename: 'lesson-audio.mp3', mimeType: 'audio/mpeg' });
+  } else {
+    try {
+      return await transcribeAudioUrlWithGroq(videoUrl);
+    } catch {
+      // Fall back to buffer fetch
+    }
   }
   candidates.push({
     url: videoUrl,
@@ -254,14 +314,19 @@ async function transcribeRemoteVideoUrl(videoUrl) {
 
   let lastErr = null;
   for (const candidate of candidates) {
-    try {
-      const resp = await fetch(candidate.url);
-      if (!resp.ok) {
-        lastErr = new Error(`Could not fetch media URL (HTTP ${resp.status}).`);
-        continue;
-      }
+    let buffer;
+    let mimeType = candidate.mimeType;
 
-      const contentLength = Number(resp.headers.get('content-length') || 0);
+    try {
+      const resp = await axios.get(candidate.url, {
+        responseType: 'arraybuffer',
+        timeout: 180000,
+        maxContentLength: MAX_STT_BYTES,
+        maxBodyLength: MAX_STT_BYTES,
+        validateStatus: (status) => status >= 200 && status < 300,
+      });
+
+      const contentLength = Number(resp.headers?.['content-length'] || resp.data?.byteLength || 0);
       if (contentLength > MAX_STT_BYTES) {
         lastErr = new Error(
           `Media file (${(contentLength / (1024 * 1024)).toFixed(1)} MB) exceeds the 24 MB Speech-to-Text limit.`
@@ -270,14 +335,20 @@ async function transcribeRemoteVideoUrl(videoUrl) {
         continue;
       }
 
-      const arrayBuf = await resp.arrayBuffer();
-      const buffer = Buffer.from(arrayBuf);
-      const mimeType = resp.headers.get('content-type') || candidate.mimeType;
-
-      return await transcribeAudioBufferWithGroq(buffer, candidate.filename, mimeType);
+      buffer = Buffer.from(resp.data);
+      mimeType = resp.headers?.['content-type'] || candidate.mimeType;
     } catch (err) {
-      lastErr = err;
+      if (err?.code === 'ERR_FR_MAX_BODY_LENGTH_EXCEEDED' || String(err?.message || '').includes('maxContentLength')) {
+        lastErr = new Error('Media file exceeds the 24 MB Speech-to-Text limit.');
+        lastErr.statusCode = 413;
+      } else {
+        lastErr = err;
+      }
+      continue;
     }
+
+    // Once audio/media is downloaded, transcribe it directly without falling back to a huge raw MP4
+    return await transcribeAudioBufferWithGroq(buffer, candidate.filename, mimeType);
   }
 
   throw lastErr || new Error('Failed to download video media for transcription.');
