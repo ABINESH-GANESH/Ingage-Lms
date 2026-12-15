@@ -880,7 +880,7 @@ export const CourseOverviewPage: React.FC<CourseOverviewPageProps> = ({
                 onClick={() => handleOpenAddActivity('LESSON')}
                 className="px-3.5 py-1.5 rounded-lg bg-[#004A77] hover:bg-[#003B60] text-white font-medium flex items-center gap-1.5 transition-colors cursor-pointer shadow-xs"
               >
-                <Plus className="w-3.5 h-3.5" /> + Add Activity
+                <Plus className="w-3.5 h-3.5" /> Add Activity
               </button>
 
               <button

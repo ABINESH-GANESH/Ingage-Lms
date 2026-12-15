@@ -676,8 +676,8 @@ export const AdminCareersPage: React.FC<AdminCareersPageProps> = ({
             onClick={openCreateModal}
             className="flex items-center gap-2 px-4 py-2.5 bg-green-600 hover:bg-green-700 text-white font-semibold text-sm rounded-xl transition-all shadow-xs cursor-pointer"
           >
-            <Plus className="w-4 h-4" />
-            <span>+ Add Career Path</span>
+            <Plus className="w-4 h-4 shrink-0" />
+            <span className="whitespace-nowrap">Add Career Path</span>
           </button>
         </div>
       </div>
@@ -884,8 +884,8 @@ export const AdminCareersPage: React.FC<AdminCareersPageProps> = ({
                   onClick={openCreateModal}
                   className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-green-600 hover:bg-green-700 text-white font-bold text-xs transition-colors cursor-pointer shadow-xs"
                 >
-                  <Plus className="w-3.5 h-3.5" />
-                  <span>+ Add Career Path</span>
+                  <Plus className="w-3.5 h-3.5 shrink-0" />
+                  <span>Add Career Path</span>
                 </button>
               )}
             </div>
