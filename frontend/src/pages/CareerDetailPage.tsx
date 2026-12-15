@@ -393,15 +393,20 @@ export function CareerDetailPage({
           }
         ];
 
+  // Paid courses require verified payment/career enrollment before showing "Continue Learning"
+  const isPaidCareer = Number(career.price || 0) > 0 && !(career as any).isFree;
+
   // Career-level enrollment and completion status
   const isEnrolledInCareer = Boolean(
     currentUser && (
       careerAccess?.enrolled ||
-      learningPathDetail?.courses?.some((c) => c.isEnrolled) ||
       currentUser.enrolledPaths?.includes(career.slug) ||
-      career.courses?.some(
-        (c) => c.courseAccess || c.enrollmentStatus === 'ENROLLED' || c.enrollmentStatus === 'COMPLETED'
-      )
+      (!isPaidCareer && (
+        learningPathDetail?.courses?.some((c) => c.isEnrolled) ||
+        career.courses?.some(
+          (c) => c.courseAccess || c.enrollmentStatus === 'ENROLLED' || c.enrollmentStatus === 'COMPLETED'
+        )
+      ))
     )
   );
 
