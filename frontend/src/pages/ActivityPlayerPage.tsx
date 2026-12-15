@@ -37,6 +37,7 @@ import {
   submitSurveyResponse,
 } from '../api/learningWorkflowApi';
 import { getAiSummary } from '../api/aiApi';
+import { API_BASE_URL } from '../utils/apiBase';
 import { getAccessibleImageUrl } from '../api/authApi';
 import { CertificateDto, getCourseCertificate } from '../api/certificateApi';
 import { CertificateViewModal } from '../components/certificate/CertificateViewModal';
@@ -944,7 +945,9 @@ export const ActivityPlayerPage: React.FC<ActivityPlayerPageProps> = ({
   const rawDoc = String(activity.documentUrl || '').trim();
   const proxyPdfUrl =
     rawDoc && rawDoc !== 'undefined' && rawDoc !== 'null' && rawDoc.length > 3
-      ? `/api/upload/stream-pdf?url=${encodeURIComponent(rawDoc)}`
+      ? rawDoc.includes('/api/upload/stream-pdf')
+        ? rawDoc
+        : `${API_BASE_URL}/upload/stream-pdf?url=${encodeURIComponent(rawDoc)}`
       : null;
 
   // Next button color progress percentage (0-49 Red, 50-79 Yellow, 80-100 Green)

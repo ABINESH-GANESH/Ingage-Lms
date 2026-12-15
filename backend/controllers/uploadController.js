@@ -1,6 +1,8 @@
 const path = require('path');
 const fs = require('fs');
+const axios = require('axios');
 const {
+  cloudinary,
   uploadVideo,
   uploadDocument,
   uploadRawFile,
@@ -9,6 +11,7 @@ const {
   uploadAny,
   deleteFile,
   deleteFileByUrl,
+  extractCloudinaryAsset,
 } = require('../services/cloudinaryService');
 
 // Helper to remove local file if Multer wrote to disk
@@ -364,22 +367,58 @@ exports.streamPdf = async (req, res, next) => {
       }
     }
 
-    // 3. If file not found locally, try fetching directly via HTTP (if Cloudinary security allows it or other external link)
-    try {
-      const fetch = (await import('node-fetch')).default || globalThis.fetch;
-      const remoteRes = await fetch(cleanUrl);
-      if (remoteRes.ok) {
-        res.setHeader('Content-Type', remoteRes.headers.get('content-type') || 'application/pdf');
+    // 3. Try fetching directly via HTTP/1.1 axios (with signed Cloudinary fallback if unsigned PDF delivery is blocked with 401/403/404)
+    const fetchCandidates = [decodeURIComponent(rawUrl)];
+    const clAsset = extractCloudinaryAsset(cleanUrl);
+    if (clAsset) {
+      const extMatch = cleanUrl.match(/\.([a-z0-9]+)$/i);
+      const ext = extMatch ? extMatch[1].toLowerCase() : 'pdf';
+      try {
+        // Signed API download URL bypasses Cloudinary "Allow delivery of PDF and ZIP files" restriction
+        const signedPrivateUrl = cloudinary.utils.private_download_url(clAsset.publicId, ext, {
+          resource_type: clAsset.resourceType,
+          type: 'upload',
+          expires_at: Math.floor(Date.now() / 1000) + 300,
+        });
+        if (signedPrivateUrl) fetchCandidates.push(signedPrivateUrl);
+      } catch {}
+      try {
+        const signedDeliveryUrl = cloudinary.url(clAsset.publicId, {
+          resource_type: clAsset.resourceType,
+          sign_url: true,
+          secure: true,
+        });
+        if (signedDeliveryUrl) fetchCandidates.push(signedDeliveryUrl);
+      } catch {}
+    }
+
+    const lowerName = urlFilename.toLowerCase();
+    const defaultMime = lowerName.endsWith('.pptx')
+      ? 'application/vnd.openxmlformats-officedocument.presentationml.presentation'
+      : lowerName.endsWith('.ppt')
+      ? 'application/vnd.ms-powerpoint'
+      : 'application/pdf';
+
+    for (const candidateUrl of fetchCandidates) {
+      try {
+        const remoteRes = await axios.get(candidateUrl, {
+          responseType: 'arraybuffer',
+          timeout: 30000,
+          validateStatus: (s) => s >= 200 && s < 300,
+        });
+        res.setHeader('Content-Type', remoteRes.headers?.['content-type'] || defaultMime);
         res.setHeader('Content-Disposition', `inline; filename="${urlFilename}"`);
-        const buffer = await remoteRes.arrayBuffer();
-        return res.send(Buffer.from(buffer));
+        res.setHeader('Cache-Control', 'public, max-age=3600');
+        return res.status(200).send(Buffer.from(remoteRes.data));
+      } catch {
+        // try next candidate
       }
-    } catch {}
+    }
 
     // 4. Fallback: return 404 with helpful message
     res.status(404).json({
       success: false,
-      message: 'PDF document could not be loaded. Please ensure the file was uploaded or allow delivery in Cloudinary security settings.',
+      message: 'PDF document could not be loaded. Please re-upload the document or check Cloudinary settings.',
     });
   } catch (error) {
     next(error);
