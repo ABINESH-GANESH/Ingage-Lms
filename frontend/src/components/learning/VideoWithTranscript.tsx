@@ -8,6 +8,7 @@ import {
   RefreshCw,
   Search,
   Sparkles,
+  Wifi,
 } from 'lucide-react';
 import {
   TranscriptCue,
@@ -40,6 +41,54 @@ export interface VideoWithTranscriptProps {
 }
 
 const PLAYBACK_SPEEDS = [0.75, 1, 1.25, 1.5, 2];
+
+type VideoQualityMode = 'auto' | '360p' | '480p' | '720p' | 'original';
+type VideoQualityTier = '360p' | '480p' | '720p' | 'original';
+
+const QUALITY_OPTIONS: Array<{ value: VideoQualityMode; label: string }> = [
+  { value: 'auto', label: 'Auto' },
+  { value: '360p', label: '360p' },
+  { value: '480p', label: '480p' },
+  { value: '720p', label: '720p' },
+  { value: 'original', label: 'Original' },
+];
+
+function detectNetworkQualityTier(): VideoQualityTier {
+  if (typeof navigator === 'undefined') return '720p';
+  const conn = (navigator as any).connection || (navigator as any).mozConnection || (navigator as any).webkitConnection;
+  if (!conn) return '720p';
+  if (conn.saveData) return '360p';
+  const eff = String(conn.effectiveType || '').toLowerCase();
+  if (eff === 'slow-2g' || eff === '2g' || eff === '3g') return '360p';
+  const downlink = Number(conn.downlink);
+  if (Number.isFinite(downlink) && downlink > 0) {
+    if (downlink < 1.8) return '360p';
+    if (downlink < 4.5) return '480p';
+  }
+  return '720p';
+}
+
+function buildCloudinaryQualityUrl(rawUrl: string | undefined, tier: VideoQualityTier): string | undefined {
+  if (!rawUrl || tier === 'original') return rawUrl;
+  try {
+    const u = new URL(rawUrl, typeof window !== 'undefined' ? window.location.origin : 'https://localhost');
+    if (!u.hostname.toLowerCase().includes('cloudinary.com')) return rawUrl;
+    if (!u.pathname.includes('/video/upload/')) return rawUrl;
+
+    const transform =
+      tier === '360p'
+        ? 'q_auto:low,h_360,c_limit,br_380k,vc_auto'
+        : tier === '480p'
+        ? 'q_auto:eco,h_480,c_limit,br_750k,vc_auto'
+        : 'q_auto:good,h_720,c_limit,vc_auto';
+
+    const [prefix, rest] = u.pathname.split('/video/upload/');
+    u.pathname = `${prefix}/video/upload/${transform}/${rest}`;
+    return u.toString();
+  } catch {
+    return rawUrl;
+  }
+}
 
 function isCrossOriginUrl(targetUrl: string): boolean {
   if (!targetUrl || typeof window === 'undefined') return false;
@@ -113,6 +162,80 @@ export const VideoWithTranscript: React.FC<VideoWithTranscriptProps> = ({
   const [searchQuery, setSearchQuery] = useState<string>('');
   const [currentTime, setCurrentTime] = useState<number>(initialPositionSeconds || 0);
   const [playbackRate, setPlaybackRate] = useState<number>(1);
+  const [qualityMode, setQualityMode] = useState<VideoQualityMode>('auto');
+  const [autoTier, setAutoTier] = useState<VideoQualityTier>(() => detectNetworkQualityTier());
+  const pendingResumeRef = useRef<{ time: number; shouldPlay: boolean } | null>(null);
+  const bufferingTimerRef = useRef<number | null>(null);
+
+  const activeQualityTier: VideoQualityTier = qualityMode === 'auto' ? autoTier : qualityMode;
+  const effectiveVideoUrl = useMemo(
+    () => buildCloudinaryQualityUrl(videoUrl, activeQualityTier),
+    [videoUrl, activeQualityTier]
+  );
+
+  // React to live network changes while in Auto mode
+  useEffect(() => {
+    if (qualityMode !== 'auto' || typeof navigator === 'undefined') return;
+    const conn = (navigator as any).connection || (navigator as any).mozConnection || (navigator as any).webkitConnection;
+    if (!conn || typeof conn.addEventListener !== 'function') return;
+
+    const handleConnChange = () => {
+      const nextTier = detectNetworkQualityTier();
+      setAutoTier((prev) => {
+        if (prev === nextTier) return prev;
+        if (videoRef.current) {
+          pendingResumeRef.current = {
+            time: videoRef.current.currentTime || 0,
+            shouldPlay: !videoRef.current.paused,
+          };
+        }
+        return nextTier;
+      });
+    };
+    conn.addEventListener('change', handleConnChange);
+    return () => conn.removeEventListener('change', handleConnChange);
+  }, [qualityMode, videoRef]);
+
+  const handleQualitySelect = (nextMode: VideoQualityMode) => {
+    if (videoRef.current) {
+      pendingResumeRef.current = {
+        time: videoRef.current.currentTime || currentTime || 0,
+        shouldPlay: !videoRef.current.paused,
+      };
+    }
+    setQualityMode(nextMode);
+    if (nextMode === 'auto') {
+      setAutoTier(detectNetworkQualityTier());
+    }
+  };
+
+  const clearBufferingTimer = useCallback(() => {
+    if (bufferingTimerRef.current !== null) {
+      window.clearTimeout(bufferingTimerRef.current);
+      bufferingTimerRef.current = null;
+    }
+  }, []);
+
+  const handleVideoWaiting = useCallback(() => {
+    if (qualityMode !== 'auto' || autoTier === '360p') return;
+    clearBufferingTimer();
+    bufferingTimerRef.current = window.setTimeout(() => {
+      // Auto-downgrade quality if buffering stalls for > 2.5s on slow internet
+      setAutoTier((prev) => {
+        const nextTier: VideoQualityTier =
+          prev === 'original' || prev === '720p' ? '480p' : '360p';
+        if (nextTier !== prev && videoRef.current) {
+          pendingResumeRef.current = {
+            time: videoRef.current.currentTime || 0,
+            shouldPlay: true,
+          };
+        }
+        return nextTier;
+      });
+    }, 2500);
+  }, [qualityMode, autoTier, clearBufferingTimer, videoRef]);
+
+  useEffect(() => () => clearBufferingTimer(), [clearBufferingTimer]);
 
   const loadTranscript = useCallback(
     async (signal?: AbortSignal, silent = false) => {
@@ -280,11 +403,24 @@ export const VideoWithTranscript: React.FC<VideoWithTranscriptProps> = ({
   }, [activeCueIndex]);
 
   const handleLoadedMetadata = () => {
+    clearBufferingTimer();
     if (videoRef.current) {
       videoRef.current.playbackRate = playbackRate;
       const dur = videoRef.current.duration || 0;
       let nextPos = videoRef.current.currentTime || 0;
-      if (initialPositionSeconds > 3 && (dur === 0 || initialPositionSeconds < dur - 5)) {
+
+      if (pendingResumeRef.current) {
+        const { time, shouldPlay } = pendingResumeRef.current;
+        pendingResumeRef.current = null;
+        if (time > 0 && (dur === 0 || time < dur)) {
+          videoRef.current.currentTime = time;
+          nextPos = time;
+          setCurrentTime(time);
+        }
+        if (shouldPlay) {
+          videoRef.current.play().catch(() => {});
+        }
+      } else if (initialPositionSeconds > 3 && (dur === 0 || initialPositionSeconds < dur - 5)) {
         videoRef.current.currentTime = initialPositionSeconds;
         nextPos = initialPositionSeconds;
         setCurrentTime(initialPositionSeconds);
@@ -384,7 +520,7 @@ export const VideoWithTranscript: React.FC<VideoWithTranscriptProps> = ({
                 <>
                   <video
                     ref={videoRef}
-                    src={videoUrl}
+                    src={effectiveVideoUrl || videoUrl}
                     crossOrigin={needsCrossOrigin ? 'anonymous' : undefined}
                     controls
                     controlsList="nodownload noremoteplayback"
@@ -394,8 +530,17 @@ export const VideoWithTranscript: React.FC<VideoWithTranscriptProps> = ({
                     onLoadedMetadata={handleLoadedMetadata}
                     onTimeUpdate={syncPlaybackTime}
                     onSeeked={syncPlaybackTime}
-                    onPause={syncPlaybackTime}
-                    onPlay={syncPlaybackTime}
+                    onPause={() => {
+                      clearBufferingTimer();
+                      syncPlaybackTime();
+                    }}
+                    onPlay={() => {
+                      clearBufferingTimer();
+                      syncPlaybackTime();
+                    }}
+                    onPlaying={clearBufferingTimer}
+                    onCanPlay={clearBufferingTimer}
+                    onWaiting={handleVideoWaiting}
                     onEnded={onVideoEnded}
                     className="w-full h-full object-contain select-none"
                   >
@@ -427,25 +572,62 @@ export const VideoWithTranscript: React.FC<VideoWithTranscriptProps> = ({
                 </span>
               </div>
 
-              <div className="flex items-center gap-1.5 flex-wrap">
-                <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-slate-500 mr-0.5">
-                  <Gauge className="w-3.5 h-3.5 text-[#143B7D]" />
-                  Speed
-                </span>
-                {PLAYBACK_SPEEDS.map((spd) => (
-                  <button
-                    key={spd}
-                    type="button"
-                    onClick={() => setPlaybackRate(spd)}
-                    className={`px-2 py-0.5 rounded-full text-[11px] font-semibold transition-colors cursor-pointer ${
-                      playbackRate === spd
-                        ? 'bg-[#172B4D] text-white'
-                        : 'bg-[#F5F7FA] text-[#172B4D]/80 hover:bg-slate-200'
-                    }`}
-                  >
-                    {spd}x
-                  </button>
-                ))}
+              <div className="flex items-center gap-3 flex-wrap">
+                {!youtubeId && (
+                  <div className="flex items-center gap-1 flex-wrap">
+                    <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-slate-500 mr-0.5">
+                      <Wifi className="w-3.5 h-3.5 text-[#143B7D]" />
+                      Quality
+                    </span>
+                    {QUALITY_OPTIONS.map((opt) => {
+                      const isActive = qualityMode === opt.value;
+                      const label =
+                        opt.value === 'auto' && isActive
+                          ? `Auto (${autoTier})`
+                          : opt.label;
+                      return (
+                        <button
+                          key={opt.value}
+                          type="button"
+                          onClick={() => handleQualitySelect(opt.value)}
+                          title={
+                            opt.value === 'auto'
+                              ? 'Automatically lowers quality on slow internet'
+                              : `Switch video to ${opt.label}`
+                          }
+                          className={`px-2 py-0.5 rounded-full text-[11px] font-semibold transition-colors cursor-pointer ${
+                            isActive
+                              ? 'bg-[#004A77] text-white'
+                              : 'bg-[#F5F7FA] text-[#172B4D]/80 hover:bg-slate-200'
+                          }`}
+                        >
+                          {label}
+                        </button>
+                      );
+                    })}
+                  </div>
+                )}
+
+                <div className="flex items-center gap-1.5 flex-wrap">
+                  <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-slate-500 mr-0.5">
+                    <Gauge className="w-3.5 h-3.5 text-[#143B7D]" />
+                    Speed
+                  </span>
+                  {PLAYBACK_SPEEDS.map((spd) => (
+                    <button
+                      key={spd}
+                      type="button"
+                      onClick={() => setPlaybackRate(spd)}
+                      className={`px-2 py-0.5 rounded-full text-[11px] font-semibold transition-colors cursor-pointer ${
+                        playbackRate === spd
+                          ? 'bg-[#172B4D] text-white'
+                          : 'bg-[#F5F7FA] text-[#172B4D]/80 hover:bg-slate-200'
+                      }`}
+                    >
+                      {spd}x
+                    </button>
+                  ))}
+                </div>
               </div>
             </div>
           )}
