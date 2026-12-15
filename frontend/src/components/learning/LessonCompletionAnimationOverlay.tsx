@@ -150,7 +150,7 @@ export const LessonCompletionAnimationOverlay: React.FC<LessonCompletionAnimatio
       {/* Centered Compact Celebration Card (animation only, no extra text) */}
       <div
         onClick={(e) => e.stopPropagation()}
-        className="relative flex items-center justify-center p-1.5 rounded-3xl bg-white shadow-2xl transform transition-all animate-in zoom-in-75 duration-300"
+        className="relative flex items-center justify-center p-2 rounded-3xl bg-white shadow-2xl overflow-hidden transform transition-all animate-in zoom-in-75 duration-300"
       >
         {/* Subtle Ambient Radial Glow */}
         <div
@@ -163,7 +163,7 @@ export const LessonCompletionAnimationOverlay: React.FC<LessonCompletionAnimatio
 
         {/* Video or GIF Frame */}
         {!isFinal100 && !useGifFallback ? (
-          <div className="relative w-[150px] h-[158px] flex items-center justify-center overflow-hidden rounded-2xl bg-white">
+          <div className="relative w-44 h-44 flex items-center justify-center overflow-hidden rounded-2xl bg-white">
             <video
               ref={videoRef}
               key={LESSON_VIDEO_SOURCES[videoIdx]}
@@ -175,18 +175,16 @@ export const LessonCompletionAnimationOverlay: React.FC<LessonCompletionAnimatio
               onLoadedMetadata={handleVideoLoadedMetadata}
               onEnded={finishOnce}
               onError={handleVideoError}
-              className="w-full h-full object-contain rounded-2xl pointer-events-none select-none"
+              className="w-full h-full object-cover rounded-2xl pointer-events-none select-none block"
             />
           </div>
         ) : (
-          <div className="relative w-[110px] h-[110px] flex items-center justify-center overflow-hidden rounded-2xl bg-white">
+          <div className="relative w-36 h-36 flex items-center justify-center overflow-hidden rounded-2xl bg-white">
             {!imgError ? (
               <img
                 src={activeGifSrc}
                 alt={isFinal100 ? 'Course Completed' : 'Module Completed'}
-                width={110}
-                height={110}
-                className="w-[110px] h-[110px] object-contain select-none pointer-events-none"
+                className="w-full h-full object-contain select-none pointer-events-none block"
                 onError={handleImgError}
               />
             ) : (

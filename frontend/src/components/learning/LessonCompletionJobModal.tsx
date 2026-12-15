@@ -122,7 +122,7 @@ export const LessonCompletionJobModal: React.FC<LessonCompletionJobModalProps> =
             <div className="w-12 h-12 rounded-full bg-[#8CC63F] text-white mx-auto flex items-center justify-center shadow-md mb-3">
               <Trophy className="w-6 h-6" />
             </div>
-            <h2 className="text-xl font-bold tracking-tight">Course completed!</h2>
+            <h2 className="text-xl font-bold tracking-tight !text-white">Course completed!</h2>
             <p className="text-xs sm:text-sm text-slate-300 mt-1">
               You completed this lesson and finished{' '}
               <span className="font-semibold text-white">{resolvedCourseName}</span>
@@ -271,7 +271,7 @@ export const LessonCompletionJobModal: React.FC<LessonCompletionJobModalProps> =
           <div className="w-12 h-12 rounded-full bg-[#8CC63F] text-white mx-auto flex items-center justify-center shadow-md mb-3">
             <CheckCircle2 className="w-6 h-6" />
           </div>
-          <h2 className="text-xl font-bold tracking-tight">Module completed!</h2>
+          <h2 className="text-xl font-bold tracking-tight !text-white">Module completed!</h2>
           <p className="text-xs sm:text-sm text-slate-300 mt-1">
             You successfully completed{' '}
             <span className="font-semibold text-white">{resolvedModuleName}</span>
