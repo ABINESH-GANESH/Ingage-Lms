@@ -493,6 +493,10 @@ function formatUnifiedCourse(item, type = 'course') {
       formatted: `₹${minSal}–${maxSal} LPA`,
     },
     jobOpenings,
+    placementRate: String(item.placementRate || '85%'),
+    jobOpportunities: item.jobOpportunities || [],
+    responsibilities: item.responsibilities || [],
+    projects: item.projects || [],
     moduleCount: item.moduleCount || item.modulesCount || item.totalLessons || 10,
     modulesCount: item.moduleCount || item.modulesCount || item.totalLessons || 10,
     trending: Boolean(item.trending || item.popular),
@@ -752,6 +756,10 @@ exports.updateAdminCourse = async (req, res, next) => {
           formatted: `₹${body.minimumSalary || career.salaryMin || 600000}–${body.maximumSalary || career.salaryMax || 1800000} LPA`,
         },
         jobOpenings: body.jobOpenings !== undefined ? (typeof body.jobOpenings === 'number' ? body.jobOpenings : parseInt(body.jobOpenings, 10) || career.jobOpenings) : career.jobOpenings,
+        placementRate: body.placementRate !== undefined ? String(body.placementRate) : (career.placementRate || '85%'),
+        jobOpportunities: body.jobOpportunities !== undefined ? body.jobOpportunities : (career.jobOpportunities || []),
+        responsibilities: body.responsibilities !== undefined ? body.responsibilities : (career.responsibilities || []),
+        projects: body.projects !== undefined ? body.projects : (career.projects || []),
         modulesCount: body.moduleCount !== undefined ? Number(body.moduleCount) : (body.modulesCount !== undefined ? Number(body.modulesCount) : career.modulesCount),
         moduleCount: body.moduleCount !== undefined ? Number(body.moduleCount) : (body.modulesCount !== undefined ? Number(body.modulesCount) : career.moduleCount),
         price: body.price !== undefined ? Number(body.price) : career.price,
@@ -934,6 +942,17 @@ exports.updateAdminCourse = async (req, res, next) => {
             careerUpdates.category = updateData.category;
             careerUpdates.level = updateData.level;
             careerUpdates.duration = updateData.duration;
+            if (body.placementRate !== undefined) careerUpdates.placementRate = String(body.placementRate);
+            if (body.jobOpportunities !== undefined) careerUpdates.jobOpportunities = body.jobOpportunities;
+            if (body.responsibilities !== undefined) careerUpdates.responsibilities = body.responsibilities;
+            if (body.projects !== undefined) careerUpdates.projects = body.projects;
+            if (body.skills !== undefined) careerUpdates.skills = body.skills;
+            if (body.learningOutcomes !== undefined) careerUpdates.learningOutcomes = body.learningOutcomes;
+            if (body.jobOpenings !== undefined) careerUpdates.jobOpenings = body.jobOpenings;
+            if (body.minimumSalary !== undefined) careerUpdates.salaryMin = Number(body.minimumSalary);
+            if (body.maximumSalary !== undefined) careerUpdates.salaryMax = Number(body.maximumSalary);
+            if (body.price !== undefined) careerUpdates.price = Number(body.price);
+            if (body.offerPrice !== undefined) careerUpdates.offerPrice = Number(body.offerPrice);
             if (updateData.status) careerUpdates.status = updateData.status;
             if (updateData.published !== undefined) {
               careerUpdates.published = updateData.published;

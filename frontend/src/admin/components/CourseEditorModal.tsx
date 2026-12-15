@@ -68,6 +68,8 @@ export const CourseEditorModal: React.FC<CourseEditorModalProps> = ({
     minimumSalary: 600000,
     maximumSalary: 1200000,
     jobOpenings: 15,
+    placementRate: '85%',
+    jobOpportunitiesText: '',
     moduleCount: 10,
     trending: false,
     price: 0,
@@ -75,6 +77,15 @@ export const CourseEditorModal: React.FC<CourseEditorModalProps> = ({
     status: 'PUBLISHED',
     learningOutcomes: [],
     skills: [],
+    projects: [] as Array<{
+      id?: number | string;
+      title: string;
+      description: string;
+      difficulty: string;
+      technologies: string;
+      projectUrl?: string;
+      displayOrder?: number;
+    }>,
   });
 
   // Image upload & replacement state
@@ -86,6 +97,13 @@ export const CourseEditorModal: React.FC<CourseEditorModalProps> = ({
   // Outcome & Skill inputs
   const [newOutcome, setNewOutcome] = useState('');
   const [newSkill, setNewSkill] = useState('');
+  const [newProject, setNewProject] = useState({
+    title: '',
+    difficulty: 'Intermediate',
+    technologies: '',
+    projectUrl: '',
+    description: '',
+  });
 
   // UI state
   const [saving, setSaving] = useState(false);
@@ -142,13 +160,42 @@ export const CourseEditorModal: React.FC<CourseEditorModalProps> = ({
         minimumSalary: course.minimumSalary || course.salaryMin || (course.salary?.min) || 600000,
         maximumSalary: course.maximumSalary || course.salaryMax || (course.salary?.max) || 1200000,
         jobOpenings: typeof course.jobOpenings === 'number' ? course.jobOpenings : (parseInt(String(course.jobOpenings), 10) || 15),
+        placementRate: String((course as any).placementRate || '85%'),
+        jobOpportunitiesText: Array.isArray((course as any).jobOpportunities)
+          ? (course as any).jobOpportunities
+              .map((o: any) => (typeof o === 'string' ? o : o?.title || ''))
+              .filter(Boolean)
+              .join(', ')
+          : '',
         moduleCount: course.moduleCount || course.modulesCount || course.totalLessons || 10,
         trending: Boolean(course.trending || course.popular),
         price: course.price || 0,
         offerPrice: course.offerPrice || course.discountPrice || 0,
         status: course.status || (course.published ? 'PUBLISHED' : 'DRAFT'),
-        learningOutcomes: course.learningOutcomes ? [...course.learningOutcomes] : [],
-        skills: course.skills ? [...course.skills] : [],
+        learningOutcomes:
+          course.learningOutcomes && course.learningOutcomes.length > 0
+            ? [...course.learningOutcomes]
+            : Array.isArray((course as any).responsibilities)
+              ? (course as any).responsibilities
+                  .map((r: any) => (typeof r === 'string' ? r : r?.responsibility || ''))
+                  .filter(Boolean)
+              : [],
+        skills: Array.isArray(course.skills)
+          ? course.skills
+              .map((s: any) => (typeof s === 'string' ? s : s?.skillName || s?.name || ''))
+              .filter(Boolean)
+          : [],
+        projects: Array.isArray((course as any).projects)
+          ? (course as any).projects.map((p: any, idx: number) => ({
+              id: p.id || idx + 1,
+              title: p.title || '',
+              description: p.description || '',
+              difficulty: p.difficulty || 'Intermediate',
+              technologies: p.technologies || '',
+              projectUrl: p.projectUrl || p.url || '',
+              displayOrder: p.displayOrder || idx + 1,
+            }))
+          : [],
       });
       setImagePreviewUrl(course.imageUrl || course.thumbnail || '');
       setSelectedImageFile(null);
@@ -223,6 +270,41 @@ export const CourseEditorModal: React.FC<CourseEditorModalProps> = ({
     setIsDirty(true);
   };
 
+  const handleAddProject = () => {
+    if (!newProject.title.trim()) return;
+    setFormData((prev: any) => ({
+      ...prev,
+      projects: [
+        ...(prev.projects || []),
+        {
+          id: Date.now(),
+          title: newProject.title.trim(),
+          difficulty: newProject.difficulty,
+          technologies: newProject.technologies.trim(),
+          projectUrl: newProject.projectUrl.trim(),
+          description: newProject.description.trim(),
+          displayOrder: (prev.projects?.length || 0) + 1,
+        },
+      ],
+    }));
+    setNewProject({
+      title: '',
+      difficulty: 'Intermediate',
+      technologies: '',
+      projectUrl: '',
+      description: '',
+    });
+    setIsDirty(true);
+  };
+
+  const handleRemoveProject = (index: number) => {
+    setFormData((prev: any) => ({
+      ...prev,
+      projects: (prev.projects || []).filter((_: any, i: number) => i !== index),
+    }));
+    setIsDirty(true);
+  };
+
   // Handle Save (Draft or Published)
   const handleSave = async (targetStatus: 'PUBLISHED' | 'DRAFT' | 'UNPUBLISHED') => {
     if (!formData.title.trim()) {
@@ -282,6 +364,12 @@ export const CourseEditorModal: React.FC<CourseEditorModalProps> = ({
         salaryMin: Number(formData.minimumSalary) || 600000,
         salaryMax: Number(formData.maximumSalary) || 1200000,
         jobOpenings: Number(formData.jobOpenings) || 15,
+        placementRate: String((formData as any).placementRate || '85%').trim() || '85%',
+        jobOpportunities: String((formData as any).jobOpportunitiesText || '')
+          .split(/[,\n]+/)
+          .map((t) => t.trim())
+          .filter(Boolean)
+          .map((title, idx) => ({ id: idx + 1, title, displayOrder: idx + 1 })),
         moduleCount: Number(formData.moduleCount) || 10,
         modulesCount: Number(formData.moduleCount) || 10,
         price: Number(formData.price) || 0,
@@ -290,7 +378,21 @@ export const CourseEditorModal: React.FC<CourseEditorModalProps> = ({
         trending: Boolean(formData.trending),
         popular: Boolean(formData.trending),
         learningOutcomes: formData.learningOutcomes || [],
+        responsibilities: (formData.learningOutcomes || []).map((text, idx) => ({
+          id: idx + 1,
+          responsibility: text,
+          displayOrder: idx + 1,
+        })),
         skills: formData.skills || [],
+        projects: ((formData as any).projects || []).map((p: any, idx: number) => ({
+          id: p.id || idx + 1,
+          title: p.title,
+          description: p.description,
+          difficulty: p.difficulty || 'Intermediate',
+          technologies: p.technologies || '',
+          projectUrl: p.projectUrl || '',
+          displayOrder: idx + 1,
+        })),
         status: targetStatus,
         published: targetStatus === 'PUBLISHED',
       };
@@ -859,6 +961,40 @@ export const CourseEditorModal: React.FC<CourseEditorModalProps> = ({
                   </label>
                 </div>
               </div>
+
+              {/* Placement Rate & Target Job Roles */}
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 pt-2 border-t border-gray-100">
+                <div>
+                  <label className="block text-xs font-bold text-gray-700 mb-1">
+                    Placement Rate
+                  </label>
+                  <input
+                    type="text"
+                    value={(formData as any).placementRate || ''}
+                    onChange={(e) => {
+                      setFormData({ ...formData, placementRate: e.target.value } as any);
+                      setIsDirty(true);
+                    }}
+                    className="w-full p-3 border border-gray-200 rounded-xl text-sm focus:border-lime-600 focus:outline-none"
+                    placeholder="e.g. 85%"
+                  />
+                </div>
+                <div className="sm:col-span-2">
+                  <label className="block text-xs font-bold text-gray-700 mb-1">
+                    Target Career Roles (comma-separated)
+                  </label>
+                  <input
+                    type="text"
+                    value={(formData as any).jobOpportunitiesText || ''}
+                    onChange={(e) => {
+                      setFormData({ ...formData, jobOpportunitiesText: e.target.value } as any);
+                      setIsDirty(true);
+                    }}
+                    className="w-full p-3 border border-gray-200 rounded-xl text-sm focus:border-lime-600 focus:outline-none"
+                    placeholder="e.g. Manual Testing, QA Engineer, Automation Tester"
+                  />
+                </div>
+              </div>
             </div>
           )}
 
@@ -989,6 +1125,93 @@ export const CourseEditorModal: React.FC<CourseEditorModalProps> = ({
                     </li>
                   ))}
                 </ul>
+              </div>
+
+              {/* Portfolio Projects */}
+              <div className="pt-3 border-t border-gray-100">
+                <label className="block text-xs font-bold text-gray-700 mb-2">
+                  Portfolio Projects
+                </label>
+                <div className="p-3.5 rounded-xl bg-gray-50 border border-gray-200/80 space-y-2.5 mb-3">
+                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
+                    <input
+                      type="text"
+                      value={newProject.title}
+                      onChange={(e) => setNewProject({ ...newProject, title: e.target.value })}
+                      placeholder="Project title (e.g. E-Commerce QA Suite)"
+                      className="sm:col-span-2 p-2.5 bg-white border border-gray-200 rounded-xl text-xs focus:border-lime-600 focus:outline-none"
+                    />
+                    <select
+                      value={newProject.difficulty}
+                      onChange={(e) => setNewProject({ ...newProject, difficulty: e.target.value })}
+                      className="p-2.5 bg-white border border-gray-200 rounded-xl text-xs focus:border-lime-600 focus:outline-none"
+                    >
+                      <option value="Beginner">Beginner</option>
+                      <option value="Intermediate">Intermediate</option>
+                      <option value="Advanced">Advanced</option>
+                    </select>
+                  </div>
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                    <input
+                      type="text"
+                      value={newProject.technologies}
+                      onChange={(e) => setNewProject({ ...newProject, technologies: e.target.value })}
+                      placeholder="Tech stack (e.g. React, Node, Docker)"
+                      className="p-2.5 bg-white border border-gray-200 rounded-xl text-xs focus:border-lime-600 focus:outline-none"
+                    />
+                    <input
+                      type="url"
+                      value={newProject.projectUrl}
+                      onChange={(e) => setNewProject({ ...newProject, projectUrl: e.target.value })}
+                      placeholder="Project URL (optional, e.g. https://github.com/...)"
+                      className="p-2.5 bg-white border border-gray-200 rounded-xl text-xs focus:border-lime-600 focus:outline-none"
+                    />
+                  </div>
+                  <div className="flex gap-2">
+                    <input
+                      type="text"
+                      value={newProject.description}
+                      onChange={(e) => setNewProject({ ...newProject, description: e.target.value })}
+                      placeholder="Short 1-line project description..."
+                      className="flex-1 p-2.5 bg-white border border-gray-200 rounded-xl text-xs focus:border-lime-600 focus:outline-none"
+                    />
+                    <button
+                      type="button"
+                      onClick={handleAddProject}
+                      className="px-4 py-2 bg-slate-800 text-white rounded-xl text-xs font-bold hover:bg-slate-700 shrink-0"
+                    >
+                      + Add Project
+                    </button>
+                  </div>
+                </div>
+
+                {((formData as any).projects || []).length > 0 && (
+                  <ul className="space-y-1.5">
+                    {((formData as any).projects || []).map((proj: any, pIdx: number) => (
+                      <li
+                        key={proj.id || pIdx}
+                        className="flex items-center justify-between gap-3 p-2.5 rounded-lg bg-white border border-gray-200 text-xs"
+                      >
+                        <div className="min-w-0">
+                          <span className="font-bold text-gray-900">{proj.title}</span>
+                          <span className="ml-2 text-[11px] font-semibold text-lime-700">
+                            {proj.difficulty}
+                          </span>
+                          {proj.technologies && (
+                            <span className="ml-2 text-gray-500">· {proj.technologies}</span>
+                          )}
+                        </div>
+                        <button
+                          type="button"
+                          onClick={() => handleRemoveProject(pIdx)}
+                          className="text-gray-400 hover:text-red-600 shrink-0"
+                        >
+                          <Trash2 className="w-3.5 h-3.5" />
+                        </button>
+                      </li>
+                    ))}
+                  </ul>
+                )}
               </div>
             </div>
           )}
