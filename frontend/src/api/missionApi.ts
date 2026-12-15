@@ -5,6 +5,12 @@ import { uploadToCloudinary } from '../services/cloudinaryService';
 
 const API_BASE = API_BASE_URL;
 
+export interface MissionMetric {
+  value: string;
+  label: string;
+  color?: 'navy' | 'lime' | 'cyan';
+}
+
 export interface MissionSectionData {
   imageUrl: string;
   altText: string;
@@ -12,20 +18,25 @@ export interface MissionSectionData {
   title: string;
   description1: string;
   description2: string;
+  metrics?: MissionMetric[];
 }
 
 export const DEFAULT_MISSION_DATA: MissionSectionData = {
   imageUrl: '/education-industry-mission.jpg',
   altText: 'Bridging the Gap Between Education and Industry',
-  eyebrow: 'OUR MISSION & FOUNDATION',
+  eyebrow: 'INDUSTRY ALIGNMENT',
   title: 'Bridging the Gap Between Education and Industry',
   description1:
-    'At InGage Technologies, we believe that quality education should go beyond theoretical knowledge. Our mission is to equip students with industry-relevant skills through structured training, practical learning, and technology-driven education.',
-  description2:
-    'We design and deliver career-focused training programs across emerging technology domains, connecting academic learning with current industry requirements. Our focus is on building technical capabilities, developing problem-solving skills, and preparing learners for evolving career opportunities.',
+    'We partner with 1,750+ colleges and enterprise hiring teams to deliver Centers of Excellence labs, live capstone projects, and placement readiness.',
+  description2: '',
+  metrics: [
+    { value: '1,750+', label: 'Partner Colleges', color: 'navy' },
+    { value: '75+', label: 'CoE Labs Built', color: 'lime' },
+    { value: '85%', label: 'Placement Rate', color: 'cyan' },
+  ],
 };
 
-const STORAGE_KEY = 'ingage_mission_section_data_v1';
+const STORAGE_KEY = 'ingage_mission_section_data_v2';
 const UPDATE_EVENT_NAME = 'ingage_mission_section_updated';
 
 function normalizeMissionImageUrl(url?: string): string {

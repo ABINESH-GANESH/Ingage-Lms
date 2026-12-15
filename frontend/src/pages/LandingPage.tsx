@@ -688,118 +688,51 @@ export function LandingPage({ onNavigate }: LandingPageProps) {
             {/* Right Content Column */}
             <ScrollReveal variant="fade-right" duration={800} delay={100} className="lg:col-span-7 space-y-6">
               {/* Eyebrow */}
-              <div className="flex items-center gap-2 text-xs font-bold text-[#172B4D] uppercase tracking-wider">
-                <Users className="w-4 h-4 text-[#8DB600]" />
-                <span>{mission.eyebrow || 'OUR MISSION & FOUNDATION'}</span>
+              <div className="font-mono text-xs font-semibold text-[#0284C7] uppercase tracking-[0.14em]">
+                {mission.eyebrow || 'INDUSTRY ALIGNMENT'}
               </div>
 
               {/* Heading */}
-              <h2 className="text-3xl sm:text-4xl lg:text-[42px] font-black text-[#172B4D] tracking-tight leading-[1.18]">
-                {mission.title ? (
-                  mission.title
-                ) : (
-                  <>
-                    Bridging the Gap Between <span className="text-[#8DB600]">Education</span> <span className="text-[#172B4D]">and Industry</span>
-                  </>
-                )}
+              <h2 className="font-heading text-3xl sm:text-4xl lg:text-[40px] font-bold text-[#172B4D] tracking-tight leading-[1.18]">
+                {mission.title || 'Bridging the Gap Between Education and Industry'}
               </h2>
 
-              {/* Paragraphs */}
-              <p className="text-sm sm:text-base text-slate-600 leading-relaxed font-normal">
+              {/* Concise Summary */}
+              <p className="text-sm sm:text-base text-slate-600 leading-relaxed font-normal max-w-2xl">
                 {mission.description1 ||
-                  'At InGage Technologies, we believe that quality education should go beyond theoretical knowledge. Our mission is to equip students with industry-relevant skills through structured training, practical learning, and technology-driven education.'}
-              </p>
-              <p className="text-sm sm:text-base text-slate-600 leading-relaxed font-normal">
-                {mission.description2 ||
-                  'We design and deliver career-focused training programs across emerging technology domains, connecting academic learning with current industry requirements. Our focus is on building technical capabilities, developing problem-solving skills, and preparing learners for evolving career opportunities.'}
+                  'We partner with 1,750+ colleges and enterprise hiring teams to deliver Centers of Excellence labs, live capstone projects, and placement readiness.'}
               </p>
 
-              {/* 3 Pillars - Attractive Cards with Accent Lines & Hover Polish */}
-              <div className="pt-6 border-t border-slate-100/90">
-                <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 lg:gap-5">
-                  {/* Card 1 */}
-                  <div className="relative p-5 rounded-2xl bg-gradient-to-b from-white to-slate-50/60 border border-slate-200/80 shadow-[0_2px_10px_rgba(0,0,0,0.03)] hover:shadow-[0_12px_28px_rgba(20,59,125,0.08)] hover:border-lime-300/80 hover:-translate-y-1 transition-all duration-300 group overflow-hidden flex flex-col justify-between">
-                    {/* Top Accent Gradient Line in InGage Logo Colors */}
-                    <div className="absolute top-0 left-0 right-0 h-1 bg-gradient-to-r from-[#143B7D] via-[#1E4E9E] to-[#8DB600] group-hover:h-1.5 transition-all duration-300" />
-
-                    <div>
-                      <div className="w-11 h-11 rounded-xl bg-lime-50 border border-lime-200/80 text-[#8DB600] flex items-center justify-center mb-3.5 group-hover:bg-[#143B7D] group-hover:text-white group-hover:scale-105 transition-all duration-300 shadow-2xs">
-                        <ShieldCheck className="w-5 h-5 transition-transform duration-300 group-hover:scale-110" />
+              {/* 3 Metric Cards */}
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 pt-2">
+                {(mission.metrics && mission.metrics.length > 0
+                  ? mission.metrics
+                  : [
+                      { value: '1,750+', label: 'Partner Colleges', color: 'navy' as const },
+                      { value: '75+', label: 'CoE Labs Built', color: 'lime' as const },
+                      { value: '85%', label: 'Placement Rate', color: 'cyan' as const },
+                    ]
+                ).map((stat, idx) => {
+                  const colorClass =
+                    stat.color === 'lime' || idx === 1
+                      ? 'text-[#8DB600]'
+                      : stat.color === 'cyan' || idx === 2
+                        ? 'text-[#0284C7]'
+                        : 'text-[#143B7D]';
+                  return (
+                    <div
+                      key={`${stat.label}-${idx}`}
+                      className="p-5 rounded-2xl bg-white border border-slate-200/80 shadow-2xs"
+                    >
+                      <div className={`font-heading text-2xl sm:text-3xl font-extrabold leading-tight ${colorClass}`}>
+                        {stat.value}
                       </div>
-                      <h4 className="text-[15px] sm:text-base font-bold text-slate-900 mb-2 leading-snug group-hover:text-[#143B7D] transition-colors">
-                        Industry-Aligned Curriculum
-                      </h4>
-                      <p className="text-xs sm:text-[13px] text-slate-500 leading-relaxed font-normal">
-                        Training content designed around current technologies, industry trends, and professional skill requirements.
-                      </p>
-                    </div>
-
-                    <div className="mt-4 pt-3 border-t border-slate-100/90 flex items-center justify-between">
-                      <span className="text-[11px] font-semibold tracking-wide text-[#143B7D] flex items-center gap-1.5">
-                        <span className="w-1.5 h-1.5 rounded-full bg-[#8DB600]" />
-                        Industry Standard
-                      </span>
-                      <div className="w-8 h-1 rounded-full bg-slate-200 group-hover:w-12 group-hover:bg-[#8DB600] transition-all duration-300" />
-                    </div>
-                  </div>
-
-                  {/* Card 2 */}
-                  <div className="relative p-5 rounded-2xl bg-gradient-to-b from-white to-slate-50/60 border border-slate-200/80 shadow-[0_2px_10px_rgba(0,0,0,0.03)] hover:shadow-[0_12px_28px_rgba(20,59,125,0.08)] hover:border-lime-300/80 hover:-translate-y-1 transition-all duration-300 group overflow-hidden flex flex-col justify-between">
-                    {/* Top Accent Gradient Line in InGage Logo Colors */}
-                    <div className="absolute top-0 left-0 right-0 h-1 bg-gradient-to-r from-[#143B7D] via-[#1E4E9E] to-[#8DB600] group-hover:h-1.5 transition-all duration-300" />
-
-                    <div>
-                      <div className="w-11 h-11 rounded-xl bg-lime-50 border border-lime-200/80 text-[#8DB600] flex items-center justify-center mb-3.5 group-hover:bg-[#143B7D] group-hover:text-white group-hover:scale-105 transition-all duration-300 shadow-2xs">
-                        <svg className="w-5 h-5 transition-transform duration-300 group-hover:scale-110" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                          <circle cx="12" cy="12" r="9" />
-                          <circle cx="12" cy="8.5" r="1.5" fill="currentColor" stroke="none" />
-                          <circle cx="8.5" cy="14" r="1.5" fill="currentColor" stroke="none" />
-                          <circle cx="15.5" cy="14" r="1.5" fill="currentColor" stroke="none" />
-                        </svg>
+                      <div className="text-xs sm:text-sm text-slate-500 font-medium mt-1">
+                        {stat.label}
                       </div>
-                      <h4 className="text-[15px] sm:text-base font-bold text-slate-900 mb-2 leading-snug group-hover:text-[#143B7D] transition-colors">
-                        Practical Skill Development
-                      </h4>
-                      <p className="text-xs sm:text-[13px] text-slate-500 leading-relaxed font-normal">
-                        Realistic use cases, practical exercises, and project-based learning to strengthen technical capabilities.
-                      </p>
                     </div>
-
-                    <div className="mt-4 pt-3 border-t border-slate-100/90 flex items-center justify-between">
-                      <span className="text-[11px] font-semibold tracking-wide text-[#143B7D] flex items-center gap-1.5">
-                        <span className="w-1.5 h-1.5 rounded-full bg-[#8DB600]" />
-                        Project Based
-                      </span>
-                      <div className="w-8 h-1 rounded-full bg-slate-200 group-hover:w-12 group-hover:bg-[#8DB600] transition-all duration-300" />
-                    </div>
-                  </div>
-
-                  {/* Card 3 */}
-                  <div className="relative p-5 rounded-2xl bg-gradient-to-b from-white to-slate-50/60 border border-slate-200/80 shadow-[0_2px_10px_rgba(0,0,0,0.03)] hover:shadow-[0_12px_28px_rgba(20,59,125,0.08)] hover:border-lime-300/80 hover:-translate-y-1 transition-all duration-300 group overflow-hidden flex flex-col justify-between">
-                    {/* Top Accent Gradient Line in InGage Logo Colors */}
-                    <div className="absolute top-0 left-0 right-0 h-1 bg-gradient-to-r from-[#143B7D] via-[#1E4E9E] to-[#8DB600] group-hover:h-1.5 transition-all duration-300" />
-
-                    <div>
-                      <div className="w-11 h-11 rounded-xl bg-lime-50 border border-lime-200/80 text-[#8DB600] flex items-center justify-center mb-3.5 group-hover:bg-[#143B7D] group-hover:text-white group-hover:scale-105 transition-all duration-300 shadow-2xs">
-                        <Rocket className="w-5 h-5 transition-transform duration-300 group-hover:scale-110" />
-                      </div>
-                      <h4 className="text-[15px] sm:text-base font-bold text-slate-900 mb-2 leading-snug group-hover:text-[#143B7D] transition-colors">
-                        Career-Focused Training
-                      </h4>
-                      <p className="text-xs sm:text-[13px] text-slate-500 leading-relaxed font-normal">
-                        Structured learning pathways that help students develop relevant skills and prepare for industry opportunities.
-                      </p>
-                    </div>
-
-                    <div className="mt-4 pt-3 border-t border-slate-100/90 flex items-center justify-between">
-                      <span className="text-[11px] font-semibold tracking-wide text-[#143B7D] flex items-center gap-1.5">
-                        <span className="w-1.5 h-1.5 rounded-full bg-[#8DB600]" />
-                        Job Ready
-                      </span>
-                      <div className="w-8 h-1 rounded-full bg-slate-200 group-hover:w-12 group-hover:bg-[#8DB600] transition-all duration-300" />
-                    </div>
-                  </div>
-                </div>
+                  );
+                })}
               </div>
             </ScrollReveal>
           </div>

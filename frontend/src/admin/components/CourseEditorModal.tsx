@@ -482,7 +482,7 @@ export const CourseEditorModal: React.FC<CourseEditorModalProps> = ({
             </div>
             <div className="min-w-0">
               <div className="flex items-center gap-2 flex-wrap">
-                <h2 className="text-base sm:text-xl font-bold tracking-tight truncate">
+                <h2 className="text-base sm:text-xl font-bold text-white tracking-tight truncate">
                   Edit Course Content
                 </h2>
                 <span

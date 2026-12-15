@@ -474,13 +474,13 @@ export const AdminSettingsPage: React.FC<AdminSettingsPageProps> = ({
   return (
     <div className="space-y-6 max-w-6xl mx-auto pb-12">
       {/* Top Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 pb-4 border-b border-slate-800">
+      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 pb-4 border-b border-slate-200">
         <div>
-          <h1 className="text-2xl font-bold text-white tracking-tight flex items-center gap-2.5">
-            <Settings className="w-7 h-7 text-emerald-400" />
+          <h1 className="text-2xl font-bold text-[#172B4D] tracking-tight flex items-center gap-2.5">
+            <Settings className="w-7 h-7 text-[#8DB600]" />
             Settings
           </h1>
-          <p className="text-sm text-slate-400 mt-1">
+          <p className="text-sm text-slate-600 mt-1">
             Manage your LMS platform configuration, account preferences, and system settings.
           </p>
         </div>
@@ -488,9 +488,9 @@ export const AdminSettingsPage: React.FC<AdminSettingsPageProps> = ({
         <button
           onClick={loadSettings}
           disabled={loading || saving}
-          className="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl bg-slate-800/80 hover:bg-slate-700/80 text-slate-300 hover:text-white border border-slate-700/80 text-sm font-medium transition-colors shadow-sm disabled:opacity-50 cursor-pointer self-start sm:self-auto"
+          className="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl bg-white hover:bg-slate-50 text-[#172B4D] border border-slate-300 text-sm font-medium transition-colors shadow-2xs disabled:opacity-50 cursor-pointer self-start sm:self-auto"
         >
-          <RefreshCw className={`w-4 h-4 ${loading ? 'animate-spin text-emerald-400' : ''}`} />
+          <RefreshCw className={`w-4 h-4 ${loading ? 'animate-spin text-[#8DB600]' : 'text-[#143B7D]'}`} />
           Refresh
         </button>
       </div>

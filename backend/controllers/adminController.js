@@ -463,7 +463,7 @@ function formatUnifiedCourse(item, type = 'course') {
 
   const rawOpenings = item.jobOpenings;
   const jobOpenings = typeof rawOpenings === 'number' ? rawOpenings : (parseInt(rawOpenings, 10) || 120);
-  const img = item.imageUrl || item.thumbnail || 'https://images.unsplash.com/photo-1517245386807-bb43f82c33c4?w=600&auto=format&fit=crop&q=60';
+  const img = item.imageUrl || item.thumbnail || '';
 
   return {
     id,
@@ -740,8 +740,8 @@ exports.updateAdminCourse = async (req, res, next) => {
         level: body.level !== undefined ? body.level : (body.difficultyLevel || career.level),
         duration: body.duration !== undefined ? body.duration : career.duration,
         durationMonths: body.durationMonths !== undefined ? Number(body.durationMonths) : career.durationMonths,
-        imageUrl: body.imageUrl || body.thumbnail || career.imageUrl,
-        thumbnail: body.imageUrl || body.thumbnail || career.thumbnail,
+        imageUrl: body.imageUrl !== undefined ? body.imageUrl : (body.thumbnail !== undefined ? body.thumbnail : career.imageUrl),
+        thumbnail: body.thumbnail !== undefined ? body.thumbnail : (body.imageUrl !== undefined ? body.imageUrl : career.thumbnail),
         imagePublicId: body.imagePublicId !== undefined ? body.imagePublicId : career.imagePublicId,
         icon: body.icon || body.iconName || career.icon,
         iconName: body.iconName || body.icon || career.iconName,

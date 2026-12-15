@@ -1206,7 +1206,7 @@ export function AdminSocialProofPage({ onNavigate, onShowToast }: AdminSocialPro
 
                   <div className="sm:col-span-2">
                     <label className="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1">
-                      Paragraph #1
+                      Summary Description
                     </label>
                     <textarea
                       rows={3}
@@ -1218,18 +1218,53 @@ export function AdminSocialProofPage({ onNavigate, onShowToast }: AdminSocialPro
                     />
                   </div>
 
-                  <div className="sm:col-span-2">
-                    <label className="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1">
-                      Paragraph #2
+                  {/* 3 Metric Cards Editor */}
+                  <div className="sm:col-span-2 pt-2 border-t border-slate-100">
+                    <label className="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-2.5">
+                      3 Highlight Metric Cards
                     </label>
-                    <textarea
-                      rows={3}
-                      value={missionData.description2}
-                      onChange={(e) =>
-                        setMissionData({ ...missionData, description2: e.target.value })
-                      }
-                      className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-xs sm:text-sm text-slate-900 focus:outline-none focus:border-indigo-500"
-                    />
+                    <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                      {(missionData.metrics && missionData.metrics.length > 0
+                        ? missionData.metrics
+                        : DEFAULT_MISSION_DATA.metrics || []
+                      ).map((metric, idx) => (
+                        <div
+                          key={idx}
+                          className="p-3 rounded-xl bg-slate-50 border border-slate-200/80 space-y-2"
+                        >
+                          <input
+                            type="text"
+                            value={metric.value}
+                            onChange={(e) => {
+                              const current = [
+                                ...(missionData.metrics && missionData.metrics.length > 0
+                                  ? missionData.metrics
+                                  : DEFAULT_MISSION_DATA.metrics || []),
+                              ];
+                              current[idx] = { ...current[idx], value: e.target.value };
+                              setMissionData({ ...missionData, metrics: current });
+                            }}
+                            placeholder="e.g. 1,750+"
+                            className="w-full px-2.5 py-1.5 bg-white rounded-lg border border-slate-200 text-sm font-bold text-slate-900 focus:outline-none focus:border-indigo-500"
+                          />
+                          <input
+                            type="text"
+                            value={metric.label}
+                            onChange={(e) => {
+                              const current = [
+                                ...(missionData.metrics && missionData.metrics.length > 0
+                                  ? missionData.metrics
+                                  : DEFAULT_MISSION_DATA.metrics || []),
+                              ];
+                              current[idx] = { ...current[idx], label: e.target.value };
+                              setMissionData({ ...missionData, metrics: current });
+                            }}
+                            placeholder="e.g. Partner Colleges"
+                            className="w-full px-2.5 py-1.5 bg-white rounded-lg border border-slate-200 text-xs text-slate-700 focus:outline-none focus:border-indigo-500"
+                          />
+                        </div>
+                      ))}
+                    </div>
                   </div>
                 </div>
 

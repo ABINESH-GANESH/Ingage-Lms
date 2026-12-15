@@ -785,12 +785,14 @@ export function CareerDetailPage({
             {/* Right Hero Image with 3 Stats Overlay */}
             <ScrollReveal variant="fade-right" delay={120} duration={800} className="lg:col-span-5">
               <div className="relative rounded-3xl overflow-hidden shadow-sm border border-gray-200/80 bg-gray-100 aspect-4/3 w-full">
-                <img
-                  src={getAccessibleImageUrl(career.imageUrl) || career.imageUrl}
-                  alt={career.title}
-                  referrerPolicy="no-referrer"
-                  className="w-full h-full object-cover"
-                />
+                {(getAccessibleImageUrl(career.imageUrl) || career.imageUrl) && (
+                  <img
+                    src={getAccessibleImageUrl(career.imageUrl) || career.imageUrl}
+                    alt={career.title}
+                    referrerPolicy="no-referrer"
+                    className="w-full h-full object-cover"
+                  />
+                )}
                 {/* Dark gradient bottom banner */}
                 <div className="absolute bottom-0 left-0 right-0 bg-gradient-to-t from-black/85 via-black/55 to-transparent p-5 sm:p-6 text-white">
                   <div className="grid grid-cols-3 gap-2 text-center">

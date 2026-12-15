@@ -167,7 +167,7 @@ export const JobRoleCourseCard: React.FC<JobRoleCourseCardProps> = ({
   const imageSource = course.imageUrl || course.thumbnail;
   const resolvedImageUrl = imageSource
     ? getAccessibleImageUrl(imageSource)
-    : 'https://images.unsplash.com/photo-1517245386807-bb43f82c33c4?w=600&auto=format&fit=crop&q=60';
+    : '';
 
   // Status computation for Admin
   const isPublished =
@@ -203,7 +203,7 @@ export const JobRoleCourseCard: React.FC<JobRoleCourseCardProps> = ({
       <div>
         {/* Thumbnail Container */}
         <div className="relative h-48 w-full overflow-hidden bg-gray-100">
-          {!imageError ? (
+          {resolvedImageUrl && !imageError ? (
             <img
               src={resolvedImageUrl}
               alt={course.title}
@@ -212,12 +212,7 @@ export const JobRoleCourseCard: React.FC<JobRoleCourseCardProps> = ({
               className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
             />
           ) : (
-            <div className="w-full h-full flex flex-col items-center justify-center bg-gradient-to-br from-lime-50 to-emerald-100 text-lime-700">
-              <BookOpen className="w-12 h-12 mb-2 opacity-60" />
-              <span className="text-xs font-bold uppercase tracking-wider">
-                {course.category || 'Career Compass'}
-              </span>
-            </div>
+            <div className="w-full h-full bg-gray-100" />
           )}
 
           {/* Top-Right Badges & Actions */}

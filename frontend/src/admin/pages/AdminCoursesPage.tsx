@@ -306,36 +306,6 @@ export const AdminCoursesPage: React.FC<AdminCoursesPageProps> = ({
             <Briefcase className="w-4 h-4 text-indigo-600" />
             <span>Related Jobs & Milestones</span>
           </button>
-
-          <button
-            id="admin-create-course-btn"
-            onClick={() => {
-              // Open modal with empty course template
-              setEditingCourse({
-                id: '',
-                title: '',
-                slug: '',
-                description: '',
-                category: 'Career Compass Pathway',
-                level: 'Beginner',
-                duration: '6 months',
-                durationMonths: 6,
-                imageUrl: 'https://images.unsplash.com/photo-1517245386807-bb43f82c33c4?w=600&auto=format&fit=crop&q=60',
-                thumbnail: 'https://images.unsplash.com/photo-1517245386807-bb43f82c33c4?w=600&auto=format&fit=crop&q=60',
-                minimumSalary: 600000,
-                maximumSalary: 1200000,
-                jobOpenings: 15,
-                moduleCount: 10,
-                trending: false,
-                status: 'DRAFT',
-              });
-              setIsEditorOpen(true);
-            }}
-            className="flex items-center gap-2 px-5 py-2.5 bg-lime-600 hover:bg-lime-700 text-white font-bold text-xs sm:text-sm rounded-2xl transition-all shadow-xs cursor-pointer active:scale-95"
-          >
-            <Plus className="w-4 h-4" />
-            <span>+ Add New Course</span>
-          </button>
         </div>
       </div>
 
