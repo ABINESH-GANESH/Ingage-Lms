@@ -263,8 +263,8 @@ export const CourseJobsModal: React.FC<CourseJobsModalProps> = ({
                 onClick={handleOpenCreateForm}
                 className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold shadow-xs transition cursor-pointer"
               >
-                <Plus className="w-4 h-4" />
-                <span>+ Add Related Job</span>
+                <Plus className="w-4 h-4 shrink-0" />
+                <span className="whitespace-nowrap">Add Related Job</span>
               </button>
             )}
           </div>
@@ -511,8 +511,8 @@ export const CourseJobsModal: React.FC<CourseJobsModalProps> = ({
                 onClick={handleOpenCreateForm}
                 className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold transition shadow-xs cursor-pointer"
               >
-                <Plus className="w-4 h-4" />
-                <span>+ Add First Job</span>
+                <Plus className="w-4 h-4 shrink-0" />
+                <span className="whitespace-nowrap">Add First Job</span>
               </button>
             </div>
           ) : (

@@ -2100,8 +2100,8 @@ export const AdminCareersPage: React.FC<AdminCareersPageProps> = ({
                       onClick={() => setIsFormPickerOpen(true)}
                       className="flex items-center gap-1.5 px-3 py-1.5 bg-green-600 hover:bg-green-700 text-white text-xs font-semibold rounded-xl transition cursor-pointer shadow-xs"
                     >
-                      <Plus className="w-3.5 h-3.5" />
-                      <span>+ Add Course</span>
+                      <Plus className="w-3.5 h-3.5 shrink-0" />
+                      <span>Add Course</span>
                     </button>
                   )}
                 </div>

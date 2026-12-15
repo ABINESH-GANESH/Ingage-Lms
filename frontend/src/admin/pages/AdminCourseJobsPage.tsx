@@ -272,8 +272,8 @@ export const AdminCourseJobsPage: React.FC<AdminCourseJobsPageProps> = ({
             onClick={handleOpenCreateForm}
             className="flex items-center gap-2 px-4 py-2 bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-xs rounded-xl shadow-xs transition cursor-pointer"
           >
-            <Plus className="w-4 h-4" />
-            <span>+ Add Related Job</span>
+            <Plus className="w-4 h-4 shrink-0" />
+            <span className="whitespace-nowrap">Add Related Job</span>
           </button>
         </div>
       </div>
