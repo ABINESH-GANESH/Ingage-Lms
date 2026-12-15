@@ -77,10 +77,10 @@ function buildCloudinaryQualityUrl(rawUrl: string | undefined, tier: VideoQualit
 
     const transform =
       tier === '360p'
-        ? 'q_auto:low,h_360,c_limit,br_380k,vc_auto'
+        ? 'q_auto:low,h_360,c_limit'
         : tier === '480p'
-        ? 'q_auto:eco,h_480,c_limit,br_750k,vc_auto'
-        : 'q_auto:good,h_720,c_limit,vc_auto';
+        ? 'q_auto:eco,h_480,c_limit'
+        : 'q_auto:good,h_720,c_limit';
 
     const [prefix, rest] = u.pathname.split('/video/upload/');
     u.pathname = `${prefix}/video/upload/${transform}/${rest}`;
@@ -164,14 +164,18 @@ export const VideoWithTranscript: React.FC<VideoWithTranscriptProps> = ({
   const [playbackRate, setPlaybackRate] = useState<number>(1);
   const [qualityMode, setQualityMode] = useState<VideoQualityMode>('auto');
   const [autoTier, setAutoTier] = useState<VideoQualityTier>(() => detectNetworkQualityTier());
+  const [videoLoadError, setVideoLoadError] = useState<boolean>(false);
+  const [retryNonce, setRetryNonce] = useState<number>(0);
   const pendingResumeRef = useRef<{ time: number; shouldPlay: boolean } | null>(null);
   const bufferingTimerRef = useRef<number | null>(null);
 
   const activeQualityTier: VideoQualityTier = qualityMode === 'auto' ? autoTier : qualityMode;
-  const effectiveVideoUrl = useMemo(
-    () => buildCloudinaryQualityUrl(videoUrl, activeQualityTier),
-    [videoUrl, activeQualityTier]
-  );
+  const effectiveVideoUrl = useMemo(() => {
+    const base = buildCloudinaryQualityUrl(videoUrl, activeQualityTier);
+    if (!base || retryNonce === 0) return base;
+    const sep = base.includes('?') ? '&' : '?';
+    return `${base}${sep}_r=${retryNonce}`;
+  }, [videoUrl, activeQualityTier, retryNonce]);
 
   // React to live network changes while in Auto mode
   useEffect(() => {
@@ -197,6 +201,7 @@ export const VideoWithTranscript: React.FC<VideoWithTranscriptProps> = ({
   }, [qualityMode, videoRef]);
 
   const handleQualitySelect = (nextMode: VideoQualityMode) => {
+    setVideoLoadError(false);
     if (videoRef.current) {
       pendingResumeRef.current = {
         time: videoRef.current.currentTime || currentTime || 0,
@@ -207,6 +212,22 @@ export const VideoWithTranscript: React.FC<VideoWithTranscriptProps> = ({
     if (nextMode === 'auto') {
       setAutoTier(detectNetworkQualityTier());
     }
+  };
+
+  const handleVideoMediaError = () => {
+    clearBufferingTimer();
+    if (activeQualityTier !== 'original') {
+      // Transformed quality timed out or failed — fall back to original immediately
+      if (videoRef.current) {
+        pendingResumeRef.current = {
+          time: videoRef.current.currentTime || currentTime || 0,
+          shouldPlay: true,
+        };
+      }
+      setQualityMode('original');
+      return;
+    }
+    setVideoLoadError(true);
   };
 
   const clearBufferingTimer = useCallback(() => {
@@ -541,6 +562,7 @@ export const VideoWithTranscript: React.FC<VideoWithTranscriptProps> = ({
                     onPlaying={clearBufferingTimer}
                     onCanPlay={clearBufferingTimer}
                     onWaiting={handleVideoWaiting}
+                    onError={handleVideoMediaError}
                     onEnded={onVideoEnded}
                     className="w-full h-full object-contain select-none"
                   >
@@ -554,6 +576,26 @@ export const VideoWithTranscript: React.FC<VideoWithTranscriptProps> = ({
                       />
                     )}
                   </video>
+                  {videoLoadError && (
+                    <div className="absolute inset-0 bg-slate-950/90 flex flex-col items-center justify-center p-6 text-center text-white z-20">
+                      <AlertCircle className="w-8 h-8 text-amber-400 mb-2" />
+                      <p className="text-sm font-semibold mb-1">Video connection timed out</p>
+                      <p className="text-xs text-slate-300 mb-4 max-w-xs">
+                        Your network connection to the video server timed out. Click below to retry.
+                      </p>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setVideoLoadError(false);
+                          setRetryNonce((n) => n + 1);
+                        }}
+                        className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-[#8CC63F] hover:bg-[#7BB332] text-[#071E3E] text-xs font-bold cursor-pointer transition-colors"
+                      >
+                        <RefreshCw className="w-3.5 h-3.5" />
+                        <span>Retry Video</span>
+                      </button>
+                    </div>
+                  )}
                   {videoOverlay}
                 </>
               )}
