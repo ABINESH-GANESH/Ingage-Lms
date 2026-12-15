@@ -63,6 +63,7 @@ export const AdminCourseJobsPage: React.FC<AdminCourseJobsPageProps> = ({
   const [minEligibilityPercentage, setMinEligibilityPercentage] = useState(15);
   const [applicationLink, setApplicationLink] = useState('');
   const [active, setActive] = useState(true);
+  const [formCourseId, setFormCourseId] = useState('');
 
   // Load all courses on mount
   useEffect(() => {
@@ -115,6 +116,7 @@ export const AdminCourseJobsPage: React.FC<AdminCourseJobsPageProps> = ({
 
   const handleOpenCreateForm = () => {
     setEditingJob(null);
+    setFormCourseId(selectedCourseId);
     setTitle('');
     setCompany('InGage Partner Enterprise');
     setDescription('');
@@ -132,6 +134,7 @@ export const AdminCourseJobsPage: React.FC<AdminCourseJobsPageProps> = ({
 
   const handleOpenEditForm = (job: CourseJobData) => {
     setEditingJob(job);
+    setFormCourseId(String((job as any).courseId || selectedCourseId));
     setTitle(job.title || '');
     setCompany(job.company || '');
     setDescription(job.description || '');
@@ -149,7 +152,8 @@ export const AdminCourseJobsPage: React.FC<AdminCourseJobsPageProps> = ({
 
   const handleSaveJob = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!selectedCourseId) {
+    const targetCourseId = formCourseId || selectedCourseId;
+    if (!targetCourseId) {
       if (onShowToast) onShowToast('Please select a course first.', 'error');
       return;
     }
@@ -187,15 +191,22 @@ export const AdminCourseJobsPage: React.FC<AdminCourseJobsPageProps> = ({
       setSaving(true);
       if (editingJob) {
         const jobId = editingJob.id || editingJob._id || '';
-        await updateAdminCourseJob(selectedCourseId, jobId, payload);
+        await updateAdminCourseJob(targetCourseId, jobId, {
+          ...payload,
+          targetCourseId,
+        } as any);
         if (onShowToast) onShowToast('Job updated successfully.', 'success');
       } else {
-        await createAdminCourseJob(selectedCourseId, payload);
+        await createAdminCourseJob(targetCourseId, payload);
         if (onShowToast) onShowToast('Job opportunity created successfully.', 'success');
       }
       setIsFormOpen(false);
       setEditingJob(null);
-      await loadJobsForCourse(selectedCourseId);
+      if (targetCourseId !== selectedCourseId) {
+        setSelectedCourseId(targetCourseId);
+      } else {
+        await loadJobsForCourse(selectedCourseId);
+      }
     } catch (err: any) {
       const msg = err?.response?.data?.message || err?.message || 'Failed to save job.';
       if (onShowToast) onShowToast(msg, 'error');
@@ -367,6 +378,27 @@ export const AdminCourseJobsPage: React.FC<AdminCourseJobsPageProps> = ({
           </div>
 
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <div className="md:col-span-2">
+              <label className="block text-xs font-bold text-gray-700 mb-1">
+                Suitable Course <span className="text-rose-500">*</span>
+              </label>
+              <select
+                value={formCourseId || selectedCourseId}
+                onChange={(e) => setFormCourseId(e.target.value)}
+                required
+                className="w-full px-3.5 py-2 text-xs bg-white border border-gray-300 rounded-xl focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-600 outline-none font-medium text-gray-800"
+              >
+                {courses.map((c) => {
+                  const idVal = String(c.id || c._id || c.slug);
+                  return (
+                    <option key={idVal} value={idVal}>
+                      {c.title} {c.category ? `(${c.category})` : ''}
+                    </option>
+                  );
+                })}
+              </select>
+            </div>
+
             <div>
               <label className="block text-xs font-bold text-gray-700 mb-1">
                 Job Title <span className="text-rose-500">*</span>

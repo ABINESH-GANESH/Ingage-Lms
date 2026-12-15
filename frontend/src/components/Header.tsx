@@ -54,6 +54,7 @@ export function Header({ currentPath, onNavigate, currentUser: propUser, onOpenA
   const [isDropdownOpen, setIsDropdownOpen] = useState(false);
   const [coursesMenuOpen, setCoursesMenuOpen] = useState(false);
   const [userMenuOpen, setUserMenuOpen] = useState(false);
+  const [profileSubmenuOpen, setProfileSubmenuOpen] = useState(false);
   const [mobileNavOpen, setMobileNavOpen] = useState(false);
   const [mobileSearchOpen, setMobileSearchOpen] = useState(false);
   const [isMac, setIsMac] = useState(false);
@@ -747,17 +748,24 @@ export function Header({ currentPath, onNavigate, currentUser: propUser, onOpenA
                   {/* Section 1: Profile, Certificates, Download Center */}
                   <div className="px-2">
                     <button
-                      onClick={() => {
-                        setUserMenuOpen(false);
-                        onNavigate('/profile');
-                      }}
-                      className="w-full text-left px-3 py-1.5 rounded-lg text-sm font-medium text-gray-800 hover:bg-gray-50 flex items-center gap-3 transition-colors cursor-pointer"
+                      type="button"
+                      aria-expanded={profileSubmenuOpen}
+                      onClick={() => setProfileSubmenuOpen((prev) => !prev)}
+                      className="w-full text-left px-3 py-1.5 rounded-lg text-sm font-medium text-gray-800 hover:bg-gray-50 flex items-center justify-between gap-2 transition-colors cursor-pointer"
                     >
-                      <User className="w-4 h-4 text-gray-700" />
-                      <span>My Learning & Profile</span>
+                      <span className="flex items-center gap-3">
+                        <User className="w-4 h-4 text-gray-700" />
+                        <span>My Learning & Profile</span>
+                      </span>
+                      <ChevronDown
+                        className={`w-4 h-4 text-gray-500 transition-transform duration-200 ${
+                          profileSubmenuOpen ? 'rotate-180 text-[#143B7D]' : ''
+                        }`}
+                      />
                     </button>
 
-                    <div className="pl-6 space-y-0.5 mt-0.5">
+                    {profileSubmenuOpen && (
+                      <div className="pl-6 space-y-0.5 mt-0.5">
                       <button
                         onClick={() => {
                           setUserMenuOpen(false);
@@ -811,7 +819,8 @@ export function Header({ currentPath, onNavigate, currentUser: propUser, onOpenA
                         <CreditCard className="w-3.5 h-3.5 text-gray-500" />
                         <span>Payment History</span>
                       </button>
-                    </div>
+                      </div>
+                    )}
                   </div>
 
                   {/* Divider */}

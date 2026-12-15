@@ -520,7 +520,17 @@ exports.createCourseJob = async (req, res, next) => {
       applicationLink,
       active,
       published,
+      targetCourseId,
     } = req.body;
+
+    if (targetCourseId) {
+      const targetCourse = await resolveCourseOrCareer(targetCourseId);
+      if (targetCourse) {
+        job.courseId = String(targetCourse._id);
+        job.courseTitle = targetCourse.title;
+        job.courseSlug = targetCourse.slug || '';
+      }
+    }
 
     if (!title || !title.trim()) {
       return res.status(400).json({ success: false, message: 'Job title is required.' });
@@ -597,7 +607,17 @@ exports.updateCourseJob = async (req, res, next) => {
       applicationLink,
       active,
       published,
+      targetCourseId,
     } = req.body;
+
+    if (targetCourseId) {
+      const targetCourse = await resolveCourseOrCareer(targetCourseId);
+      if (targetCourse) {
+        job.courseId = String(targetCourse._id);
+        job.courseTitle = targetCourse.title;
+        job.courseSlug = targetCourse.slug || '';
+      }
+    }
 
     if (title !== undefined) job.title = String(title).trim();
     if (company !== undefined) job.company = String(company).trim();
