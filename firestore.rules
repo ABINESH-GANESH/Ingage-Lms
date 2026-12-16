@@ -47,6 +47,16 @@ service cloud.firestore {
     //   - completedAt, createdAt, updatedAt: timestamp|string|null (optional, createdAt immutable)
     //   - pointsEarned: number (optional, 0..100000)
     //
+    // Public Catalog Collections (Public read, Admin/Instructor write):
+    //   - courses/{courseId}, careers/{careerId}, credentialCourses/{id},
+    //     categories/{categoryId}, course_jobs/{jobId}, domain_flow_config/{configId},
+    //     programs/{programId}, projects/{projectId}, opportunities/{opportunityId},
+    //     announcements/{announcementId}, reviews/{reviewId}, quizzes/{quizId},
+    //     quizQuestions/{questionId}
+    //
+    // Collection: contact_enquiries/{enquiryId}
+    //   - Public create (validated), Admin-only read/update/delete (PII protected)
+    //
     // ===============================================================
 
     // Helper functions
@@ -127,6 +137,79 @@ service cloud.firestore {
         data[field] == null ||
         data[field] is timestamp ||
         (data[field] is string && data[field].size() <= 64);
+    }
+
+    function isValidEmail(email) {
+      return email is string &&
+        email.size() >= 5 &&
+        email.size() <= 254 &&
+        email.matches('^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\\.[a-zA-Z]{2,}$');
+    }
+
+    function isValidCatalogItem(data) {
+      return data is map &&
+        isValidOptionalString(data, 'title', 300) &&
+        isValidOptionalString(data, 'name', 300) &&
+        isValidOptionalString(data, 'slug', 200) &&
+        isValidOptionalString(data, 'description', 50000) &&
+        isValidOptionalBool(data, 'active') &&
+        isValidOptionalBool(data, 'isActive') &&
+        isValidOptionalBool(data, 'published') &&
+        isValidOptionalBool(data, 'isPublished') &&
+        isValidOptionalDateField(data, 'createdAt') &&
+        isValidOptionalDateField(data, 'updatedAt');
+    }
+
+    function isValidReview(data) {
+      return data.keys().hasOnly([
+          '_id', 'id', 'course', 'student', 'rating', 'comment',
+          'isApproved', 'createdAt', 'updatedAt'
+        ]) &&
+        data.keys().hasAll(['course', 'student', 'rating']) &&
+        data.course is string && data.course.size() >= 1 && data.course.size() <= 128 &&
+        data.student is string && data.student.size() >= 1 && data.student.size() <= 128 &&
+        data.rating is number && data.rating >= 1 && data.rating <= 5 &&
+        isValidOptionalString(data, '_id', 128) &&
+        isValidOptionalString(data, 'id', 128) &&
+        isValidOptionalString(data, 'comment', 5000) &&
+        isValidOptionalBool(data, 'isApproved') &&
+        isValidOptionalDateField(data, 'createdAt') &&
+        isValidOptionalDateField(data, 'updatedAt');
+    }
+
+    function areReviewImmutableFieldsUnchanged() {
+      return request.resource.data.student == resource.data.student &&
+        request.resource.data.course == resource.data.course &&
+        (!('createdAt' in resource.data) || ('createdAt' in request.resource.data && request.resource.data.createdAt == resource.data.createdAt));
+    }
+
+    function isValidContactEnquiry(data) {
+      return data.keys().hasOnly([
+          '_id', 'id', 'enquiryCategory', 'fullName', 'email',
+          'countryCode', 'phone', 'roleType', 'organization',
+          'interestedCourse', 'participants', 'message',
+          'attachmentUrl', 'attachmentName', 'attachmentSize',
+          'status', 'createdAt', 'updatedAt'
+        ]) &&
+        data.keys().hasAll(['fullName', 'email', 'phone', 'message']) &&
+        data.fullName is string && data.fullName.size() >= 1 && data.fullName.size() <= 200 &&
+        isValidEmail(data.email) &&
+        data.phone is string && data.phone.size() >= 3 && data.phone.size() <= 32 &&
+        data.message is string && data.message.size() >= 1 && data.message.size() <= 10000 &&
+        (!('status' in data) || data.status == 'NEW') &&
+        isValidOptionalString(data, '_id', 128) &&
+        isValidOptionalString(data, 'id', 128) &&
+        isValidOptionalString(data, 'enquiryCategory', 128) &&
+        isValidOptionalString(data, 'countryCode', 16) &&
+        isValidOptionalString(data, 'roleType', 64) &&
+        isValidOptionalString(data, 'organization', 200) &&
+        isValidOptionalString(data, 'interestedCourse', 200) &&
+        isValidOptionalString(data, 'participants', 64) &&
+        isValidOptionalUrl(data, 'attachmentUrl', 2048) &&
+        isValidOptionalString(data, 'attachmentName', 256) &&
+        isValidOptionalNumber(data, 'attachmentSize', 0, 52428800) &&
+        isValidOptionalDateField(data, 'createdAt') &&
+        isValidOptionalDateField(data, 'updatedAt');
     }
 
     function isValidLesson(data, courseId) {
@@ -363,6 +446,151 @@ service cloud.firestore {
           isAdmin()
         ) && isValidActivityProgress(request.resource.data);
       allow delete: if isAdmin();
+    }
+
+    // 12. Public Catalog Collections (Public read; Admin write)
+    match /careers/{careerId} {
+      allow read: if true;
+      allow create, update: if isAdmin() && isValidCatalogItem(request.resource.data);
+      allow delete: if isAdmin();
+    }
+
+    match /credentialCourses/{credentialCourseId} {
+      allow read: if true;
+      allow create, update: if isAdmin() && isValidCatalogItem(request.resource.data);
+      allow delete: if isAdmin();
+    }
+
+    match /categories/{categoryId} {
+      allow read: if true;
+      allow create, update: if isAdmin() && isValidCatalogItem(request.resource.data);
+      allow delete: if isAdmin();
+    }
+
+    match /course_jobs/{jobId} {
+      allow read: if true;
+      allow create, update: if isAdmin() && isValidCatalogItem(request.resource.data);
+      allow delete: if isAdmin();
+    }
+
+    match /domain_flow_config/{configId} {
+      allow read: if true;
+      allow create, update: if isAdmin() && isValidCatalogItem(request.resource.data);
+      allow delete: if isAdmin();
+    }
+
+    match /programs/{programId} {
+      allow read: if true;
+      allow create, update: if isAdmin() && isValidCatalogItem(request.resource.data);
+      allow delete: if isAdmin();
+    }
+
+    match /projects/{projectId} {
+      allow read: if true;
+      allow create, update: if isAdmin() && isValidCatalogItem(request.resource.data);
+      allow delete: if isAdmin();
+    }
+
+    match /opportunities/{opportunityId} {
+      allow read: if true;
+      allow create, update: if isAdmin() && isValidCatalogItem(request.resource.data);
+      allow delete: if isAdmin();
+    }
+
+    // 13. Announcements, Quizzes & Quiz Questions (Public read; Admin/Instructor write)
+    match /announcements/{announcementId} {
+      allow read: if true;
+      allow create, update: if (isAdmin() || isInstructor()) && isValidCatalogItem(request.resource.data);
+      allow delete: if isAdmin() || isInstructor();
+    }
+
+    match /quizzes/{quizId} {
+      allow read: if true;
+      allow create, update: if (isAdmin() || isInstructor()) && isValidCatalogItem(request.resource.data);
+      allow delete: if isAdmin() || isInstructor();
+    }
+
+    match /quizQuestions/{questionId} {
+      allow read: if true;
+      allow create, update: if (isAdmin() || isInstructor()) && isValidCatalogItem(request.resource.data);
+      allow delete: if isAdmin() || isInstructor();
+    }
+
+    // 14. Course Reviews (Public read; Authenticated student owner or Admin write)
+    match /reviews/{reviewId} {
+      allow read: if true;
+      allow create: if ((isAuthenticated() && request.resource.data.student == request.auth.uid) || isAdmin())
+        && isValidReview(request.resource.data);
+      allow update: if ((isAuthenticated() && resource.data.student == request.auth.uid && areReviewImmutableFieldsUnchanged()) || isAdmin())
+        && isValidReview(request.resource.data);
+      allow delete: if (isAuthenticated() && resource.data.student == request.auth.uid) || isAdmin();
+    }
+
+    // 15. Contact Enquiries (Public create with strict validation; Admin-only read/update/delete to protect PII)
+    match /contact_enquiries/{enquiryId} {
+      allow read, update, delete: if isAdmin();
+      allow create: if isValidContactEnquiry(request.resource.data);
+    }
+
+    // 16. Authenticated LMS Collections (Assignments, Submissions, Attempts, Discussions, Certificates, Notifications, Payouts)
+    match /assignments/{assignmentId} {
+      allow read: if isAuthenticated();
+      allow create, update, delete: if isInstructor() || isAdmin();
+    }
+
+    match /submissions/{submissionId} {
+      allow read: if (isAuthenticated() && resource.data.student == request.auth.uid) || isInstructor() || isAdmin();
+      allow create, update: if (isAuthenticated() && request.resource.data.student == request.auth.uid) || isInstructor() || isAdmin();
+      allow delete: if isAdmin();
+    }
+
+    match /quizAttempts/{attemptId} {
+      allow read: if (isAuthenticated() && resource.data.student == request.auth.uid) || isInstructor() || isAdmin();
+      allow create: if (isAuthenticated() && request.resource.data.student == request.auth.uid) || isAdmin();
+      allow update, delete: if isAdmin();
+    }
+
+    match /certificates/{certificateId} {
+      allow read: if (isAuthenticated() && resource.data.student == request.auth.uid) || isAdmin();
+      allow write: if isAdmin();
+    }
+
+    match /coupons/{couponId} {
+      allow read: if isAuthenticated();
+      allow write: if isAdmin();
+    }
+
+    match /discussions/{discussionId} {
+      allow read: if isAuthenticated();
+      allow create: if isAuthenticated() && request.resource.data.author == request.auth.uid;
+      allow update, delete: if (isAuthenticated() && resource.data.author == request.auth.uid) || isInstructor() || isAdmin();
+    }
+
+    match /discussionReplies/{replyId} {
+      allow read: if isAuthenticated();
+      allow create: if isAuthenticated() && request.resource.data.author == request.auth.uid;
+      allow update, delete: if (isAuthenticated() && resource.data.author == request.auth.uid) || isInstructor() || isAdmin();
+    }
+
+    match /learningActivities/{learningActivityId} {
+      allow read: if isAuthenticated();
+      allow write: if isInstructor() || isAdmin();
+    }
+
+    match /notifications/{notificationId} {
+      allow read, update: if isAuthenticated() && resource.data.user == request.auth.uid;
+      allow create, delete: if isAdmin();
+    }
+
+    match /surveyResponses/{responseId} {
+      allow read: if (isAuthenticated() && resource.data.userId == request.auth.uid) || isAdmin();
+      allow create: if isAuthenticated() && request.resource.data.userId == request.auth.uid;
+      allow update, delete: if isAdmin();
+    }
+
+    match /instructorPayouts/{payoutId} {
+      allow read: if (isInstructor() && resource.data.instructor == request.auth.uid) || isAdmin();
+      allow write: if isAdmin();
     }
   }
 }
