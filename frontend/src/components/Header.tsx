@@ -1044,7 +1044,7 @@ export function Header({ currentPath, onNavigate, currentUser: propUser, onOpenA
               <button
                 onClick={() => {
                   onNavigate('/about');
-                  setMobileMenuOpen(false);
+                  setMobileNavOpen(false);
                 }}
                 className="w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-semibold text-gray-800 hover:bg-gray-50 transition-colors cursor-pointer"
               >
@@ -1054,7 +1054,7 @@ export function Header({ currentPath, onNavigate, currentUser: propUser, onOpenA
               <button
                 onClick={() => {
                   onNavigate('/contact');
-                  setMobileMenuOpen(false);
+                  setMobileNavOpen(false);
                 }}
                 className="w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-semibold text-gray-800 hover:bg-gray-50 transition-colors cursor-pointer"
               >

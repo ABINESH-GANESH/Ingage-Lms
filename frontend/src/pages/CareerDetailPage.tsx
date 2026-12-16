@@ -558,7 +558,7 @@ export function CareerDetailPage({
         const successPayload = JSON.stringify({
           courseTitle: career.title,
           careerSlug: career.slug || roleId,
-          modulesCount: career.modulesCount || courses.length || undefined,
+          modulesCount: career.modulesCount || career.courses?.length || modulesList.length || undefined,
           orderNumber: 'FREE-PATH-ENROLL',
           paymentNumber: 'FREE',
           paymentMethod: 'Free Enrollment',
@@ -618,7 +618,7 @@ export function CareerDetailPage({
               const successPayload = JSON.stringify({
                 courseTitle: career.title,
                 careerSlug: career.slug || roleId,
-                modulesCount: career.modulesCount || courses.length || undefined,
+                modulesCount: career.modulesCount || career.courses?.length || modulesList.length || undefined,
                 orderNumber: verifyRes.orderNumber || response.razorpay_order_id,
                 paymentNumber: verifyRes.paymentNumber || response.razorpay_payment_id,
                 paymentMethod: 'Razorpay',
@@ -878,7 +878,7 @@ export function CareerDetailPage({
                             if (onShowToast) {
                               onShowToast(`Sign in and enroll now to learn ${career.title}.`);
                             }
-                            if (onAuthRequired) onAuthRequired('login');
+                            if (onOpenAuth) onOpenAuth('login');
                             return;
                           }
                           if (onShowToast) {

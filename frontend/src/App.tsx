@@ -997,7 +997,7 @@ function AppContent() {
     }
 
     // Catch-all route: Unique Education-Themed 404 Error Page for unregistered frontend URLs
-    return <NotFound onNavigate={navigate} />;
+    return <NotFound navigate={navigate} onNavigate={navigate} />;
   };
 
   const isActivityWorkspace = currentPath.includes('/activities/');
