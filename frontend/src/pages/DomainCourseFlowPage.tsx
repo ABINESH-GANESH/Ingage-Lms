@@ -839,14 +839,8 @@ export const DomainCourseFlowPage: React.FC<DomainCourseFlowPageProps> = ({
         <Breadcrumb
           items={[
             { label: 'Domains & Courses', isActive: currentStep === 'domain', onClick: () => goToStep('domain') },
-            ...(selectedDomain !== 'All' && currentStep !== 'domain'
-              ? [{ label: selectedDomain, isActive: currentStep === 'stage', onClick: () => goToStep('stage') }]
-              : []),
-            ...(selectedStage !== 'All' && currentStep === 'courses'
-              ? [{ label: selectedStage, isActive: false, onClick: () => goToStep('stage') }]
-              : []),
-            ...(currentStep === 'courses'
-              ? [{ label: 'Course Listing', isActive: true }]
+            ...(currentStep !== 'domain'
+              ? [{ label: selectedDomain === 'All' ? 'All Domains' : selectedDomain, isActive: true }]
               : []),
           ]}
           onNavigate={onNavigate}
@@ -1077,7 +1071,7 @@ export const DomainCourseFlowPage: React.FC<DomainCourseFlowPageProps> = ({
 
                 <button
                   type="button"
-                  onClick={() => goToStep('stage', 'All', 'All', 'All')}
+                  onClick={() => goToStep('courses', 'All', 'All', 'All')}
                   className="inline-flex items-center gap-1.5 text-xs font-bold text-[#172B4D] bg-white border border-slate-200 hover:border-[#8DB600] px-4 py-2 rounded-xl transition cursor-pointer"
                 >
                   <span>Explore All Domains</span>
@@ -1122,7 +1116,7 @@ export const DomainCourseFlowPage: React.FC<DomainCourseFlowPageProps> = ({
                 return (
                   <div
                     key={dom.name}
-                    onClick={() => goToStep('stage', dom.name, 'All', 'All')}
+                    onClick={() => goToStep('courses', dom.name, 'All', 'All')}
                     className={`relative text-left group bg-white rounded-2xl overflow-hidden border transition-all duration-200 hover:-translate-y-1 hover:shadow-xl cursor-pointer flex flex-col justify-between ${
                       !dom.active ? 'opacity-60 border-dashed border-slate-300' : ''
                     } ${
@@ -1219,172 +1213,42 @@ export const DomainCourseFlowPage: React.FC<DomainCourseFlowPageProps> = ({
         )}
 
         {/* ============================================================ */}
-        {/* SECTION 2: CHOOSE STAGE                                      */}
+        {/* SECTION 2: DOMAIN DETAIL PAGE (ALL 3 STAGES + COURSES)       */}
         {/* ============================================================ */}
-        {!loading && !error && currentStep === 'stage' && (
-          <div className="relative rounded-3xl bg-gradient-to-br from-white via-[#F9FCFF] to-[#F3FAF7] border border-slate-200/80 p-5 sm:p-8 overflow-hidden shadow-xs animate-in fade-in duration-200">
-            {/* Subtle top-right network constellation backdrop */}
-            <svg
-              viewBox="0 0 420 180"
-              className="pointer-events-none select-none absolute top-0 right-0 w-[340px] sm:w-[440px] h-auto opacity-55"
-              aria-hidden="true"
-            >
-              <g fill="none" stroke="#CBD5E1" strokeWidth="1">
-                <path d="M40 110 Q 160 20, 290 70 T 420 35" />
-                <path d="M90 150 Q 210 60, 330 105 T 430 85" stroke="#BAE6FD" />
-                <path d="M180 20 L 245 75 L 320 42 L 385 95" strokeDasharray="3 3" />
-                <path d="M245 75 L 295 130 L 385 95" />
-              </g>
-              <g fill="#94A3B8">
-                <circle cx="180" cy="20" r="3" />
-                <circle cx="245" cy="75" r="3.5" fill="#86EFAC" />
-                <circle cx="320" cy="42" r="3" fill="#93C5FD" />
-                <circle cx="385" cy="95" r="3.5" fill="#C4B5FD" />
-                <circle cx="295" cy="130" r="2.5" />
-              </g>
-            </svg>
-
-            <div className="relative z-10 space-y-6">
-              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-                <div>
-                  <div className="text-[11px] font-bold text-[#6F9300] uppercase tracking-wider mb-1">
-                    Domain: {selectedDomain === 'All' ? 'All Domains' : selectedDomain}
-                  </div>
-                  <h2 className="text-xl sm:text-2xl font-extrabold text-[#172B4D]">
-                    Choose Your Learning Stage
-                  </h2>
-                  <p className="text-xs sm:text-sm text-slate-600 mt-0.5">
-                    Select Stage 1 (Beginner), Stage 2 (Intermediate), or Stage 3 (Advanced) to continue.
-                  </p>
-                </div>
-              </div>
-
-              <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-                {activeStages.map((stage) => {
-                  const realIdx = (flowConfig.stages || []).findIndex((s) => s.id === stage.id);
-                  const count = domainFiltered.filter((c) => matchesStage(c, stage.id)).length;
-                  const isSelected = selectedStage === stage.id;
-                  const theme =
-                    STAGE_VISUAL_THEME[stage.id as 'Beginner' | 'Intermediate' | 'Advanced'] ||
-                    STAGE_VISUAL_THEME.Beginner;
-
-                  return (
-                    <div
-                      key={stage.id}
-                      onClick={() => goToStep('courses', selectedDomain, stage.id, 'All')}
-                      className={`relative text-left group ${theme.cardBg} rounded-[20px] p-6 border transition-all duration-200 hover:-translate-y-1 hover:shadow-xl cursor-pointer flex flex-col justify-between ${
-                        stage.active === false ? 'opacity-60 border-dashed' : ''
-                      } ${
-                        isSelected
-                          ? 'border-2 border-[#8DB600] ring-2 ring-[#8DB600]/20 shadow-lg'
-                          : `${theme.cardBorder} shadow-[0_6px_22px_rgba(30,41,59,0.06)]`
-                      }`}
-                    >
-                      <div>
-                        <div className="flex items-center justify-between gap-2 mb-4">
-                          <span
-                            className={`px-3.5 py-1 rounded-full text-xs font-bold ${theme.badgeBg} ${theme.badgeText}`}
-                          >
-                            {stage.stageNumber}
-                          </span>
-                          <div className="flex items-center gap-1.5">
-                            <span className="text-xs font-semibold text-slate-600">
-                              {count} {count === 1 ? 'Course Track' : 'Course Tracks'}
-                            </span>
-                            {isAdminMode && (
-                              <button
-                                type="button"
-                                onClick={(e) => {
-                                  e.stopPropagation();
-                                  setStageDraft({
-                                    ...stage,
-                                    highlightsText: (stage.highlights || []).join(', '),
-                                  });
-                                  setEditingStageIdx(realIdx >= 0 ? realIdx : 0);
-                                }}
-                                className="p-1.5 rounded-lg bg-indigo-50 hover:bg-indigo-100 text-indigo-700 border border-indigo-200 transition cursor-pointer"
-                                title="Edit Stage (Admin Only)"
-                              >
-                                <Edit2 className="w-3.5 h-3.5" />
-                              </button>
-                            )}
-                          </div>
-                        </div>
-
-                        <h3 className={`text-[21px] font-extrabold tracking-tight transition-colors ${theme.titleColor}`}>
-                          {stage.title}
-                        </h3>
-
-                        <p className="text-xs sm:text-[13px] text-slate-600 mt-2.5 leading-relaxed">
-                          {stage.description}
-                        </p>
-
-                        <div className="mt-5 flex items-end justify-between gap-2">
-                          <ul className="space-y-2.5 flex-1 min-w-0">
-                            {(stage.highlights || []).map((h) => (
-                              <li key={h} className="flex items-center gap-2 text-xs font-medium text-slate-700">
-                                <CheckCircle2 className={`w-4 h-4 shrink-0 ${theme.checkColor}`} />
-                                <span className="truncate">{h}</span>
-                              </li>
-                            ))}
-                          </ul>
-
-                          <StageIllustration stageId={stage.id as 'Beginner' | 'Intermediate' | 'Advanced'} />
-                        </div>
-                      </div>
-
-                      <div
-                        className={`mt-6 pt-3.5 border-t ${theme.dividerColor} flex items-center justify-between text-xs font-bold ${theme.ctaColor}`}
-                      >
-                        <span>View Course Listing</span>
-                        <ArrowRight className="w-4 h-4 group-hover:translate-x-1 transition-transform" />
-                      </div>
-                    </div>
-                  );
-                })}
-              </div>
-            </div>
-          </div>
-        )}
-
-        {/* ============================================================ */}
-        {/* SECTION 4: COURSE LISTING                                    */}
-        {/* ============================================================ */}
-        {!loading && !error && currentStep === 'courses' && (
-          <div className="space-y-6 animate-in fade-in duration-200">
-            {/* Active Flow Selection Bar & Quick Switchers */}
-            <div className="bg-white rounded-2xl border border-slate-200/90 p-4 shadow-xs space-y-3">
+        {!loading && !error && (currentStep === 'stage' || currentStep === 'courses') && (
+          <div className="space-y-8 animate-in fade-in duration-200">
+            {/* Domain Header, Quick Stage Jump Pills & Search Bar */}
+            <div className="bg-white rounded-2xl border border-slate-200/90 p-4 sm:p-5 shadow-xs space-y-4">
               <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
                 <div className="flex flex-wrap items-center gap-2">
-                  <span className="text-xs font-bold text-slate-500 mr-1">Active Path:</span>
-
                   <button
                     type="button"
                     onClick={() => goToStep('domain')}
-                    className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-lime-50 border border-lime-200 text-xs font-bold text-[#5B7A00] hover:bg-lime-100 transition cursor-pointer"
+                    className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-slate-100 hover:bg-slate-200 text-xs font-bold text-[#172B4D] transition cursor-pointer"
                   >
+                    <ArrowRight className="w-3.5 h-3.5 rotate-180" />
+                    <span>All Domains</span>
+                  </button>
+
+                  <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-lime-50 border border-lime-200 text-xs font-bold text-[#5B7A00]">
                     <Layers className="w-3.5 h-3.5" />
-                    <span>Domain: {selectedDomain}</span>
-                  </button>
+                    <span>{selectedDomain === 'All' ? 'All Domains' : selectedDomain}</span>
+                  </span>
 
-                  <button
-                    type="button"
-                    onClick={() => goToStep('stage')}
-                    className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-blue-50 border border-blue-200 text-xs font-bold text-blue-800 hover:bg-blue-100 transition cursor-pointer"
-                  >
-                    <TrendingUp className="w-3.5 h-3.5" />
-                    <span>Stage: {selectedStage}</span>
-                  </button>
-
-                  {(selectedDomain !== 'All' || selectedStage !== 'All' || searchQuery) && (
+                  {/* Quick anchor jump pills (scrolls on same page, no navigation) */}
+                  {activeStages.map((st) => (
                     <button
+                      key={st.id}
                       type="button"
-                      onClick={handleBrowseAll}
-                      className="text-xs font-semibold text-red-600 hover:text-red-700 px-2 py-1 cursor-pointer"
+                      onClick={() => {
+                        const el = document.getElementById(`domain-stage-${st.id}`);
+                        if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+                      }}
+                      className="px-3 py-1.5 rounded-full bg-[#F5F7FA] hover:bg-[#143B7D] hover:text-white border border-slate-200 text-xs font-semibold text-[#172B4D] transition cursor-pointer"
                     >
-                      Reset to All
+                      {st.stageNumber}: {st.title}
                     </button>
-                  )}
+                  ))}
                 </div>
 
                 <div className="flex items-center gap-2 w-full lg:w-auto">
@@ -1414,7 +1278,7 @@ export const DomainCourseFlowPage: React.FC<DomainCourseFlowPageProps> = ({
                       onClick={() => {
                         setEditingCareerRecord({
                           category: selectedDomain !== 'All' ? selectedDomain : 'Data & AI',
-                          level: selectedStage !== 'All' ? selectedStage : 'Beginner to Advanced',
+                          level: 'Beginner to Advanced',
                           department: selectedDepartment !== 'All' ? selectedDepartment : '',
                         });
                         setCareerModalOpen(true);
@@ -1429,103 +1293,120 @@ export const DomainCourseFlowPage: React.FC<DomainCourseFlowPageProps> = ({
               </div>
             </div>
 
-            {/* Results Counter */}
-            <div className="flex items-center justify-between text-xs sm:text-sm text-slate-600 font-medium">
-              <span>
-                Showing <strong className="text-[#172B4D]">{exactMatches.length}</strong>{' '}
-                {exactMatches.length === 1 ? 'course track' : 'course tracks'}
-                {selectedDomain !== 'All' ? ` in ${selectedDomain}` : ''}
-                {selectedStage !== 'All' ? ` (${selectedStage})` : ''}
-                {selectedDepartment !== 'All' ? ` for ${selectedDepartment}` : ''}
-              </span>
+            {/* All 3 Learning Stages + Their Courses on One Continuous Page */}
+            <div className="space-y-10">
+              {activeStages.map((stage) => {
+                const realIdx = (flowConfig.stages || []).findIndex((s) => s.id === stage.id);
+                const q = searchQuery.trim().toLowerCase();
+                const stageCourses = domainFiltered.filter((c) => {
+                  if (!matchesStage(c, stage.id)) return false;
+                  if (!q) return true;
+                  return (
+                    c.title?.toLowerCase().includes(q) ||
+                    c.description?.toLowerCase().includes(q) ||
+                    c.category?.toLowerCase().includes(q) ||
+                    c.skills?.some((sk) => sk.toLowerCase().includes(q))
+                  );
+                });
+
+                const theme =
+                  STAGE_VISUAL_THEME[stage.id as 'Beginner' | 'Intermediate' | 'Advanced'] ||
+                  STAGE_VISUAL_THEME.Beginner;
+
+                return (
+                  <section
+                    key={stage.id}
+                    id={`domain-stage-${stage.id}`}
+                    className="space-y-5 scroll-mt-24"
+                  >
+                    {/* Stage Header Card */}
+                    <div
+                      className={`${theme.cardBg} rounded-2xl p-5 sm:p-6 border ${theme.cardBorder} shadow-2xs`}
+                    >
+                      <div className="flex flex-col md:flex-row md:items-start justify-between gap-4">
+                        <div className="space-y-2.5 flex-1">
+                          <div className="flex flex-wrap items-center gap-2.5">
+                            <span
+                              className={`px-3.5 py-1 rounded-full text-xs font-bold ${theme.badgeBg} ${theme.badgeText}`}
+                            >
+                              {stage.stageNumber}
+                            </span>
+                            <span className="px-3 py-1 rounded-full bg-white border border-slate-200 text-xs font-bold text-[#172B4D]">
+                              {stageCourses.length}{' '}
+                              {stageCourses.length === 1 ? 'Course' : 'Courses'}
+                            </span>
+                            {isAdminMode && (
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  setStageDraft({
+                                    ...stage,
+                                    highlightsText: (stage.highlights || []).join(', '),
+                                  });
+                                  setEditingStageIdx(realIdx >= 0 ? realIdx : 0);
+                                }}
+                                className="p-1.5 rounded-lg bg-indigo-50 hover:bg-indigo-100 text-indigo-700 border border-indigo-200 transition cursor-pointer"
+                                title="Edit Stage (Admin Only)"
+                              >
+                                <Edit2 className="w-3.5 h-3.5" />
+                              </button>
+                            )}
+                          </div>
+
+                          <h2 className={`text-xl sm:text-2xl font-extrabold tracking-tight ${theme.titleColor}`}>
+                            {stage.stageNumber} – {stage.title}
+                          </h2>
+
+                          <p className="text-xs sm:text-sm text-slate-600 max-w-3xl leading-relaxed">
+                            {stage.description}
+                          </p>
+                        </div>
+
+                        {/* Learning Objectives List */}
+                        {Array.isArray(stage.highlights) && stage.highlights.length > 0 && (
+                          <ul className="space-y-1.5 md:min-w-[260px] bg-white/75 rounded-xl p-3.5 border border-slate-200/70">
+                            {stage.highlights.map((h) => (
+                              <li key={h} className="flex items-center gap-2 text-xs font-medium text-slate-700">
+                                <CheckCircle2 className={`w-4 h-4 shrink-0 ${theme.checkColor}`} />
+                                <span>{h}</span>
+                              </li>
+                            ))}
+                          </ul>
+                        )}
+                      </div>
+                    </div>
+
+                    {/* Courses Grid Directly Below Stage Info */}
+                    {stageCourses.length > 0 ? (
+                      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                        {stageCourses.map((role) => (
+                          <JobRoleCourseCard
+                            key={role.id}
+                            course={role}
+                            isAdmin={isAdminMode}
+                            onNavigate={(slug) => handleOpenCourseDetails(slug)}
+                            onEdit={(c) => {
+                              setEditingCareerRecord(c);
+                              setCareerModalOpen(true);
+                            }}
+                            onPreview={(c) => handleOpenCourseDetails(c.slug)}
+                            onTogglePublish={handleAdminTogglePublish}
+                            onDelete={handleAdminDeleteCourse}
+                            onManageJobs={(c) => onNavigate(`/admin/course-jobs?courseId=${c.id}`)}
+                          />
+                        ))}
+                      </div>
+                    ) : (
+                      <div className="bg-white rounded-2xl border border-slate-200 p-8 text-center">
+                        <p className="text-sm font-medium text-slate-500">
+                          No courses available yet
+                        </p>
+                      </div>
+                    )}
+                  </section>
+                );
+              })}
             </div>
-
-            {/* Exact Matches Grid */}
-            {exactMatches.length > 0 ? (
-              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 sm:gap-8">
-                {exactMatches.map((role) => (
-                  <JobRoleCourseCard
-                    key={role.id}
-                    course={role}
-                    isAdmin={isAdminMode}
-                    onNavigate={(slug) => handleOpenCourseDetails(slug)}
-                    onEdit={(c) => {
-                      setEditingCareerRecord(c);
-                      setCareerModalOpen(true);
-                    }}
-                    onPreview={(c) => handleOpenCourseDetails(c.slug)}
-                    onTogglePublish={handleAdminTogglePublish}
-                    onDelete={handleAdminDeleteCourse}
-                    onManageJobs={(c) => onNavigate(`/admin/course-jobs?courseId=${c.id}`)}
-                  />
-                ))}
-              </div>
-            ) : (
-              <div className="bg-white rounded-2xl border border-slate-200 p-10 text-center space-y-3">
-                <div className="w-12 h-12 rounded-full bg-slate-100 text-slate-400 flex items-center justify-center mx-auto">
-                  <BookOpen className="w-6 h-6" />
-                </div>
-                <h3 className="text-base font-bold text-[#172B4D]">
-                  No exact courses found for this Domain & Stage combination
-                </h3>
-                <p className="text-xs sm:text-sm text-slate-500 max-w-md mx-auto">
-                  Try widening your Stage filter, or browse all available tracks below.
-                </p>
-                <div className="flex flex-wrap items-center justify-center gap-2 pt-2">
-                  <button
-                    type="button"
-                    onClick={() => goToStep('courses', selectedDomain, 'All', 'All')}
-                    className="px-4 py-2 rounded-xl bg-[#172B4D] text-white text-xs font-bold cursor-pointer"
-                  >
-                    Show All Stages in {selectedDomain}
-                  </button>
-                  <button
-                    type="button"
-                    onClick={handleBrowseAll}
-                    className="px-4 py-2 rounded-xl bg-[#8DB600] text-white text-xs font-bold cursor-pointer"
-                  >
-                    {flowConfig.browseAllLabel}
-                  </button>
-                </div>
-              </div>
-            )}
-
-            {/* Recommended Additional Tracks in Domain */}
-            {selectedDepartment !== 'All' && relatedInDomain.length > 0 && (
-              <div className="pt-6 border-t border-slate-200/80 space-y-4">
-                <div className="flex items-center justify-between">
-                  <h3 className="text-base sm:text-lg font-extrabold text-[#172B4D] flex items-center gap-2">
-                    <Briefcase className="w-4 h-4 text-[#8DB600]" />
-                    <span>More Career Tracks in {selectedDomain === 'All' ? 'Technology' : selectedDomain}</span>
-                  </h3>
-                  <button
-                    type="button"
-                    onClick={() => goToStep('courses', selectedDomain, 'All', 'All')}
-                    className="text-xs font-bold text-[#6F9300] hover:underline cursor-pointer"
-                  >
-                    View all in domain →
-                  </button>
-                </div>
-                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-                  {relatedInDomain.map((role) => (
-                    <JobRoleCourseCard
-                      key={role.id}
-                      course={role}
-                      isAdmin={isAdminMode}
-                      onNavigate={(slug) => handleOpenCourseDetails(slug)}
-                      onEdit={(c) => {
-                        setEditingCareerRecord(c);
-                        setCareerModalOpen(true);
-                      }}
-                      onPreview={(c) => handleOpenCourseDetails(c.slug)}
-                      onTogglePublish={handleAdminTogglePublish}
-                      onDelete={handleAdminDeleteCourse}
-                      onManageJobs={(c) => onNavigate(`/admin/course-jobs?courseId=${c.id}`)}
-                    />
-                  ))}
-                </div>
-              </div>
-            )}
           </div>
         )}
 
